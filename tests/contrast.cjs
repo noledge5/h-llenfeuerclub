@@ -23,6 +23,9 @@ async function measure(page) {
         // the shadow above a fixed bottom bar darkens the picture there: such text is measured at another scroll position
         const bars = Array.from(document.querySelectorAll('.sndbar, .nav')).filter(b => getComputedStyle(b).position === 'fixed').map(b => b.getBoundingClientRect().top);
         if (bars.length && r.bottom > Math.min(...bars) - 26 && !el.closest('.sndbar, .nav')) continue;
+        // the same for the shadow below the sticky top bar
+        const tb = document.querySelector('.topbar'), tbB = tb && getComputedStyle(tb).position === 'sticky' ? tb.getBoundingClientRect().bottom : -1e9;
+        if (r.top < tbB + 26 && !el.closest('.topbar')) continue;
         const pts = [[0.5, 0.5], [0.05, 0.2], [0.95, 0.2], [0.05, 0.8], [0.95, 0.8]]; // covered or clipped away in any of five points: skip
         if (!pts.every(([fx, fy]) => { const top = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); return top && (top === el || el.contains(top) || top.contains(el)); })) continue;
         const m = /rgba?\(([^)]+)\)/.exec(cs.color)[1].split(',').map(Number);

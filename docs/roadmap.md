@@ -21,6 +21,11 @@ Aufgabe laut `HANDOFF_ClaudeCode.md`: Datei real testen, Kaputtes finden, fixen,
 | Kontrast AA: `--ink-muted`, `--gold-ink`, `--forest` im Standard-Thema etwas dunkler, im Kerzenlicht `--ink-muted` heller und grüner Text in `--forest-bright`. | Gemessen auf dem echten Bild (`tests/contrast.cjs`). Die Farbrollen bleiben, nur die Helligkeit ändert sich. |
 | **Die v5-Ansicht „Karten“ bleibt** als Druck- und Übersichtsansicht (Risiko 7 im Handoff). | Sie enthält die Spielerinnen-Ansicht und Vollbild für Papier oder Fernseher; nichts doppelt sich mehr, seit die Skizzen im Spieltisch aus denselben SVGs kommen. |
 
+| **Spielleitung 2.1 (24.11.2026, mit Lu):** Namen der Spielerinnen und Heldinnen (Bereich Heldinnen, Schlüssel `players`), Reiter „Regeln“ im Dock, „Spontane Figur“ unter Ideen, Kampf mit Karte „Am Zug“, Initiative-Schritt mit „Für Fehlende würfeln“ und Schnell-Schaden (−1 … −12). Neues Modul `src/m8_dm.js` ersetzt `renderCombat` und `showDock` aus v5 (gleiche data-Attribute, v5-Klicklogik bleibt). | Lu wollte für den Start der AG einen einfacheren Kampf, Spickzettel, NSC-Ideen und Namen der Kinder überall sichtbar. |
+| **Heldinnen-Bögen zum Drucken** (`src/m7_sheet.js`): eine A4-Seite je Heldin im D&D-Stil, schwarz-weiß, mit kurzen Erklärungen für die Kinder. | Vorschlag aus „Nächste Schritte“, von Lu gewünscht. |
+| **Beamer stimmungsvoller:** treibender Nebel, Glut, flackernde Laterne, Überblenden zwischen den Bildern, Nebel des Krieges als bewegter Dunst (deckend, darunter bleibt alles verborgen), Würfel-Effekte bei 20 und 1. Bei „weniger Bewegung“ alles ruhig. | Lu wollte die Präsentation atmosphärischer. |
+| Kontrasttest überspringt Text direkt unter der festen Kopfleiste (ihr Schatten), wie schon über der Tonleiste. | Sonst meldete er je nach Scrollstelle falsche Werte. |
+
 ## Behobene Fehler (gefunden beim Durchspielen)
 
 1. DM neu geladen → Beamer nicht mehr erreichbar, Knopf ohne Wirkung. Beamer neu geladen → leere Seite.

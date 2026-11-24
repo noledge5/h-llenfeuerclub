@@ -187,7 +187,7 @@
       round: C.round,
       items: C.list.map(function (c, i) {
         var f = c.hp / c.max;
-        return { n: c.name, side: c.hero ? 'hero' : 'foe', hp: c.hero ? f : null, dead: c.hp <= 0, active: i === C.turn, word: c.hp <= 0 ? 'besiegt' : f <= 0.25 ? 'schwer verletzt' : f < 1 ? 'verletzt' : 'unverletzt' };
+        return { n: cName(c), side: c.hero ? 'hero' : 'foe', hp: c.hero ? f : null, dead: c.hp <= 0, active: i === C.turn, word: c.hp <= 0 ? 'besiegt' : f <= 0.25 ? 'schwer verletzt' : f < 1 ? 'verletzt' : 'unverletzt' };
       }),
       lantern: C.lantern ? { max: C.lantern.max, out: C.lantern.out } : null
     };
