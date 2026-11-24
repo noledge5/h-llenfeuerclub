@@ -39,11 +39,11 @@
   }
   function sheetHtml(h) {
     var pl = (typeof PLAYERS !== 'undefined' && PLAYERS && PLAYERS[h.n]) || {};
-    var parts = h.s.split(' · '), sk = sheetParseSk(h);
+    var parts = h.s.split(' · '), sk = sheetParseSk(h), g = typeof heroG === 'function' ? heroG(h.n) : 'f';
     var head = '<header class="sh-head"><div class="sh-title">' + sheetLantern('sh-lamp') +
-      '<div class="sh-namef"><div class="sh-brand">Heldinnen-Bogen <small>Die Laterne von Eulenbach</small></div><div class="sh-name">' + esc(pl.hero || '') + '</div><span class="sh-lbl">Name der Heldin</span></div></div>' +
+      '<div class="sh-namef"><div class="sh-brand">' + (g === 'm' ? 'Heldenbogen' : 'Heldinnen-Bogen') + ' <small>Die Laterne von Eulenbach</small></div><div class="sh-name">' + esc(pl.hero || '') + '</div><span class="sh-lbl">' + (g === 'm' ? 'Name des Helden' : 'Name der Heldin') + '</span></div></div>' +
       '<div class="sh-meta">' +
-      [['Klasse', h.clsName || h.n], ['Volk', parts[0] || ''], ['Hintergrund', parts[1] || ''], ['Stufe', '1'], ['Spielerin', pl.player || ''], ['Rolle in der Gruppe', parts[2] || '']].map(function (f) {
+      [['Klasse', gform(h.clsName || h.n, g)], ['Volk', gform(parts[0] || '', g)], ['Hintergrund', gform(parts[1] || '', g)], ['Stufe', '1'], [g === 'm' ? 'Spieler' : 'Spielerin', pl.player || ''], ['Rolle in der Gruppe', parts[2] || '']].map(function (f) {
         return '<div><div class="sh-val">' + esc(f[1]) + '</div><span class="sh-lbl">' + f[0] + '</span></div>';
       }).join('') + '</div></header>';
     var abil = '<div class="sh-col sh-abil">' + h.ab.map(function (v, i) {
@@ -90,7 +90,7 @@
     }).join('');
     var colD = '<div class="sh-col sh-feat"><div class="sh-box sh-fill"><h4>Fähigkeiten und Zauber</h4>' +
       (track ? '<div class="sh-track">' + track + '<p class="sh-tip">Benutzt? Kreis ausmalen. Nach der Rast wieder frei.</p></div>' : '') +
-      h.f.map(function (t) { return '<p>' + sheetFeat(t) + '</p>'; }).join('') +
+      h.f.map(function (t) { return '<p>' + sheetFeat(gformPrefix(t, g)) + '</p>'; }).join('') +
       '<div class="sh-notes"><span class="sh-lbl">Notizen</span>' + sheetLines(4) + '</div></div></div>';
     var inv = START_INV[h.n] || [];
     var foot = '<div class="sh-foot"><div class="sh-box sh-inv"><h4>Ausrüstung <span class="sh-gold">Gold <b>' + (typeof INV !== 'undefined' && INV[h.n] ? INV[h.n].gold : (h.gold != null ? h.gold : 10)) + '</b> GM</span></h4>' +

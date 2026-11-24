@@ -22,14 +22,14 @@
   // renderCombat below replaces the v5 one and is hoisted, so v5 calls it before these vars are set.
   function who(heroN) { return (PLAYERS && PLAYERS[heroN]) || {}; }
   // Name shown for a hero: the name the student gave her, else the class ("Kämpferin").
-  function heroDisp(heroN) { var p = who(heroN); return (p.hero || '').trim() || heroN; }
+  function heroDisp(heroN) { var p = who(heroN); return (p.hero || '').trim() || gform(heroN, heroG(heroN)); }
   function cName(c) { return c.hero ? heroDisp(c.hero) : c.name; }
-  function cSub(c) { if (!c.hero) return ''; var p = who(c.hero), bits = []; if ((p.hero || '').trim()) bits.push(c.hero); if ((p.player || '').trim()) bits.push(p.player.trim()); return bits.join(' · '); }
+  function cSub(c) { if (!c.hero) return ''; var p = who(c.hero), bits = []; if ((p.hero || '').trim()) bits.push(gform(c.hero, heroG(c.hero))); if ((p.player || '').trim()) bits.push(p.player.trim()); return bits.join(' · '); }
 
   (function injectCss() {
     var st = document.createElement('style'); st.id = 'dmplus-css';
     st.textContent = [
-      '.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:4px 0 10px}', '.who input{width:100%;min-width:0;box-sizing:border-box}',
+      '.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:4px 0 10px}', '.who input{width:100%;min-width:0;box-sizing:border-box}', '.who .gsw{grid-column:1/-1;margin:0}',
       '.who label{display:flex;flex-direction:column;gap:2px;font-family:var(--font-display);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}',
       '.who input{font:inherit;font-family:var(--font-body);font-size:1.02rem;letter-spacing:0;text-transform:none;color:var(--ink);background:color-mix(in srgb,var(--page),#fff 35%);border:1px solid var(--gold-ink);border-radius:var(--radius-sm);padding:6px 8px;min-height:40px}',
       '.cmb-name small.who-sub{display:block;font-family:var(--font-body);font-size:.8rem;color:var(--ink-muted);letter-spacing:0;text-transform:none;font-weight:400}',
@@ -84,10 +84,21 @@
       var h = HEROES[hi]; if (!h || art.querySelector('.who')) return;
       var p = who(h.n), d = document.createElement('div'); d.className = 'who';
       d.innerHTML = '<label>Spielerin<input type="text" data-who="player" data-h="' + esc(h.n) + '" value="' + esc(p.player || '') + '" placeholder="Wer spielt sie?" autocomplete="off"></label>' +
-        '<label>Name der Heldin<input type="text" data-who="hero" data-h="' + esc(h.n) + '" value="' + esc(p.hero || '') + '" placeholder="z. B. Brunhild" autocomplete="off"></label>';
+        '<label>Name<input type="text" data-who="hero" data-h="' + esc(h.n) + '" value="' + esc(p.hero || '') + '" placeholder="z. B. Brunhild oder Bjarne" autocomplete="off"></label>' +
+        '<div class="chips gsw" role="radiogroup" aria-label="Heldin oder Held"><button class="chip" type="button" data-g="f" data-h="' + esc(h.n) + '" aria-pressed="' + (p.g !== 'm') + '">Heldin</button><button class="chip" type="button" data-g="m" data-h="' + esc(h.n) + '" aria-pressed="' + (p.g === 'm') + '">Held</button></div>';
       var hd = art.querySelector('header'); hd.parentNode.insertBefore(d, hd.nextSibling);
     });
+    renderHeroTitles();
   }
+  function renderHeroTitles() {
+    $$('#heroList article.hero').forEach(function (art, hi) { var h = HEROES[hi]; if (!h) return; var g = heroG(h.n), t = art.querySelector('header h3'), s = art.querySelector('header .muted'); if (t) t.textContent = gform(h.n, g); if (s) s.textContent = gform(h.s, g); });
+  }
+  $('#heroList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-g]'); if (!b || !b.closest('.who')) return;
+    var n = b.dataset.h; PLAYERS[n] = PLAYERS[n] || {}; PLAYERS[n].g = b.dataset.g; save('players', PLAYERS);
+    b.parentNode.querySelectorAll('[data-g]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    renderHeroTitles(); renderCombat();
+  });
   $('#heroList').addEventListener('input', function (e) {
     var f = e.target; if (!f.dataset.who) return;
     var n = f.dataset.h; PLAYERS[n] = PLAYERS[n] || {}; PLAYERS[n][f.dataset.who] = f.value; save('players', PLAYERS);
@@ -119,7 +130,8 @@
   /* ----- Gruppe zusammenstellen (Bereich Heldinnen) ----- */
   (function rosterUi() {
     if (typeof heroChoices !== 'function') return;
-    var R = rosterGet(), CH = heroChoices(), draft = JSON.parse(JSON.stringify(R));
+    var R = rosterGet(), CH = heroChoices(), draft = JSON.parse(JSON.stringify(R)), PREGEN = ['Kämpferin', 'Schurkin', 'Magierin', 'Bardin', 'Waldläuferin'];
+    if (draft.list.length > 6) draft.list = draft.list.slice(0, 6);
     if (!draft.list.length) draft.list = [{ cls: 'kaempferin', sp: 'zwergin', pack: 'A' }, { cls: 'schurkin', sp: 'halbling', pack: 'A' }, { cls: 'magierin', sp: 'elfin', pack: 'A' }, { cls: 'bardin', sp: 'mensch', pack: 'A' }, { cls: 'waldlaeuferin', sp: 'mensch', pack: 'A' }];
     var card = document.createElement('div'); card.className = 'card roster'; card.id = 'rosterCard';
     if (R.on && R.list.length) { var ip = $('#v-heldinnen > p.muted'); if (ip) ip.textContent = 'Eure eigene Gruppe auf Stufe 1 (' + HEROES.map(function (x) { return x.n; }).join(', ') + '). Das Inventar speichert dieser Browser.'; }
@@ -130,6 +142,10 @@
       var on = draft.on;
       var h = '<h3>Gruppe zusammenstellen</h3>' +
         '<div class="chips" role="radiogroup" aria-label="Welche Heldinnen?"><button class="chip" type="button" data-rmode="0" aria-pressed="' + !on + '">Die 5 Heldinnen des Abenteuers</button><button class="chip" type="button" data-rmode="1" aria-pressed="' + on + '">Eigene Gruppe</button></div>';
+      if (!on) {
+        var only = draft.only && draft.only.length ? draft.only : PREGEN.slice();
+        h += '<p class="fine">Wer spielt heute mit? Mindestens 3. Für 6 Kinder nimm „Eigene Gruppe“.</p><div class="chips">' + PREGEN.map(function (n) { return '<button class="chip" type="button" data-ronly="' + esc(n) + '" aria-pressed="' + (only.indexOf(n) >= 0) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
+      }
       if (on) {
         h += '<p class="fine">Jedes Kind wählt Klasse, Volk und Ausrüstung A oder B. Werte und Fertigkeiten stehen pro Klasse fest.</p><ol class="rlist">' + draft.list.map(function (e, i) {
           var hero = null; try { hero = buildHero(e.cls, e.sp, e.pack, 'x'); } catch (err) {}
@@ -137,11 +153,11 @@
           return '<li data-i="' + i + '"><div class="rrow">' +
             '<label class="field">Klasse<select data-rk="cls">' + opts(CH.classes, e.cls) + '</select></label>' +
             '<label class="field">Volk<select data-rk="sp">' + opts(CH.species, e.sp) + '</select></label>' +
-            '<button class="btn quiet sm" type="button" data-rdel="' + i + '" aria-label="Heldin entfernen">✕</button></div>' +
+            (draft.list.length > 3 ? '<button class="btn quiet sm" type="button" data-rdel="' + i + '" aria-label="Figur entfernen">✕</button>' : '') + '</div>' +
             '<p class="fine rdesc">' + esc(cdesc) + (hero ? ' · RK ' + hero.ac + ' · TP ' + hero.hp + ' · Bew. ' + esc(hero.speed) : '') + '</p>' +
             '<div class="rpacks" role="radiogroup" aria-label="Ausrüstung">' + ['A', 'B'].map(function (p) { return '<button type="button" class="rpack" data-rpack="' + p + '" aria-pressed="' + (e.pack === p) + '"><b>Paket ' + p + '</b><span>' + esc(packLine(e, p)) + '</span></button>'; }).join('') + '</div></li>';
         }).join('') + '</ol>' +
-        '<div class="row"><button class="btn ghost sm" type="button" data-radd="1"' + (draft.list.length >= 8 ? ' disabled' : '') + '>+ Heldin</button></div>';
+        '<div class="row"><button class="btn ghost sm" type="button" data-radd="1"' + (draft.list.length >= 6 ? ' disabled' : '') + '>+ Figur</button><span class="fine">' + draft.list.length + ' von 3 bis 6 Kindern</span></div>';
       }
       var changed = JSON.stringify(draft) !== JSON.stringify(R);
       h += '<div class="row mt"><button class="btn" type="button" id="rosterApply"' + (changed ? '' : ' disabled') + '>Gruppe übernehmen</button><span class="fine">' + (changed ? 'Die Seite lädt neu. Inventare der Heldinnen starten frisch, Namen bleiben.' : 'So ist die Gruppe gerade eingestellt.') + '</span></div>';
@@ -151,9 +167,10 @@
       var b = e.target.closest('button'); if (!b) return;
       var li = b.closest('li[data-i]'), i = li ? parseInt(li.dataset.i, 10) : -1;
       if (b.dataset.rmode) { draft.on = b.dataset.rmode === '1'; return render(); }
+      if (b.dataset.ronly) { var o = draft.only && draft.only.length ? draft.only.slice() : PREGEN.slice(), k = o.indexOf(b.dataset.ronly); if (k >= 0) { if (o.length <= 3) { toast('Mindestens 3 Kinder'); return; } o.splice(k, 1); } else o.push(b.dataset.ronly); draft.only = o.length === PREGEN.length ? null : PREGEN.filter(function (n) { return o.indexOf(n) >= 0; }); return render(); }
       if (b.dataset.rpack && i >= 0) { draft.list[i].pack = b.dataset.rpack; return render(); }
       if (b.dataset.rdel != null) { draft.list.splice(parseInt(b.dataset.rdel, 10), 1); return render(); }
-      if (b.dataset.radd) { draft.list.push({ cls: 'kaempferin', sp: 'mensch', pack: 'A' }); return render(); }
+      if (b.dataset.radd) { if (draft.list.length >= 6) return; draft.list.push({ cls: 'kaempferin', sp: 'mensch', pack: 'A' }); return render(); }
       if (b.id === 'rosterApply') {
         if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Sicher? Nochmal tippen'; setTimeout(function () { if (b.isConnected) { b.dataset.armed = '0'; b.textContent = 'Gruppe übernehmen'; } }, 3000); return; }
         save('roster', draft); try { localStorage.removeItem(KEY + 'inv'); } catch (err) {}
@@ -298,8 +315,28 @@
     return out;
   }
   function rosterHeroes(def) {
-    var R = rosterGet(); if (!R.on || !R.list.length || typeof buildHero !== 'function') return def;
+    var R = rosterGet();
+    if (!R.on) { if (R.only && R.only.length >= 3) { var sub = def.filter(function (h) { return R.only.indexOf(h.n) >= 0; }); if (sub.length >= 3) return sub; } return def; }
+    if (!R.list.length || typeof buildHero !== 'function') return def;
     var out = rosterBuild(R.list); return out.length ? out : def;
   }
   function rosterInv(SI) { HEROES.forEach(function (h) { if (h.items) SI[h.n] = h.items.slice(); }); }
   function rosterFixInv(I) { HEROES.forEach(function (h) { if (!I[h.n]) I[h.n] = { gold: h.gold != null ? h.gold : 10, items: (START_INV[h.n] || []).slice() }; }); }
+
+  /* ----- Held oder Heldin: male forms for class, species and background (display only; keys stay as they are) ----- */
+  function gDict() { return { 'Kämpferin': 'Kämpfer', 'Schurkin': 'Schurke', 'Magierin': 'Magier', 'Bardin': 'Barde', 'Waldläuferin': 'Waldläufer', 'Barbarin': 'Barbar', 'Druidin': 'Druide', 'Hexenmeisterin': 'Hexenmeister', 'Klerikerin': 'Kleriker', 'Mönchin': 'Mönch', 'Paladinin': 'Paladin', 'Zauberin': 'Zauberer',
+    'Zwergin': 'Zwerg', 'Elfin': 'Elf', 'Hochelfin': 'Hochelf', 'Gnomin': 'Gnom', 'Waldgnomin': 'Waldgnom', 'Orkin': 'Ork', 'Tieflingin': 'Tiefling', 'Drachenblütige': 'Drachenblütiger',
+    'Soldatin': 'Soldat', 'Unterhalterin': 'Unterhalter', 'Bäuerin': 'Bauer', 'Scharlatanin': 'Scharlatan', 'Einsiedlerin': 'Einsiedler', 'Weise': 'Weiser', 'Vagabundin': 'Vagabund', 'Adlige': 'Adliger', 'Kriminelle': 'Krimineller', 'Händlerin': 'Händler', 'Akolythin': 'Akolyth', 'Elfin:': 'Elf:' }; }
+  function heroG(n) { var p = (typeof PLAYERS !== 'undefined' && PLAYERS && PLAYERS[n]) || {}; return p.g === 'm' ? 'm' : 'f'; }
+  function gform(s, g) { if (g !== 'm' || !s) return s; var D = gDict(); return String(s).replace(/[A-Za-zÄÖÜäöüß]+/g, function (w) { return D[w] || w; }); }
+  function gformPrefix(t, g) { var c = String(t).indexOf(':'); return c > 0 && c < 40 ? gform(t.slice(0, c), g) + t.slice(c) : t; }
+
+  /* ----- Begegnungen an 3 bis 6 Kinder anpassen: nur die Schwärme (Zweiglinge, Goblins), Bosse bleiben ----- */
+  (function scaleEncounters() {
+    var n = HEROES.length; if (n === 5) return;
+    function sc(m) { if (m[0] !== 'zweigling' && m[0] !== 'goblin') return m; return [m[0], Math.max(1, Math.round(m[1] * n / 5))].concat(m.slice(2)); }
+    Object.keys(ENC).forEach(function (k) { var e = ENC[k]; e.mons = e.mons.map(sc); if (e.wave) { e.wave.mons = e.wave.mons.map(sc); e.wave.text = e.wave.text.replace(/\d+ Zweiglinge/, e.wave.mons[0][1] + (e.wave.mons[0][1] === 1 ? ' Zweigling' : ' Zweiglinge')); } });
+    var note = document.createElement('p'); note.className = 'fine'; note.style.margin = '6px 0 0';
+    note.textContent = 'Gruppe mit ' + n + ' Kindern: Zweiglinge und Goblins sind angepasst, Bosse nicht.';
+    var hd = $('#v-heldinnen > p.muted'); if (hd) hd.appendChild(document.createTextNode(' ' + note.textContent));
+  })();
