@@ -71,43 +71,126 @@
       return function () { alive = false; };
     }
   };
-  /* Music beds: a chord progression with slowly crossfading voices, a few plucked notes, an echo and a reverb.
-     "Spannung" has a low heartbeat instead of plucks. Semitones are counted from the root note of the mood. */
+  /* Music beds: small generated compositions instead of free-floating drones. Each mood has a key (mode), a tempo, a metre,
+     a chord progression and fixed parts: a plucked lute/harp (Karplus-Strong string, cached per pitch), a soft pad, a bass,
+     a flute that plays composed four-bar phrases (motif, repeat with a closing cadence, then rest), bells for "Staunen" and
+     frame drums and a staccato string ostinato for "Spannung". Everything is scheduled ahead on the audio clock (no drift).
+     Notes are semitones above the mood's root. */
   var MOODS = {
-    'syn:pad-day': { root: 146.83, prog: [[0, 7, 12, 16], [-5, 2, 7, 11], [-3, 4, 9, 12], [-7, 0, 5, 9]], len: 9, wave: ['triangle', 'sawtooth'], cut: 1300, vol: 0.55, pluck: { scale: [0, 2, 4, 7, 9], oct: [12, 24], every: [1.8, 4.5], type: 'triangle', dec: 1.6, vol: 0.5 } },
-    'syn:pad-night': { root: 110, prog: [[0, 7, 12, 15], [-4, 3, 8, 12], [-2, 5, 10, 14], [-5, 2, 7, 10]], len: 11, wave: ['sawtooth', 'sine'], cut: 700, vol: 0.5, pluck: { scale: [0, 3, 5, 7, 10], oct: [24], every: [4, 9], type: 'sine', dec: 3, vol: 0.4 } },
-    'syn:pad-wonder': { root: 130.81, prog: [[0, 7, 11, 16], [-3, 4, 7, 12], [-7, 0, 4, 9], [-5, 2, 7, 12]], len: 8, wave: ['triangle', 'sine'], cut: 2600, vol: 0.5, pluck: { scale: [0, 2, 4, 7, 9], oct: [12, 24, 36], every: [0.5, 1.5], type: 'sine', dec: 1.2, vol: 0.4 } },
-    'syn:pad-fight': { root: 73.42, prog: [[0, 6, 12, 15], [1, 7, 13, 18], [-2, 4, 10, 15], [3, 9, 15, 18]], len: 7, wave: ['sawtooth', 'square'], cut: 900, vol: 0.45, pulse: 112 }
+    // D dorian, 3/4 like a village dance: Dm C F C | Dm C G Dm
+    'syn:pad-day': { root: 146.83, bpm: 92, bar: 6, scale: [0, 2, 3, 5, 7, 9, 10], vol: 0.62,
+      prog: [[0, 3, 7], [-2, 2, 5], [3, 7, 10], [-2, 2, 5], [0, 3, 7], [-2, 2, 5], [5, 9, 12], [0, 3, 7]],
+      arp: [0, 2, 1, 2, 3, 2], pad: 0.5, bass: [0], flute: 1, padCut: 1500 },
+    // A aeolian, slow 4/4, dark and sparse: Am F Dm E
+    'syn:pad-night': { root: 110, bpm: 58, bar: 8, scale: [0, 2, 3, 5, 7, 8, 10], vol: 0.6,
+      prog: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [7, 11, 14]],
+      arp: [0, -1, -1, 2, -1, -1, 1, -1], arpOct: 24, pad: 0.75, bass: [0], drone: true, flute: 0.5, fluteLow: true, padCut: 800 },
+    // C lydian, floating: C D/C Em D
+    'syn:pad-wonder': { root: 130.81, bpm: 76, bar: 8, scale: [0, 2, 4, 6, 7, 9, 11], vol: 0.55,
+      prog: [[0, 4, 7], [2, 6, 9], [4, 7, 11], [2, 6, 9]],
+      arp: [0, 1, 2, 3, 2, 1, 3, 2], arpOct: 12, bells: true, pad: 0.6, bass: [0], flute: 0.6, padCut: 2400 },
+    // D harmonic minor, driving 4/4: Dm Bb C A
+    'syn:pad-fight': { root: 73.42, bpm: 116, bar: 8, scale: [0, 2, 3, 5, 7, 8, 11], vol: 0.6,
+      prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [7, 11, 14]],
+      ost: [0, 0, 12, 0, 0, 12, 0, 7], drums: [1, 0, 0, 2, 1, 0, 2, 0], pad: 0.45, brass: true, bass: [0], flute: 0, padCut: 1300 }
   };
+  var KS_CACHE = {};
+  function ksBuffer(c, f) { // Karplus-Strong plucked string, 2.6 s, cached by pitch
+    var key = Math.round(f * 10); if (KS_CACHE[key]) return KS_CACHE[key];
+    var sr = c.sampleRate, len = Math.floor(sr * 2.6), N = Math.max(2, Math.round(sr / f)), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), i, prev = 0;
+    for (i = 0; i < N; i++) { var w = Math.random() * 2 - 1; prev = prev * 0.55 + w * 0.45; d[i] = prev; } // softened pick
+    var decay = f > 600 ? 0.993 : 0.997;
+    for (i = N; i < len; i++) d[i] = decay * 0.5 * (d[i - N] + d[i - N + 1 < i ? i - N + 1 : i - N]);
+    var peak = 0; for (i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i])); if (peak > 0) for (i = 0; i < len; i++) d[i] /= peak;
+    KS_CACHE[key] = b; return b;
+  }
   function musicBed(id, out) {
-    var c = AU.ctx, cfg = MOODS[id], nodes = [], alive = true, step = 0, beat = 0;
+    var c = AU.ctx, cfg = MOODS[id], nodes = [], alive = true;
     var bus = c.createGain(); bus.gain.value = cfg.vol; bus.connect(out);
-    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cfg.cut; f.Q.value = 0.7; f.connect(bus);
-    var rv = c.createConvolver(); rv.buffer = AU.ir; var rg = c.createGain(); rg.gain.value = 0.45; rv.connect(rg); rg.connect(bus);
-    var echo = c.createDelay(1.5), eg = c.createGain(); echo.delayTime.value = 0.42; eg.gain.value = 0.33; echo.connect(eg); eg.connect(echo); eg.connect(bus);
-    var pl = c.createGain(); pl.connect(bus); pl.connect(echo); pl.connect(rv); f.connect(rv);
-    var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = cfg.cut * 0.35; lfo.connect(lg); lg.connect(f.frequency); lfo.start(); nodes.push(lfo);
+    var rv = c.createConvolver(); rv.buffer = AU.ir; var rg = c.createGain(); rg.gain.value = 0.5; rv.connect(rg); rg.connect(bus);
+    var echo = c.createDelay(2), eg = c.createGain(); echo.delayTime.value = 60 / cfg.bpm * 0.75; eg.gain.value = 0.28; echo.connect(eg); eg.connect(echo); eg.connect(bus);
+    var padF = c.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = cfg.padCut; padF.Q.value = 0.5; padF.connect(bus); padF.connect(rv);
+    var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.05; lg.gain.value = cfg.padCut * 0.25; lfo.connect(lg); lg.connect(padF.frequency); lfo.start(); nodes.push(lfo);
+    var dry = c.createGain(); dry.gain.value = 1; dry.connect(bus); dry.connect(rv);
+    var wet = c.createGain(); wet.gain.value = 1; wet.connect(bus); wet.connect(rv); wet.connect(echo);
     function hz(semi) { return cfg.root * Math.pow(2, semi / 12); }
-    function voice(type, f0, t, att, hold, rel, peak, dest) {
-      var o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f0; o.detune.value = (Math.random() - 0.5) * 12;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.setValueAtTime(peak, t + att + hold); g.gain.linearRampToValueAtTime(0.0001, t + att + hold + rel);
-      o.connect(g); g.connect(dest); o.start(t); o.stop(t + att + hold + rel + 0.05); nodes.push(o);
-      o.onended = function () { var i = nodes.indexOf(o); if (i >= 0) nodes.splice(i, 1); try { g.disconnect(); } catch (e) {} };
+    function track(src, g) { nodes.push(src); src.onended = function () { var i = nodes.indexOf(src); if (i >= 0) nodes.splice(i, 1); try { g.disconnect(); } catch (e) {} }; }
+    function env(g, t, a, hold, r, peak) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + r); }
+    function osc(type, f, t, a, hold, r, peak, dest, detune) { var o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; o.detune.value = detune || 0; env(g, t, a, hold, r, peak); o.connect(g); g.connect(dest); o.start(t); o.stop(t + a + hold + r + 0.05); track(o, g); return o; }
+    function pluck(semi, t, vel, dest) { var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = ksBuffer(c, hz(semi)); f.type = 'lowpass'; f.frequency.value = 2600; g.gain.value = 0.32 * vel; s.connect(f); f.connect(g); g.connect(dest || wet); s.start(t); s.stop(t + 2.6); track(s, g); }
+    function bell(semi, t, vel) { [1, 2, 3.01].forEach(function (m, i) { osc('sine', hz(semi) * m, t, 0.004, 0, 2.4 / (i + 1), 0.08 * vel / (i + 1), wet); }); }
+    function pad(ch, t, dur) { ch.forEach(function (sm) { var f = hz(sm + 12); osc('triangle', f, t, Math.min(1.6, dur * 0.3), dur * 0.55, 1.8, 0.05 * cfg.pad, padF, -4); osc('sine', f, t, Math.min(1.6, dur * 0.3), dur * 0.55, 1.8, 0.05 * cfg.pad, padF, 4); }); }
+    function brass(ch, t, dur) { ch.forEach(function (sm) { osc('sawtooth', hz(sm + 12), t, 0.25, dur * 0.6, 0.8, 0.022, padF, -3); osc('sawtooth', hz(sm + 12), t, 0.25, dur * 0.6, 0.8, 0.022, padF, 3); }); }
+    function bass(sm, t, dur) { osc('sine', hz(sm - 12), t, 0.04, dur * 0.7, 0.5, 0.22, dry); osc('triangle', hz(sm - 12), t, 0.04, dur * 0.5, 0.4, 0.06, dry); }
+    function drone(t, dur) { osc('sine', hz(-12), t, 2, dur, 2, 0.08, padF); osc('sine', hz(-5), t, 2, dur, 2, 0.04, padF); }
+    function flute(semi, t, dur, vel) {
+      var f = hz(semi), o = c.createOscillator(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain(), lp = c.createBiquadFilter();
+      o.type = 'sine'; o.frequency.value = f; v.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.5, dur)); v.connect(vg); vg.connect(o.frequency);
+      lp.type = 'lowpass'; lp.frequency.value = 3200; var peak = 0.11 * vel;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.08); g.gain.setValueAtTime(peak * 0.85, t + Math.max(0.1, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+      o.connect(lp); lp.connect(g); g.connect(wet); var o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'triangle'; o2.frequency.value = f * 2; g2.gain.value = 0.12; o2.connect(g2); g2.connect(lp);
+      [o, o2, v].forEach(function (x) { x.start(t); x.stop(t + dur + 0.3); }); track(o, g); track(o2, g2); track(v, vg);
     }
-    function chord(t) { var ch = cfg.prog[step++ % cfg.prog.length]; ch.forEach(function (sm) { cfg.wave.forEach(function (w, j) { voice(w, hz(sm) * (j ? 1.003 : 1), t, cfg.len * 0.4, cfg.len * 0.45, cfg.len * 0.4, 0.34 / ch.length, f); }); }); }
-    function pluck(t) { var p = cfg.pluck, sm = p.scale[Math.floor(Math.random() * p.scale.length)] + p.oct[Math.floor(Math.random() * p.oct.length)]; voice(p.type, hz(sm), t, 0.008, 0, p.dec, p.vol * 0.5, pl); }
-    function pulse(t, n) { // heartbeat: a thump on every beat, stronger on the first of four
-      var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n % 4 === 0 ? 0.9 : 0.6, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.35); nodes.push(o); o.onended = function () { var i = nodes.indexOf(o); if (i >= 0) nodes.splice(i, 1); };
-      if (n % 8 === 6) voice('sawtooth', hz(30 + (n % 3)), t, 1.4, 0.2, 1.4, 0.05, f); // a rising sting now and then
+    function drum(kind, t) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(kind === 1 ? 120 : 190, t); o.frequency.exponentialRampToValueAtTime(kind === 1 ? 48 : 90, t + 0.18);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === 1 ? 0.55 : 0.28, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 1 ? 0.45 : 0.25));
+      o.connect(g); g.connect(dry); o.start(t); o.stop(t + 0.5); track(o, g);
+      var s = c.createBufferSource(), sf = c.createBiquadFilter(), sg = c.createGain(); s.buffer = AU.noise; sf.type = 'bandpass'; sf.frequency.value = kind === 1 ? 300 : 1200; sf.Q.value = 0.8;
+      sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(kind === 1 ? 0.12 : 0.1, t + 0.004); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      s.connect(sf); sf.connect(sg); sg.connect(dry); s.start(t, Math.random()); s.stop(t + 0.15); track(s, sg);
     }
-    var nextChord = c.currentTime + 0.05, nextPluck = c.currentTime + cfg.len * 0.45, nextBeat = c.currentTime + 0.2;
+    // ----- melody: four-bar phrases built from chord tones and scale steps, repeated with a cadence -----
+    function scaleNotes(lo, hi) { var out = []; for (var o = -24; o <= 36; o += 12) cfg.scale.forEach(function (s) { var n = s + o; if (n >= lo && n <= hi) out.push(n); }); return out.sort(function (a, b) { return a - b; }); }
+    var MEL = scaleNotes(cfg.fluteLow ? 7 : 12, cfg.fluteLow ? 24 : 31);
+    var RHY = cfg.bar === 6 ? [[0, 2, 4], [0, 3, 4], [0, 2, 3, 4], [0, 4]] : [[0, 2, 4, 6], [0, 3, 4, 6], [0, 4], [0, 2, 3, 4, 6], [0, 6]];
+    function nearest(list, x) { var b = list[0]; list.forEach(function (n) { if (Math.abs(n - x) < Math.abs(b - x)) b = n; }); return b; }
+    function makePhrase(startBar) {
+      var ph = [], last = MEL[Math.floor(MEL.length / 2)];
+      for (var b = 0; b < 4; b++) {
+        var ch = cfg.prog[(startBar + b) % cfg.prog.length], r = RHY[Math.floor(Math.random() * RHY.length)];
+        if (b === 3) r = [0, cfg.bar === 6 ? 3 : 4];
+        var notes = r.map(function (st, k) {
+          var n;
+          if (k === 0) { var tones = MEL.filter(function (m) { return ch.some(function (cn) { return ((m - cn) % 12 + 12) % 12 === 0; }); }); n = nearest(tones.length ? tones : MEL, last); }
+          else { var i = MEL.indexOf(nearest(MEL, last)), dir = Math.random() < 0.5 ? -1 : 1; if (i + dir < 0 || i + dir >= MEL.length) dir = -dir; n = MEL[Math.max(0, Math.min(MEL.length - 1, i + dir * (Math.random() < 0.25 ? 2 : 1)))]; }
+          last = n; return [st, n];
+        });
+        ph.push(notes);
+      }
+      return ph;
+    }
+    function cadence(ph, startBar) { // second time: end on the root of the last chord
+      var c2 = JSON.parse(JSON.stringify(ph)), lastBar = c2[3], ch = cfg.prog[(startBar + 3) % cfg.prog.length];
+      lastBar[lastBar.length - 1][1] = nearest(MEL.filter(function (m) { return ((m - ch[0]) % 12 + 12) % 12 === 0; }), lastBar[lastBar.length - 1][1]);
+      return c2;
+    }
+    var spb = 60 / cfg.bpm / 2, barDur = spb * cfg.bar, t0 = c.currentTime + 0.1, barNo = 0, phrase = null, phraseStart = 0;
+    function playBar(n, t) {
+      var ch = cfg.prog[n % cfg.prog.length];
+      if (cfg.pad && n % 2 === 0) pad(ch, t, barDur * 2);
+      if (cfg.brass && n % 2 === 0) brass(ch, t, barDur * 2);
+      if (cfg.drone && n % 4 === 0) drone(t, barDur * 4);
+      if (cfg.bass) bass(ch[0], t, cfg.ost ? barDur / 2 : barDur);
+      if (cfg.ost) { cfg.ost.forEach(function (o, i) { var tt = t + i * spb; osc('sawtooth', hz(ch[0] + o), tt, 0.005, spb * 0.35, 0.12, 0.045, padF); }); if (cfg.bass) bass(ch[0], t + barDur / 2, barDur / 2); }
+      if (cfg.drums) { var fill = n % 8 === 7; cfg.drums.forEach(function (k, i) { if (k || (fill && i > 4)) drum(k || 2, t + i * spb); }); }
+      if (cfg.arp) cfg.arp.forEach(function (k, i) {
+        if (k < 0) return; var tt = t + i * spb, sm = ch[k % ch.length] + 12 * Math.floor(k / ch.length) + (cfg.arpOct || 0);
+        if (cfg.bells) bell(sm + 12, tt, i === 0 ? 1 : 0.7); else pluck(sm, tt, i === 0 ? 1 : 0.75);
+      });
+      // flute: phrase A (bars 0-3), A with cadence (4-7), rest (8-11), new phrase from bar 12 …
+      if (cfg.flute && Math.random() <= 1) {
+        var cyc = n % 12;
+        if (cyc === 0) { phrase = makePhrase(n); phraseStart = n; }
+        if (phrase && cyc < 8 && (cfg.flute >= 1 || n % 24 < 12)) {
+          var ph = cyc < 4 ? phrase : cadence(phrase, phraseStart), bar = ph[cyc % 4];
+          bar.forEach(function (nt, k) { var nextSt = k + 1 < bar.length ? bar[k + 1][0] : cfg.bar, dur = (nextSt - nt[0]) * spb * 0.95; flute(nt[1], t + nt[0] * spb, dur, k === 0 ? 1 : 0.85); });
+        }
+      }
+    }
     function tick() {
       if (!alive) return; var now = c.currentTime;
-      while (nextChord < now + 1) { chord(nextChord); nextChord += cfg.len; }
-      if (cfg.pluck) while (nextPluck < now + 1) { pluck(nextPluck); nextPluck += cfg.pluck.every[0] + Math.random() * (cfg.pluck.every[1] - cfg.pluck.every[0]); }
-      if (cfg.pulse) while (nextBeat < now + 1) { pulse(nextBeat, beat++); nextBeat += 60 / cfg.pulse; }
+      while (t0 + barNo * barDur < now + 1.2) { playBar(barNo, t0 + barNo * barDur); barNo++; }
     }
     tick(); var timer = setInterval(tick, 250);
     return function () { alive = false; clearInterval(timer); nodes.slice().forEach(function (o) { try { o.stop(); } catch (e) {} }); };
