@@ -340,3 +340,101 @@
     note.textContent = 'Gruppe mit ' + n + ' Kindern: Zweiglinge und Goblins sind angepasst, Bosse nicht.';
     var hd = $('#v-heldinnen > p.muted'); if (hd) hd.appendChild(document.createTextNode(' ' + note.textContent));
   })();
+
+
+  /* ============================================================
+     Einführung für die Kinder: Folien am Beamer (Bühne 'intro').
+     Der DM blättert hier; der Beamer zeigt nur Kicker, Titel und Folie, nie die Tipps.
+     ============================================================ */
+  function iDie(sides, label) {
+    var pts = { 4: '80,14 150,140 10,140', 6: '22,22 138,22 138,138 22,138', 8: '80,8 150,80 80,152 10,80', 10: '80,8 148,64 80,152 12,64', 12: '80,8 152,60 124,146 36,146 8,60' }[sides];
+    return '<figure><svg viewBox="0 0 160 160"><polygon points="' + pts + '" fill="#1c3a28" stroke="#c9a24b" stroke-width="6" stroke-linejoin="round"/><text x="80" y="' + (sides === 4 ? 116 : 96) + '" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="44" fill="#f8efd9">' + sides + '</text></svg><figcaption>' + label + '</figcaption></figure>';
+  }
+  function iD20() {
+    return '<svg class="d20" viewBox="0 0 200 200"><polygon points="100,6 182,53 182,147 100,194 18,147 18,53" fill="#1c3a28" stroke="#c9a24b" stroke-width="6" stroke-linejoin="round"/>' +
+      '<polygon points="100,46 152,136 48,136" fill="#2a5238" stroke="#c9a24b" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M100,6 100,46 M182,53 152,136 M18,53 48,136 M182,147 152,136 M18,147 48,136 M100,194 100,170 M100,46 182,53 M100,46 18,53 M48,136 100,194 152,136" stroke="#c9a24b" stroke-width="3" fill="none" opacity=".75"/>' +
+      '<text x="100" y="118" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="44" fill="#f3d27c">20</text></svg>';
+  }
+  function iCards(list, cls) { return '<div class="' + (cls || 'cols') + '">' + list.map(function (c, i) { return '<div class="cd">' + (c[2] ? '<i class="n">' + c[2] + '</i>' : '') + '<b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('') + '</div>'; }
+  var INTRO = [
+    { k: 'Willkommen im', t: 'Höllenfeuerclub', b: function () { return lampSvg() + '<p>Heute werdet ihr zu Heldinnen und Helden.</p>'; },
+      note: 'Licht etwas dimmen, Musik „Abend im Dorf“ an (Taste M). Kurz sagen, wie lange ihr heute spielt.' },
+    { t: 'Was ist ein Rollenspiel?', b: function () { return '<p>Wir erzählen zusammen eine Geschichte.</p>' + iCards([['Ihr', 'spielt jede und jeder eine Figur und entscheidet, was sie tut.'], ['Ich', 'bin die Spielleitung. Ich beschreibe die Welt und spiele alle anderen.']]); },
+      note: 'Frag: Wer hat schon mal so etwas gespielt, z. B. Theater, Werwolf oder ein Rollenspiel am Computer?' },
+    { t: 'Wer gewinnt?', b: function () { return '<p class="big">Ihr alle, zusammen.</p><p>Ihr spielt nicht gegeneinander. Es gibt kein Spielbrett: Die Welt entsteht in unseren Köpfen. Alles, was ihr euch traut, dürft ihr versuchen.</p>'; },
+      note: 'Wichtig: Fehler sind erlaubt und oft das Lustigste. Niemand fliegt raus.' },
+    { t: 'So läuft das Spiel', b: function () { return iCards([['Ich erzähle', 'was ihr seht, hört und riecht.', '1'], ['Ihr sagt, was ihr tut', '„Ich schleiche zur Tür und lausche.“', '2'], ['Die Würfel entscheiden', 'wenn etwas schiefgehen kann.', '3']]); },
+      note: 'Mini-Beispiel spielen: „Vor euch ist eine verschlossene Kiste. Was tut ihr?“ Ein Kind antwortet, du erzählst weiter.' },
+    { t: 'Der W20', b: function () { return iD20() + '<p>Würfeln, Bonus vom Bogen dazu. Ist das Ergebnis hoch genug, klappt es.</p><div class="bds"><span class="bd">20 = Volltreffer!</span><span class="bd bad">1 = Patzer</span></div>'; },
+      note: 'Alle werfen einmal den W20. Wer am höchsten würfelt, stellt sich nachher zuerst vor.' },
+    { t: 'Die anderen Würfel', b: function () { return '<div class="drow">' + iDie(4, 'W4') + iDie(6, 'W6') + iDie(8, 'W8') + iDie(10, 'W10') + iDie(12, 'W12') + '</div><p>Sie zeigen, wie stark ein Treffer ist oder wie gut eine Heilung wirkt. „1W8“ heißt: einen Achter würfeln.</p>'; },
+      note: 'Würfel der Größe nach vor sich hinlegen lassen. Wer welche Würfel braucht, steht auf dem Bogen.' },
+    { t: 'Euer Heldenbogen', b: function () { return iCards([['Klasse und Volk', 'Wer bist du? Was kannst du?'], ['Trefferpunkte', 'Deine Lebenskraft. Bei 0 fällst du um.'], ['Rüstungsklasse', 'So schwer bist du zu treffen.'], ['Attribute', 'Stärke, Geschick, Konstitution, Intelligenz, Weisheit, Charisma.'], ['Fertigkeiten', 'Darin bist du besonders gut, zum Beispiel Schleichen.'], ['Ausrüstung', 'Waffen, Werkzeug, Proviant und dein Schulabzeichen.']], 'gr'); },
+      note: 'Jetzt die Bögen austeilen. Name der Figur und Name des Kindes eintragen lassen.' },
+    { k: 'Was kannst du?', t: 'Zwölf Klassen', b: function () { return iCards([['Barbar/in', 'stark und wild'], ['Barde/Bardin', 'Musik und Magie'], ['Druide/Druidin', 'Kräfte der Natur'], ['Hexenmeister/in', 'Magie aus einem Pakt'], ['Kämpfer/in', 'Meister der Waffen'], ['Kleriker/in', 'heilt mit göttlicher Kraft'], ['Magier/in', 'Zauber aus Büchern'], ['Mönch/Mönchin', 'flink, kämpft mit bloßen Händen'], ['Paladin/in', 'Schwur und Schwert'], ['Schurke/Schurkin', 'schleicht und knackt Schlösser'], ['Waldläufer/in', 'Spuren und Pfeil und Bogen'], ['Zauberer/Zauberin', 'Magie im Blut']], 'gr g4'); },
+      note: 'Wer frei wählen will: unter „Heldinnen“ → „Gruppe zusammenstellen“ → „Eigene Gruppe“ eintragen und die Bögen drucken.' },
+    { k: 'Woher kommst du?', t: 'Zehn Völker', b: function () { return iCards([['Mensch', 'vielseitig'], ['Elf/Elfe', 'scharfe Sinne'], ['Zwerg/in', 'zäh wie Stein'], ['Halbling', 'klein und mutig'], ['Gnom/in', 'klug und neugierig'], ['Ork/Orkin', 'stark und ausdauernd'], ['Drachenblütige', 'Odem wie ein Drache'], ['Tiefling', 'Funken aus dem Feuer'], ['Goliath', 'riesig und kräftig'], ['Aasimar', 'ein Licht von oben']], 'gr g4 g5'); },
+      note: 'Volk und Klasse sind frei kombinierbar.' },
+    { t: 'Im Kampf', b: function () { return iCards([['Initiative', 'Alle würfeln W20. Wer hoch würfelt, ist früher dran.', '1'], ['Dein Zug', 'Bewegen und eine Aktion: angreifen, zaubern, helfen …', '2'], ['Bei 0 Trefferpunkten', 'fällst du um. Freunde können dir wieder aufhelfen.', '3']]); },
+      note: 'Kampf ist nur ein Teil. Reden, schleichen und tricksen klappt oft genauso gut.' },
+    { t: 'Unsere Tischregeln', b: function () { return '<ul class="rl"><li>Alle kommen dran. Wir hören einander zu.</li><li>Wir lachen miteinander, nicht übereinander.</li><li>Gewürfelt wird auf dem Tisch. Das Ergebnis gilt.</li><li>Handys bleiben weg.</li><li>Die Spielleitung entscheidet. Fragen darf man immer.</li><li>Zu gruselig? Tipp auf die X-Karte. Niemand muss etwas erklären.</li></ul>'; },
+      note: 'Eine Karte mit großem X in die Tischmitte legen. Wird sie angetippt: Szene sofort umlenken, ohne nachzufragen.' },
+    { k: 'Unser Abenteuer', t: 'Die Laterne von Eulenbach', b: function () { return '<p>Ihr lernt an der Abenteuerschule in Weidenfurt. Die Herbstferien beginnen, und euer Auftrag klingt leicht: einen Brief nach Eulenbach bringen und dann das Herbstfest feiern.</p><p class="big">Was soll da schon schiefgehen?</p>'; },
+      note: 'Spannung aufbauen, nichts verraten.' },
+    { t: 'Auf geht’s!', b: function () { return lampSvg() + '<p>Nehmt euren Bogen, sucht euch Würfel aus und gebt eurer Figur einen Namen.</p>'; },
+      note: 'Weiter mit Szene 1 „Die Freundesgruppe“: Jedes Kind stellt seine Figur mit zwei Sätzen vor. Dann oben „Titel“ oder „Karte“ wählen.' }
+  ];
+  var introI = Math.min(Math.max(0, load('intro', 0) | 0), INTRO.length - 1);
+  function introState() {
+    if (!INTRO) return null;
+    var s = INTRO[introI];
+    return { i: introI, n: INTRO.length, k: s.k || '', t: s.t, b: s.b() };
+  }
+  function introGo(i) {
+    introI = Math.min(Math.max(0, i), INTRO.length - 1); save('intro', introI); introUi();
+    if (PB.stage === 'intro') pushState(); else setStage('intro');
+  }
+  function introUi() {
+    var c = $('#introCtl'); if (!c) return; var s = INTRO[introI];
+    $('#introPos').textContent = (introI + 1) + ' / ' + INTRO.length;
+    $('#introT').textContent = (s.k ? s.k + ' ' : '') + s.t;
+    $('#introNote').textContent = s.note;
+    $$('#introCtl [data-ijump]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.ijump === introI)); });
+    $('#introCtl [data-intro="-1"]').disabled = introI === 0;
+    $('#introCtl [data-intro="1"]').disabled = introI === INTRO.length - 1;
+  }
+  (function introCard() {
+    var pane = $('#paneScene'); if (!pane) return;
+    var d = document.createElement('details'); d.className = 'card introctl'; d.id = 'introCtl'; d.open = load('introOpen', true);
+    d.innerHTML = '<summary><b>Einführung für die Kinder</b> <span class="muted">' + INTRO.length + ' Folien am Beamer</span></summary>' +
+      '<div class="row ibar"><button class="btn sm" type="button" data-intro="show">Am Beamer zeigen</button><button class="btn ghost sm" type="button" data-intro="-1">← Zurück</button><b id="introPos" aria-live="polite"></b><button class="btn ghost sm" type="button" data-intro="1">Weiter →</button><button class="btn quiet sm" type="button" data-intro="end">Beenden</button></div>' +
+      '<p class="inow"><b id="introT"></b></p><p class="inote"><span>Tipp für dich:</span> <span id="introNote"></span></p>' +
+      '<div class="ijump">' + INTRO.map(function (s, i) { return '<button type="button" class="chip" data-ijump="' + i + '" aria-pressed="false" title="' + esc(s.t) + '">' + (i + 1) + '</button>'; }).join('') + '</div>' +
+      '<p class="muted ikeys">Blättern mit Pfeiltasten, Leertaste oder Presenter, auch im Beamer-Fenster.</p>';
+    pane.insertBefore(d, pane.firstChild);
+    d.addEventListener('toggle', function () { save('introOpen', d.open); });
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ijump != null) { introGo(+b.dataset.ijump); return; }
+      var a = b.dataset.intro;
+      if (a === 'show') { if (!pwAlive()) openBeamer(); setStage('intro'); }
+      else if (a === 'end') { setStage('title'); }
+      else if (a) introGo(introI + parseInt(a, 10));
+    });
+    var css = document.createElement('style'); css.textContent =
+      '.introctl{margin:0 0 14px}.introctl>summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.introctl .ibar{margin-top:12px;align-items:center;gap:8px;flex-wrap:wrap}' +
+      '.introctl #introPos{min-width:4.5em;text-align:center}.introctl .inow{margin:12px 0 4px;font-size:1.1rem}.introctl .inote{margin:0 0 10px}.introctl .inote>span:first-child{font-weight:700}' +
+      '.introctl .ijump{display:flex;gap:6px;flex-wrap:wrap}.introctl .ijump .chip{min-width:2.4em}.introctl .ikeys{margin:10px 0 0;font-size:.9rem}';
+    document.head.appendChild(css);
+    introUi();
+  })();
+  document.addEventListener('keydown', function (e) {
+    if (PB.stage !== 'intro' || e.target.matches('input, textarea, select, button') && e.key === ' ' || e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    var dk = (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') ? 1 : (e.key === 'ArrowLeft' || e.key === 'PageUp') ? -1 : 0;
+    if (dk) { e.preventDefault(); introGo(introI + dk); }
+  });
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.app !== 'eulenbach-beamer' || m.ev !== 'ikey' || e.source !== PW) return;
+    if (PB.stage === 'intro') introGo(introI + (m.d > 0 ? 1 : -1));
+  });

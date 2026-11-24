@@ -35,17 +35,27 @@
       if (id === curView) return;
       var prev = curView; curView = id; clearTimeout(xT);
       Array.prototype.forEach.call(document.querySelectorAll('.xout'), function (e) { e.classList.remove('xout'); });
-      ['vMap', 'vMood', 'vHand', 'vTitle', 'vPause'].forEach(function (v) { $('#' + v).hidden = v !== id && (RM || v !== prev); });
+      ['vMap', 'vMood', 'vHand', 'vTitle', 'vPause', 'vIntro'].forEach(function (v) { $('#' + v).hidden = v !== id && (RM || v !== prev); });
       if (!prev || RM) return;
       viewEls(prev).forEach(function (e) { void e.offsetWidth; e.classList.add('xout'); });
       xT = setTimeout(function () { viewEls(prev).forEach(function (e) { e.classList.remove('xout'); }); if (curView !== prev) $('#' + prev).hidden = true; }, 850);
     }
-    var lastMoodHtml = '', lastHand = '';
+    var lastMoodHtml = '', lastHand = '', lastIntro = '';
     function apply() {
       if (!S) return;
       document.body.dataset.theme = 'beamer';
       var m = S.stage;
-      show(m === 'map' ? 'vMap' : m === 'mood' ? 'vMood' : m === 'handout' ? 'vHand' : m === 'pause' ? 'vPause' : 'vTitle');
+      show(m === 'map' ? 'vMap' : m === 'mood' ? 'vMood' : m === 'handout' ? 'vHand' : m === 'pause' ? 'vPause' : m === 'intro' ? 'vIntro' : 'vTitle');
+      if (m === 'intro' && S.intro) {
+        var it = S.intro, ik = it.i + '|' + it.n;
+        if (ik !== lastIntro) {
+          lastIntro = ik; var ic = $('#introC');
+          ic.innerHTML = (it.k ? '<div class="k">' + esc(it.k) + '</div>' : '') + '<h1>' + esc(it.t) + '</h1>' + (it.b || '');
+          ic.style.animation = 'none'; void ic.offsetWidth; ic.style.animation = '';
+          var dots = ''; for (var di = 0; di < it.n; di++) dots += '<i' + (di === it.i ? ' class="on"' : '') + '></i>';
+          $('#introN').innerHTML = dots;
+        }
+      }
       if (m === 'mood') {
         var md = S.mood || {}, html = md.key && assets[md.key] ? '' : (md.key ? 'wait' : 'gen'), t = (md.title || '') + '|' + (md.sub || '') + '|' + md.key;
         if (t !== lastMoodHtml) {
@@ -66,7 +76,7 @@
     }
     function renderInit() {
       var el = $('#init'), I = S.init;
-      if (!I || !S.stage || S.stage === 'title' || S.stage === 'pause') { el.hidden = true; return; }
+      if (!I || !S.stage || S.stage === 'title' || S.stage === 'pause' || S.stage === 'intro') { el.hidden = true; return; }
       el.hidden = false;
       var h = '<div class="rd"><span>Runde</span><b>' + I.round + '</b></div><div class="row">';
       I.items.forEach(function (it) {
@@ -164,7 +174,9 @@
       mistRaf = requestAnimationFrame(mistLoop);
     }
     document.addEventListener('dblclick', function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); } });
+    document.addEventListener('keydown', function (e) {
+      if (S && S.stage === 'intro') { var dk = (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') ? 1 : (e.key === 'ArrowLeft' || e.key === 'PageUp') ? -1 : 0; if (dk) { e.preventDefault(); post({ ev: 'ikey', d: dk }); return; } }
+      if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); } });
     var idle = setTimeout(function () { document.body.style.cursor = 'none'; }, 2500);
     document.addEventListener('mousemove', function () { document.body.style.cursor = 'default'; clearTimeout(idle); idle = setTimeout(function () { document.body.style.cursor = 'none'; }, 2500); });
     // Canvas text needs the fonts loaded before the first draw (they are only fetched when something uses them).
@@ -183,6 +195,18 @@
     '.sheet h3{margin:0 0 30px;font:700 40px Cinzel,serif;letter-spacing:.2em;text-transform:uppercase;color:#5f4410;text-align:center}#handB{font:italic 54px/1.4 "IM Fell English",serif;text-align:center}#handB p{margin:0 0 .3em}' +
     '#vTitle,#vPause{display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 45%,rgba(224,138,46,.22),transparent 45%),radial-gradient(ellipse at 50% 50%,#1d2c22,#0a100c 70%,#060403)}' +
     '#vTitle h1{margin:20px 0 0;font:700 128px/1.05 "Cinzel Decorative",Cinzel,serif;color:#f3d27c;text-shadow:0 4px 18px #000;letter-spacing:.03em}#vTitle p,#vPause p{margin:24px 0 0;font:italic 52px "IM Fell English",serif;color:#f8efd9}' +
+    '#vIntro{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(224,138,46,.16),transparent 50%),radial-gradient(ellipse at 50% 50%,#1d2c22,#0a100c 70%,#060403)}' +
+    '.ic{position:relative;z-index:1;width:1680px;text-align:center;animation:icin .7s ease both}@keyframes icin{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}' +
+    '.ic .k{font:700 34px Cinzel,serif;letter-spacing:.24em;text-transform:uppercase;color:#c9a24b;margin:0 0 12px}.ic h1{margin:0 0 46px;font:700 100px/1.08 "Cinzel Decorative",Cinzel,serif;color:#f3d27c;text-shadow:0 4px 18px #000;letter-spacing:.02em}' +
+    '.ic p{margin:0 auto 26px;max-width:1440px;font:italic 54px/1.35 "IM Fell English",serif;color:#f8efd9;text-shadow:0 2px 8px #000}.ic p.big{font:700 62px/1.2 Cinzel,serif;color:#f3d27c}' +
+    '.ic .cols{display:flex;gap:40px;justify-content:center;margin-top:16px}.ic .cd{flex:1;max-width:540px;padding:34px 32px;border:2px solid #8a6d2b;border-radius:10px;background:rgba(16,11,8,.74);text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.5)}' +
+    '.ic .cd b{display:block;font:700 40px/1.15 Cinzel,serif;color:#f3d27c;margin-bottom:12px}.ic .cd span{display:block;font:italic 40px/1.3 "IM Fell English",serif;color:#f8efd9}' +
+    '.ic .cd i.n{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;margin-bottom:18px;background:radial-gradient(circle at 35% 30%,#4c8a5f,#1c3a28);border:3px solid #c9a24b;font:700 44px Cinzel,serif;font-style:normal;color:#f8efd9}' +
+    '.ic .gr{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}.ic .gr .cd{max-width:none;padding:24px 28px}.ic .gr.g4{grid-template-columns:repeat(4,1fr);gap:18px}.ic .g4 .cd{padding:18px 22px}.ic .g4 .cd b{font-size:31px;margin-bottom:6px}.ic .g4 .cd span{font-size:30px}.ic .gr.g5{grid-template-columns:repeat(5,1fr)}.ic .g5 .cd b{font-size:29px}' +
+    '.ic ul.rl{list-style:none;padding:0;margin:0 auto;max-width:1440px;text-align:left}.ic ul.rl li{position:relative;padding:16px 0 16px 76px;font:italic 48px/1.3 "IM Fell English",serif;color:#f8efd9;border-bottom:1px solid rgba(138,109,43,.5)}.ic ul.rl li:before{content:"";position:absolute;left:18px;top:34px;width:22px;height:22px;transform:rotate(45deg);background:#e08a2e;box-shadow:0 0 14px rgba(224,138,46,.7)}' +
+    '.ic .drow{display:flex;gap:64px;justify-content:center;margin:0 0 46px}.ic .drow figure{margin:0}.ic .drow svg{width:160px;height:160px;display:block}.ic .drow figcaption{margin-top:10px;font:700 42px Cinzel,serif;color:#f3d27c}' +
+    '.ic .d20{width:300px;height:300px;display:block;margin:-10px auto 34px;filter:drop-shadow(0 0 34px rgba(224,138,46,.55))}.ic .bds{display:flex;gap:40px;justify-content:center}.ic .bd{padding:16px 40px;border-radius:999px;border:2px solid #c9a24b;background:rgba(16,11,8,.74);font:700 44px Cinzel,serif;color:#f3d27c}.ic .bd.bad{border-color:#a63a34;color:#e0a59c}.ic .lampw{margin-bottom:30px}' +
+    '#introN{position:absolute;left:0;right:0;bottom:44px;z-index:1;display:flex;gap:14px;justify-content:center}#introN i{width:14px;height:14px;border-radius:50%;border:2px solid #8a6d2b}#introN i.on{background:#f3d27c;border-color:#f3d27c;box-shadow:0 0 12px rgba(243,210,124,.8)}' +
     '#vPause h1{margin:30px 0 0;font:700 120px Cinzel,serif;color:#f3d27c;letter-spacing:.08em;text-transform:uppercase}' +
     '.lamp{width:150px;height:200px;margin:0 auto;display:block;filter:drop-shadow(0 0 40px rgba(224,138,46,.7))}.flicker{animation:fl 1.7s ease-in-out infinite alternate;transform-origin:50% 80%}@keyframes fl{from{transform:scale(1) rotate(-1deg);opacity:.9}to{transform:scale(1.07,1.1) rotate(1.5deg);opacity:1}}' +
     '#init{position:absolute;left:0;right:0;top:0;height:224px;padding:18px 40px 0;display:flex;align-items:flex-start;gap:30px;background:linear-gradient(180deg,rgba(16,11,8,.96),rgba(16,11,8,.78) 80%,transparent);border-bottom:2px solid #8a6d2b}' +
@@ -233,6 +257,7 @@
       '<div id="vHand" class="layer" hidden><div class="sheet"><h3 id="handT"></h3><div id="handB"></div></div></div>' +
       '<div id="vTitle" class="layer" hidden>' + atmoHtml() + '<div>' + lampSvg() + '<h1>Die Laterne<br>von Eulenbach</h1><p>Ein Abenteuer für fünf Heldinnen</p></div></div>' +
       '<div id="vPause" class="layer" hidden>' + atmoHtml() + '<div>' + lampSvg() + '<h1>Kurze Pause</h1><p>Gleich geht es weiter</p></div></div>' +
+      '<div id="vIntro" class="layer" hidden>' + atmoHtml() + '<div id="introC" class="ic"></div><div id="introN"></div></div>' +
       '<div id="init" hidden></div><div id="dice" class="dice" hidden></div><div id="noLink" hidden></div></div>' +
       '<script>' + evFogApply.toString() + evBuildFog.toString() + evDrawMap.toString() + '(' + playerMain.toString() + ')();<' + '/script></body></html>';
   }
@@ -301,7 +326,7 @@
     var st = {
       stage: PB.stage, scene: { title: scenes[cur].querySelector('.scene-head h3').textContent },
       mood: { key: cf.mood ? 'mood:' + cf.mood : null, title: scenes[cur].querySelector('.scene-head h3').textContent, sub: 'Sitzung ' + scenes[cur].dataset.s },
-      handout: PB.handout, init: initState(), dice: ST.diceShow ? curDice : null, map: null
+      handout: PB.handout, intro: PB.stage === 'intro' ? introState() : null, init: initState(), dice: ST.diceShow ? curDice : null, map: null
     };
     if (M && R) {
       st.map = { key: R.key, w: R.w, h: R.h, cols: M.cols, rows: M.rows, ox: R.ox, oy: R.oy, P: R.P, cell: R.cell, grid: M.grid, fogOn: M.fogOn, fogOps: M.fog, fogRev: VT.fogRev,
