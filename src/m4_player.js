@@ -7,6 +7,7 @@
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var stage = $('#stage'), cv = $('#cv'), g = cv.getContext('2d');
     var S = null, assets = {}, fogC = null, fogKey = '', diceId = 0, diceTimer = 0, anim = 0, sid = null, born = Date.now();
+    var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')'; }
     addEventListener('resize', fit); fit();
     // Only messages travel between the two windows (after a reload the pages are different origins).
@@ -26,7 +27,19 @@
       nl.textContent = window.opener ? 'Warte auf den DM-Helfer …' : 'Dieses Fenster gehört zu keinem DM-Helfer. Schließe es und öffne es über den Knopf „Beamer“.';
     }
     setInterval(beat, 2000); beat();
-    function show(id) { ['vMap', 'vMood', 'vHand', 'vTitle', 'vPause'].forEach(function (v) { $('#' + v).hidden = v !== id; }); }
+    // Screens cross-fade (about 0.8 s): the old screen stays on top and fades out over the new one. The map screen
+    // is the empty #vMap layer plus the canvas below all layers, so the canvas fades with it.
+    var curView = null, xT = 0;
+    function viewEls(v) { return v === 'vMap' ? [$('#vMap'), cv] : [$('#' + v)]; }
+    function show(id) {
+      if (id === curView) return;
+      var prev = curView; curView = id; clearTimeout(xT);
+      Array.prototype.forEach.call(document.querySelectorAll('.xout'), function (e) { e.classList.remove('xout'); });
+      ['vMap', 'vMood', 'vHand', 'vTitle', 'vPause'].forEach(function (v) { $('#' + v).hidden = v !== id && (RM || v !== prev); });
+      if (!prev || RM) return;
+      viewEls(prev).forEach(function (e) { void e.offsetWidth; e.classList.add('xout'); });
+      xT = setTimeout(function () { viewEls(prev).forEach(function (e) { e.classList.remove('xout'); }); if (curView !== prev) $('#' + prev).hidden = true; }, 850);
+    }
     var lastMoodHtml = '', lastHand = '';
     function apply() {
       if (!S) return;
@@ -49,6 +62,7 @@
         if (hh !== lastHand) { lastHand = hh; $('#handT').textContent = h.title || 'Handout'; $('#handB').innerHTML = h.html || esc(h.text); }
       }
       renderInit(); renderDice(); draw();
+      if (!RM && !mistRaf && m === 'map') mistRaf = requestAnimationFrame(mistLoop);
     }
     function renderInit() {
       var el = $('#init'), I = S.init;
@@ -69,7 +83,10 @@
       if (D.id !== diceId) {
         diceId = D.id; clearTimeout(diceTimer);
         if (Date.now() - D.t > 6000) { el.hidden = true; return; } // an old roll (late connection, reloaded beamer) is not replayed
-        el.className = 'dice ' + (D.cls || ''); el.innerHTML = '<b>' + esc(D.total) + '</b><span>' + esc(D.det) + '</span>'; el.hidden = false;
+        var sp = '';
+        if (D.cls === 'crit' && !RM) for (var k = 0; k < 18; k++) sp += '<em class="sp" style="--a:' + (k * 20 + Math.random() * 12) + 'deg;--d:' + (260 + Math.random() * 220 | 0) + 'px;animation-delay:' + (Math.random() * 0.25).toFixed(2) + 's"></em>';
+        el.hidden = true; void el.offsetWidth; // restart the entrance animation for every roll
+        el.className = 'dice ' + (D.cls || ''); el.innerHTML = sp + '<b>' + esc(D.total) + '</b><span>' + esc(D.det) + '</span>'; el.hidden = false;
         diceTimer = setTimeout(function () { el.hidden = true; }, 5500);
       }
     }
@@ -80,11 +97,67 @@
       $('#mapWait').hidden = !!A;
       if (!A) return;
       var fk = M.key + '|' + M.w + '|' + M.fogRev;
-      if (fk !== fogKey) { fogKey = fk; fogC = evBuildFog(M.fogOps, M.w, M.h); }
+      if (fk !== fogKey) { fogKey = fk; fogC = evBuildFog(M.fogOps, M.w, M.h); mistPrep(M); }
       var top = (S.init && S.stage === 'map') ? 224 : 0, s = Math.min(1920 / M.w, (1080 - top) / M.h), tx = (1920 - M.w * s) / 2, ty = top + (1080 - top - M.h * s) / 2, now = Date.now();
-      evDrawMap(g, M, { base: A, fog: fogC, dm: null }, { dm: false, scale: s, tx: tx, ty: ty, fogAlpha: 1, now: now });
+      evDrawMap(g, M, { base: A, fog: M.fogOn !== false ? mistFog(M, RM ? 0 : now) : fogC, dm: null }, { dm: false, scale: s, tx: tx, ty: ty, fogAlpha: 1, now: now });
       var live = (M.pings || []).some(function (p) { return now - p.t0 < 1700; });
       if (live && !anim) { anim = requestAnimationFrame(function () { anim = 0; draw(); }); }
+    }
+    /* ----- Fog of war as slow mist (beamer only) -----
+       The plain fog mask (fogC) is always drawn first, so whatever it covers stays covered. On top of it lies a moving
+       mist texture, cut to the same mask at a lower resolution, plus a faint halo where fog meets the open map. */
+    var mistTex = null, mistS = null, mistEdge = null, mistOut = null, mistRaf = 0, mistLast = 0;
+    function makeMistTex() {
+      // tileable value noise, 256 x 256, four octaves; dark smoke colours
+      var N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+      var x = c.getContext('2d'), im = x.createImageData(N, N), d = im.data, seed = 7;
+      function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      var oct = [4, 8, 16, 32].map(function (p) { var a = []; for (var i = 0; i < p * p; i++) a.push(rnd()); return { p: p, a: a }; });
+      function sm(t) { return t * t * (3 - 2 * t); }
+      for (var py = 0; py < N; py++) for (var px = 0; px < N; px++) {
+        var v = 0, amp = 0.55, tot = 0;
+        oct.forEach(function (o) {
+          var fx = px / N * o.p, fy = py / N * o.p, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sm(fx - x0), ty = sm(fy - y0), x1 = (x0 + 1) % o.p, y1 = (y0 + 1) % o.p;
+          var a = o.a[y0 * o.p + x0], b = o.a[y0 * o.p + x1], cc = o.a[y1 * o.p + x0], dd = o.a[y1 * o.p + x1];
+          v += amp * (a + (b - a) * tx + (cc - a) * ty + (a - b - cc + dd) * tx * ty); tot += amp; amp *= 0.5;
+        });
+        v = Math.max(0, Math.min(1, (v / tot - 0.25) * 1.8)); v = v * v;
+        var q = (py * N + px) * 4; d[q] = 10 + v * 46; d[q + 1] = 9 + v * 46; d[q + 2] = 7 + v * 40; d[q + 3] = 255;
+      }
+      x.putImageData(im, 0, 0); return c;
+    }
+    function mistPrep(M) {
+      if (!mistTex) mistTex = makeMistTex();
+      var q = Math.min(1, 1280 / M.w), w = Math.max(1, Math.round(M.w * q)), h = Math.max(1, Math.round(M.h * q));
+      mistS = document.createElement('canvas'); mistS.width = w; mistS.height = h;
+      mistOut = document.createElement('canvas'); mistOut.width = M.w; mistOut.height = M.h;
+      // halo: the blurred mask minus the sharp mask, tinted like pale lantern-lit mist
+      mistEdge = document.createElement('canvas'); mistEdge.width = w; mistEdge.height = h;
+      var e = mistEdge.getContext('2d');
+      e.filter = 'blur(' + Math.max(4, Math.round(w / 90)) + 'px)'; e.drawImage(fogC, 0, 0, w, h); e.filter = 'none';
+      e.globalCompositeOperation = 'destination-out'; e.drawImage(fogC, 0, 0, w, h);
+      e.globalCompositeOperation = 'source-in'; e.fillStyle = 'rgb(214,196,150)'; e.fillRect(0, 0, w, h);
+    }
+    function mistFog(M, now) {
+      if (!fogC || !mistS) return fogC;
+      var w = mistS.width, h = mistS.height, m = mistS.getContext('2d'), t = now / 1000, k = w / 520;
+      m.globalCompositeOperation = 'source-over'; m.globalAlpha = 1; m.clearRect(0, 0, w, h);
+      var p = m.createPattern(mistTex, 'repeat');
+      p.setTransform(new DOMMatrix([k, 0, 0, k, (t * 9) % (256 * k), (t * 3) % (256 * k)])); m.fillStyle = p; m.fillRect(0, 0, w, h);
+      var p2 = m.createPattern(mistTex, 'repeat'), k2 = k * 1.9;
+      p2.setTransform(new DOMMatrix([0, k2, -k2, 0, -(t * 6) % (256 * k2), (t * 4) % (256 * k2)])); m.globalAlpha = 0.5; m.fillStyle = p2; m.fillRect(0, 0, w, h);
+      m.globalAlpha = 1; m.globalCompositeOperation = 'destination-in'; m.drawImage(fogC, 0, 0, w, h);
+      m.globalCompositeOperation = 'source-over'; m.globalAlpha = 0.5 + 0.12 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.3); m.drawImage(mistEdge, 0, 0);
+      var o = mistOut.getContext('2d'); o.globalAlpha = 1; o.clearRect(0, 0, M.w, M.h);
+      o.drawImage(fogC, 0, 0); o.drawImage(mistS, 0, 0, M.w, M.h);
+      return mistOut;
+    }
+    // about 12 frames a second, only while the map is shown (and never with reduced motion)
+    function mistLoop(t) {
+      mistRaf = 0;
+      if (RM || !S || S.stage !== 'map' || !S.map || S.map.fogOn === false) return;
+      if (t - mistLast > 80 && !document.hidden) { mistLast = t; draw(); }
+      mistRaf = requestAnimationFrame(mistLoop);
     }
     document.addEventListener('dblclick', function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
     document.addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); } });
@@ -118,17 +191,44 @@
     '.am{font:700 22px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#f3d27c;margin-top:2px}' +
     '.lan{flex:none;text-align:center;padding-top:12px;font:700 22px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#d8c9a6}.lan .fl{display:inline-block;width:34px;height:50px;margin:8px 5px 0;border-radius:50% 50% 50% 50%/68% 68% 32% 32%;background:radial-gradient(ellipse at 50% 75%,#f3d27c,#e08a2e 70%);box-shadow:0 0 26px rgba(224,138,46,.7);animation:fl 1.7s ease-in-out infinite alternate}.lan .fl.out{background:transparent;border:3px dashed #8a6d2b;box-shadow:none;animation:none}' +
     '.dice{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);min-width:520px;padding:40px 70px;text-align:center;border:3px double #c9a24b;border-radius:10px;background:rgba(16,11,8,.92);box-shadow:0 0 90px rgba(0,0,0,.9),0 0 60px rgba(243,210,124,.35)}.dice b{display:block;font:700 260px/1 "Cinzel Decorative",Cinzel,serif;color:#f3d27c}.dice span{display:block;font:italic 52px "IM Fell English",serif;color:#f8efd9}.dice.fail b{color:#e0675c}.dice.crit b{color:#8fe0a8}' +
+    /* atmosphere: drifting mist, vignette, grain, lantern glow and embers (title, pause, generated mood picture) */
+    '.atmo{position:absolute;inset:0;overflow:hidden;pointer-events:none}#vTitle>div:not(.atmo),#vPause>div:not(.atmo){position:relative;z-index:1}' +
+    '.mist{position:absolute;left:-25%;top:-25%;width:150%;height:150%;will-change:transform}' +
+    '.mist.m1{background:radial-gradient(ellipse 30% 18% at 28% 70%,rgba(196,204,184,.13),transparent 70%),radial-gradient(ellipse 26% 14% at 70% 62%,rgba(196,204,184,.10),transparent 70%);animation:md1 46s ease-in-out infinite alternate}' +
+    '.mist.m2{background:radial-gradient(ellipse 34% 16% at 60% 78%,rgba(180,190,170,.12),transparent 70%),radial-gradient(ellipse 22% 12% at 22% 40%,rgba(180,190,170,.08),transparent 70%);animation:md2 63s ease-in-out infinite alternate}' +
+    '.mist.m3{background:radial-gradient(ellipse 40% 12% at 45% 86%,rgba(210,200,170,.11),transparent 70%),radial-gradient(ellipse 18% 10% at 82% 30%,rgba(210,200,170,.07),transparent 70%);animation:md3 37s ease-in-out infinite alternate}' +
+    '@keyframes md1{from{transform:translate(-5%,1%)}to{transform:translate(6%,-2%)}}@keyframes md2{from{transform:translate(5%,-1%) scale(1.06)}to{transform:translate(-7%,2%) scale(1)}}@keyframes md3{from{transform:translate(-3%,2%)}to{transform:translate(4%,-1%) scale(1.08)}}' +
+    '.vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,rgba(0,0,0,.55) 85%,rgba(0,0,0,.85))}' +
+    '.atmo::after{content:"";position:absolute;inset:0;opacity:.09;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'256\' height=\'256\'><filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'.8\' numOctaves=\'2\' stitchTiles=\'stitch\'/><feColorMatrix values=\'0 0 0 0 .85 0 0 0 0 .72 0 0 0 0 .52 0 0 0 1.2 -.45\'/></filter><rect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/></svg>")}' +
+    '.lampw{position:relative;width:150px;height:200px;margin:0 auto}.lampw .lamp{position:relative}' +
+    '.lglow{position:absolute;left:50%;top:48%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(224,138,46,.34),rgba(224,138,46,.12) 38%,transparent 68%);animation:lg 4.3s linear infinite}' +
+    '@keyframes lg{0%{opacity:.8;transform:scale(1)}9%{opacity:.95}17%{opacity:.72;transform:scale(.97)}31%{opacity:1;transform:scale(1.04)}38%{opacity:.86}52%{opacity:.93;transform:scale(1.01)}61%{opacity:.7;transform:scale(.96)}74%{opacity:.98;transform:scale(1.03)}88%{opacity:.82}100%{opacity:.8;transform:scale(1)}}' +
+    '.lamp .flicker{animation:fl2 2.9s linear infinite}.lamp .flicker+.flicker{animation-duration:2.3s;animation-delay:-.9s}' +
+    '@keyframes fl2{0%{transform:scale(1,1) rotate(-1deg);opacity:.92}11%{transform:scale(1.03,1.07) rotate(.8deg);opacity:1}19%{transform:scale(.98,.95) rotate(-.4deg);opacity:.88}33%{transform:scale(1.05,1.12) rotate(1.6deg);opacity:1}41%{transform:scale(1.01,1.02) rotate(.2deg);opacity:.95}58%{transform:scale(.97,.93) rotate(-1.4deg);opacity:.86}67%{transform:scale(1.04,1.09) rotate(.6deg);opacity:1}83%{transform:scale(1,.98) rotate(-.6deg);opacity:.9}100%{transform:scale(1,1) rotate(-1deg);opacity:.92}}' +
+    '.emb{position:absolute;left:0;right:0;top:46px;height:0}.emb i{position:absolute;top:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffc46b;box-shadow:0 0 8px 3px rgba(224,138,46,.75);opacity:0;animation:rise 5s linear infinite}' +
+    '@keyframes rise{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}55%{opacity:.75;transform:translate(calc(var(--dx) * .5),-150px) scale(.8)}100%{opacity:0;transform:translate(var(--dx),-330px) scale(.3)}}' +
+    /* cross-fade between screens */
+    '.xout{z-index:3!important;animation:xo .8s ease-in-out forwards}@keyframes xo{from{opacity:1}to{opacity:0}}#init{z-index:5}' +
+    /* dice: entrance, ember burst on a natural 20, dark red shake on a natural 1; active medallion breathes */
+    '.dice{z-index:6}.dice:not([hidden]){animation:dpop .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes dpop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}' +
+    '.dice.crit{border-color:#f3d27c;box-shadow:0 0 90px rgba(0,0,0,.9),0 0 140px rgba(224,138,46,.7),inset 0 0 70px rgba(224,138,46,.22)}.dice.crit b{text-shadow:0 0 34px rgba(143,224,168,.55)}' +
+    '.dice .sp{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffd27a;box-shadow:0 0 16px 5px rgba(224,138,46,.9);opacity:0;animation:spk 1.2s ease-out both;pointer-events:none}' +
+    '@keyframes spk{0%{opacity:1;transform:rotate(var(--a)) translateX(40px) scale(1.5)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.3)}}' +
+    '.dice.fail{background:rgba(42,8,8,.95);border-color:#a63a34;box-shadow:0 0 90px rgba(0,0,0,.9),0 0 90px rgba(123,31,31,.8)}.dice.fail:not([hidden]){animation:dpop .35s both,dsh .6s .3s both}' +
+    '@keyframes dsh{0%,100%{transform:translate(-50%,-50%)}15%{transform:translate(calc(-50% - 18px),-50%) rotate(-1.5deg)}30%{transform:translate(calc(-50% + 16px),-50%) rotate(1.2deg)}45%{transform:translate(calc(-50% - 12px),-50%)}60%{transform:translate(calc(-50% + 8px),-50%)}80%{transform:translate(calc(-50% - 4px),-50%)}}' +
+    '.med.act .ring{animation:act 3.1s ease-in-out infinite}@keyframes act{0%,100%{box-shadow:0 0 26px rgba(243,210,124,.7),0 0 44px rgba(224,138,46,.45)}50%{box-shadow:0 0 40px rgba(243,210,124,.95),0 0 70px rgba(224,138,46,.65)}}' +
     '@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}'; }
-  function lampSvg() { return '<svg class="lamp" viewBox="0 0 150 200"><rect x="48" y="8" width="54" height="16" rx="4" fill="#c9a24b"/><path d="M40 28h70l-8 140H48z" fill="rgba(30,20,10,.5)" stroke="#c9a24b" stroke-width="5"/><path class="flicker" d="M75 55c22 26 24 52 0 78-24-26-22-52 0-78z" fill="#e08a2e"/><path class="flicker" d="M75 80c10 14 10 28 0 42-10-14-10-28 0-42z" fill="#f3d27c"/><rect x="34" y="168" width="82" height="14" rx="4" fill="#c9a24b"/></svg>'; }
+  function atmoHtml() { return '<div class="atmo"><div class="mist m1"></div><div class="mist m2"></div><div class="mist m3"></div><div class="vig"></div></div>'; }
+  function lampSvg() { return '<div class="lampw"><div class="lglow"></div>' + '<svg class="lamp" viewBox="0 0 150 200"><rect x="48" y="8" width="54" height="16" rx="4" fill="#c9a24b"/><path d="M40 28h70l-8 140H48z" fill="rgba(30,20,10,.5)" stroke="#c9a24b" stroke-width="5"/><path class="flicker" d="M75 55c22 26 24 52 0 78-24-26-22-52 0-78z" fill="#e08a2e"/><path class="flicker" d="M75 80c10 14 10 28 0 42-10-14-10-28 0-42z" fill="#f3d27c"/><rect x="34" y="168" width="82" height="14" rx="4" fill="#c9a24b"/></svg>' + '<div class="emb"><i style="left:50%;animation-delay:-0s;animation-duration:4.6s;--dx:-22px"></i><i style="left:44%;animation-delay:-1.3s;animation-duration:5.4s;--dx:30px"></i><i style="left:56%;animation-delay:-2.6s;animation-duration:4.1s;--dx:-40px"></i><i style="left:48%;animation-delay:-3.4s;animation-duration:6s;--dx:18px"></i><i style="left:53%;animation-delay:-0.7s;animation-duration:5.1s;--dx:44px"></i><i style="left:46%;animation-delay:-2.1s;animation-duration:4.8s;--dx:-12px"></i><i style="left:51%;animation-delay:-3.9s;animation-duration:5.7s;--dx:-34px"></i><i style="left:55%;animation-delay:-4.6s;animation-duration:4.4s;--dx:26px"></i></div></div>'; }
   function playerDoc() {
     var fonts = (document.getElementById('fontfaces') || {}).textContent || '';
     return '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Eulenbach · Beamer</title><style>' + fonts + playerCss() + '</style></head><body data-theme="beamer"><div id="stage">' +
       '<canvas id="cv" width="1920" height="1080"></canvas><div id="mapWait" class="layer" hidden>Die Karte wird geladen …</div>' +
       '<div id="vMap" class="layer"></div>' +
-      '<div id="vMood" class="layer" hidden><canvas id="moodImg" width="1920" height="1080"></canvas><div id="moodGen"><div style="position:absolute;left:0;right:0;top:230px">' + lampSvg() + '</div></div><div id="moodCap"></div></div>' +
+      '<div id="vMood" class="layer" hidden><canvas id="moodImg" width="1920" height="1080"></canvas><div id="moodGen">' + atmoHtml() + '<div style="position:absolute;left:0;right:0;top:230px">' + lampSvg() + '</div></div><div id="moodCap"></div></div>' +
       '<div id="vHand" class="layer" hidden><div class="sheet"><h3 id="handT"></h3><div id="handB"></div></div></div>' +
-      '<div id="vTitle" class="layer" hidden><div>' + lampSvg() + '<h1>Die Laterne<br>von Eulenbach</h1><p>Ein Abenteuer für fünf Heldinnen</p></div></div>' +
-      '<div id="vPause" class="layer" hidden><div>' + lampSvg() + '<h1>Kurze Pause</h1><p>Gleich geht es weiter</p></div></div>' +
+      '<div id="vTitle" class="layer" hidden>' + atmoHtml() + '<div>' + lampSvg() + '<h1>Die Laterne<br>von Eulenbach</h1><p>Ein Abenteuer für fünf Heldinnen</p></div></div>' +
+      '<div id="vPause" class="layer" hidden>' + atmoHtml() + '<div>' + lampSvg() + '<h1>Kurze Pause</h1><p>Gleich geht es weiter</p></div></div>' +
       '<div id="init" hidden></div><div id="dice" class="dice" hidden></div><div id="noLink" hidden></div></div>' +
       '<script>' + evFogApply.toString() + evBuildFog.toString() + evDrawMap.toString() + '(' + playerMain.toString() + ')();<' + '/script></body></html>';
   }
