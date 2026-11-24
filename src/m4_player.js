@@ -149,7 +149,11 @@
       m.globalAlpha = 1; m.globalCompositeOperation = 'destination-in'; m.drawImage(fogC, 0, 0, w, h);
       m.globalCompositeOperation = 'source-over'; m.globalAlpha = 0.5 + 0.12 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.3); m.drawImage(mistEdge, 0, 0);
       var o = mistOut.getContext('2d'); o.globalAlpha = 1; o.clearRect(0, 0, M.w, M.h);
-      o.drawImage(fogC, 0, 0); o.drawImage(mistS, 0, 0, M.w, M.h);
+      o.drawImage(fogC, 0, 0);
+      // lift the fog from near-black to a dim, lantern-lit grey-green so the projector shows mist, not a dead screen
+      o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgba(86,96,80,0.62)'; o.fillRect(0, 0, M.w, M.h); o.globalCompositeOperation = 'source-over';
+      o.drawImage(mistS, 0, 0, M.w, M.h);
+      o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgba(150,160,138,0.22)'; o.fillRect(0, 0, M.w, M.h); o.globalCompositeOperation = 'source-over';
       return mistOut;
     }
     // about 12 frames a second, only while the map is shown (and never with reduced motion)

@@ -43,7 +43,7 @@
     var head = '<header class="sh-head"><div class="sh-title">' + sheetLantern('sh-lamp') +
       '<div class="sh-namef"><div class="sh-brand">Heldinnen-Bogen <small>Die Laterne von Eulenbach</small></div><div class="sh-name">' + esc(pl.hero || '') + '</div><span class="sh-lbl">Name der Heldin</span></div></div>' +
       '<div class="sh-meta">' +
-      [['Klasse', h.n], ['Volk', parts[0] || ''], ['Hintergrund', parts[1] || ''], ['Stufe', '1'], ['Spielerin', pl.player || ''], ['Rolle in der Gruppe', parts[2] || '']].map(function (f) {
+      [['Klasse', h.clsName || h.n], ['Volk', parts[0] || ''], ['Hintergrund', parts[1] || ''], ['Stufe', '1'], ['Spielerin', pl.player || ''], ['Rolle in der Gruppe', parts[2] || '']].map(function (f) {
         return '<div><div class="sh-val">' + esc(f[1]) + '</div><span class="sh-lbl">' + f[0] + '</span></div>';
       }).join('') + '</div></header>';
     var abil = '<div class="sh-col sh-abil">' + h.ab.map(function (v, i) {
@@ -84,7 +84,8 @@
       '<div class="sh-box sh-turn"><h4>Dein Zug</h4><p><b>Bewegung</b> + <b>1 Aktion</b> + vielleicht <b>1 Bonusaktion</b>.</p>' +
       '<p class="sh-acts">Aktionen: Angreifen · Zaubern · Spurten · Verstecken · Helfen · Etwas benutzen</p><p class="sh-tip">Eine Bonusaktion hast Du nur, wenn eine Fähigkeit oder ein Zauber es erlaubt.</p></div></div>';
     var allF = h.f.join(' ');
-    var track = SHEET_TRACK.filter(function (t) { return t[0].test(allF); }).map(function (t) {
+    var trk = h.res ? h.res.map(function (r) { return [null, r[0], r[1], r[2] + ': alle zurück']; }) : SHEET_TRACK.filter(function (t) { return t[0].test(allF); });
+    var track = trk.map(function (t) {
       return '<div class="sh-trk"><span><b>' + t[1] + '</b> <small>' + t[3] + '</small></span><span>' + sheetBoxes(t[2], 'sh-ring') + '</span></div>';
     }).join('');
     var colD = '<div class="sh-col sh-feat"><div class="sh-box sh-fill"><h4>Fähigkeiten und Zauber</h4>' +
@@ -92,7 +93,7 @@
       h.f.map(function (t) { return '<p>' + sheetFeat(t) + '</p>'; }).join('') +
       '<div class="sh-notes"><span class="sh-lbl">Notizen</span>' + sheetLines(4) + '</div></div></div>';
     var inv = START_INV[h.n] || [];
-    var foot = '<div class="sh-foot"><div class="sh-box sh-inv"><h4>Ausrüstung <span class="sh-gold">Gold <b>10</b> GM</span></h4>' +
+    var foot = '<div class="sh-foot"><div class="sh-box sh-inv"><h4>Ausrüstung <span class="sh-gold">Gold <b>' + (typeof INV !== 'undefined' && INV[h.n] ? INV[h.n].gold : (h.gold != null ? h.gold : 10)) + '</b> GM</span></h4>' +
       '<ul>' + inv.map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' + sheetLines(Math.max(3, 13 - inv.length)) + '</div>' +
       '<div class="sh-box sh-rp"><h4>Wer bist Du?</h4>' +
       [['Ich bin an der Abenteuerschule, weil …', 2], ['Mit … bin ich am längsten befreundet, weil …', 2], ['Davor habe ich Angst:', 2], ['Aussehen', 2]].map(function (q) {

@@ -62,6 +62,15 @@
       '.npc .npcout{display:block;margin-top:6px;line-height:1.45}',
       '.npc .npcout b{font-family:var(--font-display);letter-spacing:.03em}',
       '.npc .row{display:flex;gap:6px;flex-wrap:wrap}',
+      '.roster{margin:0 0 16px}.roster h3{margin:0 0 8px}.roster .chips{margin-bottom:8px}',
+      '.rlist{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}',
+      '.rlist li{border:1px solid var(--gold-ink);border-radius:var(--radius-md);padding:8px 10px;background:color-mix(in srgb,var(--page),#fff 25%)}',
+      '.rrow{display:flex;gap:8px;align-items:flex-end}.rrow .field{flex:1 1 0;min-width:0}.rrow select{width:100%}',
+      '.rdesc{margin:4px 0 6px}',
+      '.rpacks{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+      '.rpack{text-align:left;font:inherit;font-size:.82rem;line-height:1.3;padding:6px 8px;border-radius:var(--radius-sm);border:1px solid var(--gold-ink);background:transparent;color:var(--ink);cursor:pointer}',
+      '.rpack b{display:block;font-family:var(--font-display);font-size:.8rem;letter-spacing:.05em}',
+      '.rpack[aria-pressed="true"]{border:2px solid var(--forest);background:color-mix(in srgb,var(--forest),var(--page) 85%)}',
       '.npc .npcout b{display:inline;font-family:var(--font-body);font-size:inherit;font-weight:700;letter-spacing:0;text-transform:none}',
       '.npc .npcout b:first-child{font-family:var(--font-display);font-size:1.05rem;letter-spacing:.03em}',
       '.dock-tabs{display:flex}.dock-tabs button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;letter-spacing:.03em;font-size:.68rem}.dock-tabs button:first-child{padding-left:16px}.dock-tabs button:last-child{padding-right:16px}'
@@ -104,6 +113,58 @@
       body.querySelectorAll('details').forEach(function (d) { var hit = !q || d.textContent.toLowerCase().indexOf(q) >= 0; d.hidden = !hit; d.open = !!q && hit; });
     });
     showDock(load('dock', 'kampf'));
+  })();
+
+
+  /* ----- Gruppe zusammenstellen (Bereich Heldinnen) ----- */
+  (function rosterUi() {
+    if (typeof heroChoices !== 'function') return;
+    var R = rosterGet(), CH = heroChoices(), draft = JSON.parse(JSON.stringify(R));
+    if (!draft.list.length) draft.list = [{ cls: 'kaempferin', sp: 'zwergin', pack: 'A' }, { cls: 'schurkin', sp: 'halbling', pack: 'A' }, { cls: 'magierin', sp: 'elfin', pack: 'A' }, { cls: 'bardin', sp: 'mensch', pack: 'A' }, { cls: 'waldlaeuferin', sp: 'mensch', pack: 'A' }];
+    var card = document.createElement('div'); card.className = 'card roster'; card.id = 'rosterCard';
+    if (R.on && R.list.length) { var ip = $('#v-heldinnen > p.muted'); if (ip) ip.textContent = 'Eure eigene Gruppe auf Stufe 1 (' + HEROES.map(function (x) { return x.n; }).join(', ') + '). Das Inventar speichert dieser Browser.'; }
+    var intro = $('#v-heldinnen > p.muted'); intro.parentNode.insertBefore(card, intro.nextSibling);
+    function opts(list, sel) { return list.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === sel ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join(''); }
+    function packLine(e, p) { try { var h = buildHero(e.cls, e.sp, p, 'x'); return 'RK ' + h.ac + ' · ' + h.items.filter(function (t) { return !/Schulabzeichen/.test(t); }).join(', ') + (h.gold ? ' · ' + h.gold + ' GM' : ''); } catch (err) { return '–'; } }
+    function render() {
+      var on = draft.on;
+      var h = '<h3>Gruppe zusammenstellen</h3>' +
+        '<div class="chips" role="radiogroup" aria-label="Welche Heldinnen?"><button class="chip" type="button" data-rmode="0" aria-pressed="' + !on + '">Die 5 Heldinnen des Abenteuers</button><button class="chip" type="button" data-rmode="1" aria-pressed="' + on + '">Eigene Gruppe</button></div>';
+      if (on) {
+        h += '<p class="fine">Jedes Kind wählt Klasse, Volk und Ausrüstung A oder B. Werte und Fertigkeiten stehen pro Klasse fest.</p><ol class="rlist">' + draft.list.map(function (e, i) {
+          var hero = null; try { hero = buildHero(e.cls, e.sp, e.pack, 'x'); } catch (err) {}
+          var cdesc = (CH.classes.filter(function (c) { return c[0] === e.cls; })[0] || [])[2] || '';
+          return '<li data-i="' + i + '"><div class="rrow">' +
+            '<label class="field">Klasse<select data-rk="cls">' + opts(CH.classes, e.cls) + '</select></label>' +
+            '<label class="field">Volk<select data-rk="sp">' + opts(CH.species, e.sp) + '</select></label>' +
+            '<button class="btn quiet sm" type="button" data-rdel="' + i + '" aria-label="Heldin entfernen">✕</button></div>' +
+            '<p class="fine rdesc">' + esc(cdesc) + (hero ? ' · RK ' + hero.ac + ' · TP ' + hero.hp + ' · Bew. ' + esc(hero.speed) : '') + '</p>' +
+            '<div class="rpacks" role="radiogroup" aria-label="Ausrüstung">' + ['A', 'B'].map(function (p) { return '<button type="button" class="rpack" data-rpack="' + p + '" aria-pressed="' + (e.pack === p) + '"><b>Paket ' + p + '</b><span>' + esc(packLine(e, p)) + '</span></button>'; }).join('') + '</div></li>';
+        }).join('') + '</ol>' +
+        '<div class="row"><button class="btn ghost sm" type="button" data-radd="1"' + (draft.list.length >= 8 ? ' disabled' : '') + '>+ Heldin</button></div>';
+      }
+      var changed = JSON.stringify(draft) !== JSON.stringify(R);
+      h += '<div class="row mt"><button class="btn" type="button" id="rosterApply"' + (changed ? '' : ' disabled') + '>Gruppe übernehmen</button><span class="fine">' + (changed ? 'Die Seite lädt neu. Inventare der Heldinnen starten frisch, Namen bleiben.' : 'So ist die Gruppe gerade eingestellt.') + '</span></div>';
+      card.innerHTML = h;
+    }
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var li = b.closest('li[data-i]'), i = li ? parseInt(li.dataset.i, 10) : -1;
+      if (b.dataset.rmode) { draft.on = b.dataset.rmode === '1'; return render(); }
+      if (b.dataset.rpack && i >= 0) { draft.list[i].pack = b.dataset.rpack; return render(); }
+      if (b.dataset.rdel != null) { draft.list.splice(parseInt(b.dataset.rdel, 10), 1); return render(); }
+      if (b.dataset.radd) { draft.list.push({ cls: 'kaempferin', sp: 'mensch', pack: 'A' }); return render(); }
+      if (b.id === 'rosterApply') {
+        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Sicher? Nochmal tippen'; setTimeout(function () { if (b.isConnected) { b.dataset.armed = '0'; b.textContent = 'Gruppe übernehmen'; } }, 3000); return; }
+        save('roster', draft); try { localStorage.removeItem(KEY + 'inv'); } catch (err) {}
+        location.reload();
+      }
+    });
+    card.addEventListener('change', function (e) {
+      var s = e.target, li = s.closest('li[data-i]'); if (!s.dataset.rk || !li) return;
+      draft.list[parseInt(li.dataset.i, 10)][s.dataset.rk] = s.value; render();
+    });
+    render();
   })();
 
   /* ----- Ideen: spontane Figuren ----- */
@@ -219,3 +280,26 @@
     }
   });
   renderCombat();
+
+
+
+  /* ----- Eigene Gruppe: Klasse, Volk und Paket frei wählbar (Daten in m9_classes.js) -----
+     Function declarations only: rosterHeroes runs from the v5 script (build.py patch) before this module's statements. */
+  function rosterGet() { var R = load('roster', null); return R && R.list ? R : { on: false, list: [] }; }
+  function rosterBuild(list) {
+    var total = {}, seen = {}, cd = classData(), out = [];
+    list.forEach(function (e) { if (cd[e.cls]) total[e.cls] = (total[e.cls] || 0) + 1; });
+    list.forEach(function (e) {
+      if (!cd[e.cls]) return;
+      seen[e.cls] = (seen[e.cls] || 0) + 1;
+      var n = cd[e.cls].name + (total[e.cls] > 1 ? ' ' + seen[e.cls] : '');
+      try { out.push(buildHero(e.cls, e.sp, e.pack || 'A', n)); } catch (err) { console.warn('Heldin nicht gebaut', e, err); }
+    });
+    return out;
+  }
+  function rosterHeroes(def) {
+    var R = rosterGet(); if (!R.on || !R.list.length || typeof buildHero !== 'function') return def;
+    var out = rosterBuild(R.list); return out.length ? out : def;
+  }
+  function rosterInv(SI) { HEROES.forEach(function (h) { if (h.items) SI[h.n] = h.items.slice(); }); }
+  function rosterFixInv(I) { HEROES.forEach(function (h) { if (!I[h.n]) I[h.n] = { gold: h.gold != null ? h.gold : 10, items: (START_INV[h.n] || []).slice() }; }); }

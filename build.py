@@ -62,8 +62,12 @@ patch("var VIEWS = ['spielen', 'karten', 'heldinnen', 'wissen', 'vorbereitung'];
 patch("save('view', id);\n  }","save('view', id);\n    if (typeof onView === 'function') onView(id);\n  }")
 patch("renderStepper(); save('scene', cur);","renderStepper(); save('scene', cur); EV.scene();")
 patch("function showBig(total, det, cls) {","function showBig(total, det, cls) { EV.dice(total, det, cls);")
+patch("\n  var START_INV = {","\n  HEROES = rosterHeroes(HEROES);\n  var START_INV = {")
+patch("Object.keys(START_INV).forEach(function (k) { START_INV[k].push('Schulabzeichen (Lehrling)'); });","Object.keys(START_INV).forEach(function (k) { START_INV[k].push('Schulabzeichen (Lehrling)'); }); rosterInv(START_INV);")
+patch("o[h.n] = { gold: 10,","o[h.n] = { gold: h.gold != null ? h.gold : 10,")
+patch("var INV = load('inv', null) || freshInv();","var INV = load('inv', null) || freshInv(); rosterFixInv(INV);")
 patch("function renderCombat() {","function renderCombat() {\n    EV.combatChanged();")
-mods=''.join(S(n) for n in ['m1_store.js','m2_audio.js','m3_render.js','m4_player.js','m5_vtt.js','m6_glue.js','m7_sheet.js','m8_dm.js'])
+mods=''.join(S(n) for n in ['m1_store.js','m2_audio.js','m3_render.js','m4_player.js','m5_vtt.js','m6_glue.js','m7_sheet.js','m8_dm.js','m9_classes.js'])
 mods+="\n  EV.scene = function () { if (BOOTED) { renderFxBar(); renderVttUi(); renderSoundView(); } };\n"
 out=head+body+'<script>'+js+mods+'})();\n</script>\n</body>\n</html>\n'
 
