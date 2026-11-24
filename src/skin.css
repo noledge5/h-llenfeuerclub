@@ -224,7 +224,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
 [data-theme="candle"] .read,[data-theme="candle"] .callout{background:rgba(255,235,190,.06)}
 [data-theme="candle"] .chip[aria-pressed="true"],[data-theme="candle"] .tokbtn[aria-pressed="true"]{background:var(--forest);color:var(--on-forest)}
 [data-theme="candle"] .scene a,[data-theme="candle"] .card a,[data-theme="candle"] .kcard a{color:var(--gold-bright)}
-[data-theme="candle"] .scene .btn.ghost,[data-theme="candle"] .dock .btn.ghost,[data-theme="candle"] details.more summary{color:var(--gold-bright);border-color:var(--gold-dim)}
+[data-theme="candle"] .scene .btn.ghost,[data-theme="candle"] .dock .btn.ghost,[data-theme="candle"] .hero .btn.ghost,[data-theme="candle"] details.more summary{color:var(--gold-bright);border-color:var(--gold-dim)}
 /* candle: green text on dark ground needs the bright green (AA) */
 [data-theme="candle"] .dock-tabs button[aria-selected="true"]{color:var(--forest-bright);border-bottom-color:var(--forest-bright);background:rgba(255,235,190,.08)}
 [data-theme="candle"] .rulerout,[data-theme="candle"] a{color:var(--forest-bright)}
