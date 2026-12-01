@@ -13,7 +13,7 @@ Single-file HTML tool (offline, double-click `file://` in Chrome or Edge, no ser
 - Storage: localStorage `eulenbach3-*` (`v2` settings and scene setup, `maps` grid/fog/figures, v5 keys), IndexedDB `eulenbach-v2` store `blobs` (images and sounds).
 - Beamer: the same file opened with `#beamer`. `build.py` patches an early `return` into the v5 script (nothing of the DM runs there); on `load` the page replaces itself with `playerDoc()`. DM and beamer talk only by `postMessage` (`app: 'eulenbach-dm' | 'eulenbach-beamer'`; the beamer sends `alive` every 2 s with the `sid` of the DM page it last heard; a different `sid` makes the DM resend everything). `evFogApply`/`evBuildFog`/`evDrawMap` are copied into the beamer as text with `toString()`: they must not use anything from the surrounding scope. `playerCss()`/`lampSvg()` are functions, not `var`s, because the `#beamer` branch returns before later `var` lines run.
 - Maps: built-in sketches are SVGs rastered with the grid and the DM layer removed (`builtinRaster`); markers of the sketch are tagged `dm`. A map without grid still gets figures (`ras.cell`, a virtual square). Fog is an op list per map (`all`, rectangle, brush); every change is an op so it can be undone.
-- Sound: buses music/atmo/fx → master → soft limiter → destination. Music beds (`MOODS`, `musicBed`) are synthesised; atmosphere slots keep empty entries (`''`) so a slot does not move.
+- Sound: buses music/atmo/fx → master → soft limiter → destination. Music is recorded (`REC` in `m2_audio.js`): five Kevin MacLeod pieces (CC BY 4.0, credits in `assets/music/CREDITS.md` and the Sound view) that `build.py` embeds as base64 Ogg Opus in `<script type="text/plain" id="rec-…">` blocks after the main script; the mood ids stay `syn:pad-*`. The synthesised beds (`MOODS`, `musicBed`) are only the fallback without Opus. New pieces: `afconvert` to CAF Opus, then `tools/caf2ogg.py`. Atmosphere slots keep empty entries (`''`) so a slot does not move.
 - Tests: `tests/cases/NN-*.cjs`, helpers in `tests/helpers.cjs`, generated files in `tests/fixtures.cjs`, pixel contrast in `tests/contrast.cjs` (axe cannot judge gradients). Test names start with the requirement id (A1, B5 …).
 
 ## Rules
@@ -28,7 +28,7 @@ Single-file HTML tool (offline, double-click `file://` in Chrome or Edge, no ser
 ## Commands
 - `python3 build.py` builds `Eulenbach_DM-Helfer_2.0.html`.
 - `npm run check` builds and runs `node --check` on the script (about a second).
-- `npm test` runs the Playwright suite in `tests/` against the built file (Chromium at `/opt/pw-browsers` in the cloud; `npm ci` first). It is the regression test for the requirements in the handoff.
+- `npm test` runs the Playwright suite in `tests/` against the built file (Chromium at `/opt/pw-browsers` in the cloud; `npm ci` first). It is the regression test for the requirements in the handoff. Without Playwright's own Chromium (a Mac without `npx playwright install`) the tests use the installed Google Chrome; `PW_CHANNEL` overrides.
 - Visible changes: build, open with Playwright, look at the screenshot (scratchpad, never in the repo). The beamer is a second page: `ctx.waitForEvent('page')` on click.
 
 ## How we work here

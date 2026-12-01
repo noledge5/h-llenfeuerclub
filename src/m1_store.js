@@ -130,11 +130,11 @@
     { maps: ['region'], atmo: ['syn:wind'], music: 'syn:pad-day' },
     { maps: ['village'], atmo: ['syn:fire'], music: 'syn:pad-day', comb: 'syn:pad-fight' },
     { maps: ['region'], atmo: ['syn:wind', 'syn:fire'], music: 'syn:pad-night' },
-    { maps: ['region'], atmo: ['syn:drops', 'syn:wind'], music: 'syn:pad-day' },
+    { maps: ['region'], atmo: ['syn:drops', 'syn:wind'], music: 'syn:pad-tension' },
     { maps: ['hall', 'cellar'], atmo: ['syn:hum', 'syn:wind'], music: 'syn:pad-night', comb: 'syn:pad-fight' },
-    { maps: ['hall'], atmo: ['syn:fire', 'syn:drops'], music: 'syn:pad-day', comb: 'syn:pad-fight' },
+    { maps: ['hall'], atmo: ['syn:fire', 'syn:drops'], music: 'syn:pad-night', comb: 'syn:pad-fight' },
     { maps: ['tower'], atmo: ['syn:wind', 'syn:hum'], music: 'syn:pad-wonder' },
-    { maps: ['hall'], atmo: ['syn:rain', 'syn:hum'], music: 'syn:pad-fight', comb: 'syn:pad-fight' },
+    { maps: ['hall'], atmo: ['syn:rain', 'syn:hum'], music: 'syn:pad-tension', comb: 'syn:pad-fight' },
     { maps: ['village'], atmo: ['syn:fire'], music: 'syn:pad-day' }
   ];
   var DEF_FX = ['syn:hit', 'syn:door', 'syn:bell', 'syn:thunder', 'syn:sparkle', 'syn:crack', 'syn:hiss', 'syn:thud', 'syn:fanfare'];
@@ -148,7 +148,9 @@
   }
   function setSceneCfg(i, patch) { ST.scenes[i] = Object.assign({}, ST.scenes[i] || {}, patch); saveST(); }
   var SYN_NAMES = {
-    'syn:pad-day': 'Abend im Dorf (Klangteppich)', 'syn:pad-night': 'Dunkle Nacht (Klangteppich)', 'syn:pad-fight': 'Spannung (Klangteppich)', 'syn:pad-wonder': 'Staunen (Klangteppich)',
+    // music: recordings by Kevin MacLeod (see REC in the sound module); the ids stay 'syn:pad-*' so saved scene settings keep working
+    'syn:pad-day': 'Abend im Dorf · Village Consort', 'syn:pad-night': 'Geheimnisvoll · The Path of the Goblin King', 'syn:pad-wonder': 'Staunen · Frost Waltz',
+    'syn:pad-tension': 'Unheimlich · Lost Frontier', 'syn:pad-fight': 'Kampf · Clash Defiant',
     'syn:wind': 'Wind', 'syn:fire': 'Feuerknistern', 'syn:rain': 'Regen und Sturm', 'syn:hum': 'Nebelsummen', 'syn:drops': 'Tropfen',
     'syn:hit': 'Treffer', 'syn:door': 'Tür knarrt', 'syn:bell': 'Glocke', 'syn:thunder': 'Donner', 'syn:sparkle': 'Funkeln', 'syn:crack': 'Knacken', 'syn:hiss': 'Zischen', 'syn:thud': 'Dumpfer Schlag', 'syn:fanfare': 'Fanfare'
   };

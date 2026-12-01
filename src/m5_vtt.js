@@ -20,7 +20,7 @@
       if (!ras) { VT.ras = null; draw(); return; }
       ras.P = mapPx(M, ras); ras.ox = M.ox || 0; ras.oy = M.oy || 0; ras.cell = ras.P || Math.round(ras.w / 16); // without a grid figures use a virtual square
       VT.ras = ras; VT.fogC = evBuildFog(M.fog, ras.w, ras.h); VT.fogRev = (VT.fogRev || 0) + 1; VT.sel = null;
-      fitZoom(); $('#vttGrid').checked = M.grid !== false;
+      fitZoom(); $('#vttGrid').checked = M.grid !== false; $('#vttFog').checked = M.fogOn !== false;
       renderVttUi(); draw(); schedulePush();
     });
   }
@@ -108,7 +108,21 @@
   function zoomBy(f) { VT.zoom = Math.max(0.1, Math.min(2.5, VT.zoom * f)); draw(); }
 
   /* Fog-Hilfen */
-  $('#fogAllOn').addEventListener('click', function () { if (!VT.ras) return; fogAll(getMap(VT.key), 1); toast('Alles verdeckt. Mit „↶ Nebel“ nimmst du es zurück.'); });
+  // Fog on or off for the players (the "Nebel" switch). Off keeps the fog work, on brings it back as it was.
+  function setFogOn(on) { if (!VT.ras) return; var M = getMap(VT.key); M.fogOn = on; $('#vttFog').checked = on; VT.fogRev++; saveMaps(); draw(); schedulePush(); }
+  $('#vttFog').addEventListener('change', function () { setFogOn(this.checked); toast(this.checked ? 'Nebel an: die Kinder sehen nur, was du aufgedeckt hast.' : 'Nebel aus: die Kinder sehen die ganze Karte.'); });
+  // share of the map under fog, 0 to 1, read from a 40 x 40 copy of the fog mask (cached per map and fog revision)
+  var coverKey = '', coverV = 0;
+  function fogCover() {
+    if (!VT.ras || !VT.fogC) return 0; if (getMap(VT.key).fogOn === false) return 0;
+    var k = VT.key + '|' + VT.fogRev; if (k === coverKey) return coverV;
+    var c = document.createElement('canvas'); c.width = c.height = 40; var g = c.getContext('2d'); g.drawImage(VT.fogC, 0, 0, 40, 40);
+    var d = g.getImageData(0, 0, 40, 40).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+    coverKey = k; coverV = n / 1600; return coverV;
+  }
+  // the players see a map, but it lies (almost) completely under fog: on the projector that is only grey mist
+  function beamFogged() { return PB.stage === 'map' && !!VT.ras && fogCover() > 0.97; }
+  $('#fogAllOn').addEventListener('click', function () { if (!VT.ras) return; if (getMap(VT.key).fogOn === false) setFogOn(true); fogAll(getMap(VT.key), 1); toast('Alles verdeckt. Mit „↶ Nebel“ nimmst du es zurück.'); });
   $('#fogAllOff').addEventListener('click', function () { if (!VT.ras) return; fogAll(getMap(VT.key), 0); toast('Alles aufgedeckt. Mit „↶ Nebel“ nimmst du es zurück.'); });
   $('#fogUndo').addEventListener('click', function () {
     if (!VT.ras) return; var M = getMap(VT.key); if (M.fog.length <= 1) return toast('Nichts zum Zurücknehmen'); M.fog.pop(); VT.fogC = evBuildFog(M.fog, VT.ras.w, VT.ras.h); fogChanged(M);
@@ -116,6 +130,7 @@
 
   /* Werkzeuge */
   function setTool(t) {
+    if ((t === 'reveal' || t === 'hide' || t === 'rect') && VT.ras && getMap(VT.key).fogOn === false) { setFogOn(true); toast('Nebel ist wieder an.'); }
     VT.tool = t; VT.rect = null;
     $$('#vttTools .tool').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === t)); });
     vcv.style.cursor = t === 'select' ? 'default' : t === 'add' ? 'copy' : 'crosshair'; draw();
@@ -235,6 +250,7 @@
     $('#vttPush').hidden = ST.send !== 'manual';
     vttInfo(); renderTokPal(); renderTokSel(); moveInfo();
     $$('[data-stage]').forEach(function (b) { b.classList.toggle('quiet', b.dataset.stage !== PB.stage); });
+    renderBeamLine();
   }
   // Kampf-Änderungen wirken auf tote Figuren und die Beamer-Leiste
   function vttCombatChanged() { if (VT.ras) draw(); schedulePush(); }

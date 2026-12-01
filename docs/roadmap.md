@@ -31,6 +31,8 @@ Aufgabe laut `HANDOFF_ClaudeCode.md`: Datei real testen, Kaputtes finden, fixen,
 | **Einführung für die Kinder:** 13 Folien als eigene Beamer-Bühne „Einführung“ (Rollenspiel, Würfel, Bogen, Klassen, Völker, Kampf, Tischregeln mit X-Karte, Abenteuer-Teaser). Steuerung oben in „Spielen“, Tipps nur für die Spielleitung, Blättern per Pfeiltaste/Presenter auch im Beamer-Fenster. | Kein eigenes Programm nötig, gleiche Stimmung wie das Spiel. |
 | Nebel am Beamer heller (grau-grüner Dunst statt fast schwarz), weiter deckend. | Am echten Bildschirm wirkte das Beamer-Fenster schwarz. |
 | Kontrasttest überspringt Text direkt unter der festen Kopfleiste (ihr Schatten), wie schon über der Tonleiste. | Sonst meldete er je nach Scrollstelle falsche Werte. |
+| **Nach dem ersten Abend mit der Gruppe (01.12.2026, mit Lu): Beamer zeigte nur grauen Nebel.** Jede Karte startet ganz verdeckt (C3, bleibt so). Neu: unter der laufenden Szene und am Spieltisch eine Zeile „Am Beamer …“ mit kleinem Bild der Spielersicht. Liegt die gezeigte Karte (fast) ganz im Nebel (über 97 %), steht dort eine Warnung mit „Alles aufdecken“, „Nebel aus“ und „Am Spieltisch aufdecken“; „Szene starten“ und der Wechsel auf „Karte“ sagen es auch im Hinweis. Neuer Schalter „Nebel“ am Spieltisch (Feld `fogOn` im Kartenmodell, gab es schon): aus zeigt die ganze Karte, die Aufdeck-Arbeit bleibt; ein Nebel-Werkzeug schaltet ihn wieder ein. | Lu: „Ich konnte keine Karten am Beamer zeigen“, gesehen hat Lu nur grauen Dunst. Die Spielleitung sieht die Karte mit halbdurchsichtigem Nebel und merkt nicht, dass die Kinder nichts sehen. Versteckte Figuren und DM-Marker bleiben auch ohne Nebel verborgen (Test). |
+| **Musik: echte Aufnahmen statt Synthesizer (01.12.2026, mit Lu).** Fünf Stücke von Kevin MacLeod (incompetech.com, CC BY 4.0), als Ogg Opus 48 kbit/s in die Datei eingebettet (`assets/music/`, `build.py`, 6,6 MB, die Datei wächst auf etwa 9,4 MB): Abend im Dorf „Village Consort“, Geheimnisvoll „The Path of the Goblin King“, Staunen „Frost Waltz“, Unheimlich „Lost Frontier“ (neu), Kampf „Clash Defiant“. Lautstärke je Stück angeglichen (gemessener Effektivwert). IDs bleiben `syn:pad-*`, gespeicherte Szenen funktionieren weiter. Szenen-Vorgaben: Wald und Finale „Unheimlich“, Snirk „Geheimnisvoll“. Die synthetischen Klangteppiche bleiben nur als Ersatz für Browser ohne Opus. Nennung in der Sound-Ansicht und in `assets/music/CREDITS.md`. | Lu: die eingebaute Musik klang künstlich, lieber echte Aufnahmen. Eigene Musik geht weiter über die Bibliothek. `afconvert` schreibt Opus nur in CAF, `tools/caf2ogg.py` packt es ohne Neukodierung in Ogg um (kein zusätzliches Programm nötig). |
 
 ## Behobene Fehler (gefunden beim Durchspielen)
 
@@ -55,11 +57,12 @@ Aufgabe laut `HANDOFF_ClaudeCode.md`: Datei real testen, Kaputtes finden, fixen,
 19. Würfelergebnis: nach DM-Neuladen wurde der erste Wurf nicht gezeigt (gleiche Nummer), ein neu geladener Beamer zeigte den alten Wurf nochmal.
 20. Eine Datei aus der Bibliothek löschen startete die Atmosphäre der Szene.
 21. Import: ein Speicherfehler beim Abschließen der Speicherung wurde nicht bemerkt (erst die abgeschlossene Transaktion zählt).
+22. Erster Abend: „Szene starten“ zeigte am Beamer eine ganz verdeckte Karte (nur grauer Dunst), ohne jeden Hinweis für die Spielleitung.
 
 ## Von Hand zu prüfen (geht in der Cloud nicht)
 
 - Chrome **und** Edge mit `file://`-Doppelklick, echter zweiter Monitor oder Beamer: Fenster hinüberziehen, F für Vollbild, Cursor verschwindet nach 2,5 s.
-- Echte Lautsprecher: klingen die neuen Klangteppiche und Effekte gut? Das ist Geschmack, gemessen sind nur Pegel (kein Übersteuern, keine Lücken).
+- Echte Lautsprecher: passen die fünf Musikstücke zu den Szenen, und ist die Musik unter der Stimme leise genug? Gemessen sind nur Pegel (kein Übersteuern); die Effekte sind weiter synthetisch.
 - Pop-up-Blocker im echten Browser: erscheint der Hinweis, und klappt der zweite Klick nach dem Erlauben?
 - Spieltisch mit dem Finger und dem Stift auf dem iPad (die Ereignisse sind getestet, das Gefühl nicht).
 - Ein kompletter Abend nach der Abnahme im Handoff: Szene 1 (Herbstfest) von „Szene starten“ bis Pause-Bild.
@@ -75,10 +78,11 @@ Die Tests liegen in `tests/cases/` und laufen mit `npm test`. Sie prüfen die Da
 | A4 Responsive, AA, Fokusring, reduced motion, Touch/Stift | `80-a11y` |
 | A5 Tasten, A6 Kopfleiste | `70-scene-keys` |
 | B1 bis B8 Beamer | `10-beamer`, `20-maps`, `30-vtt`, `70-scene-keys` |
+| B9 Spielleitung sieht, was der Beamer zeigt; ganz verdeckte Karte wird benannt und mit einem Tipp aufgedeckt; Schalter „Nebel“ | `12-beamer-fog` |
 | C1 bis C11 Spieltisch | `20-maps`, `30-vtt`, `31-vtt-scenes` |
 | D1 bis D5 Karten und Bilder | `60-prep` |
 | E1 bis E4 Szene starten | `70-scene-keys` |
-| F1 bis F9 Sound | `40-sound`, `70-scene-keys` |
+| F1 bis F9 Sound | `40-sound`, `45-music` (Aufnahmen), `70-scene-keys` |
 | G1, G2 Export/Import | `50-export` |
 
 ## Nächste Schritte (nicht Teil dieses Auftrags)

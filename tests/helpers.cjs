@@ -3,6 +3,10 @@ const path = require('path');
 const fs = require('fs');
 let pw;
 try { pw = require('playwright'); } catch (e) { pw = require('/opt/node22/lib/node_modules/playwright'); }
+// Playwright's own Chromium (in the cloud under /opt/pw-browsers). Where it is not installed (a Mac without
+// "npx playwright install") the installed Google Chrome is used. PW_CHANNEL overrides both.
+let CHANNEL = process.env.PW_CHANNEL;
+if (!CHANNEL) { try { CHANNEL = fs.existsSync(pw.chromium.executablePath()) ? 'chromium' : 'chrome'; } catch (e) { CHANNEL = 'chromium'; } }
 const FILE = 'file://' + path.resolve(__dirname, '..', 'Eulenbach_DM-Helfer_2.0.html');
 const OUT = path.join(__dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
@@ -14,7 +18,7 @@ function check(name, cond, detail) {
 const AUDIO_TAP = fs.readFileSync(path.join(__dirname, 'audiotap.js'), 'utf8');
 // opts: { viewport, tap (audio level meter), hash }
 async function launch(opts = {}) {
-  const browser = await pw.chromium.launch({ channel: 'chromium', args: ['--autoplay-policy=document-user-activation-required'] });
+  const browser = await pw.chromium.launch({ channel: CHANNEL, args: ['--autoplay-policy=document-user-activation-required'] });
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1400, height: 1000 }, acceptDownloads: true, hasTouch: !!opts.touch, reducedMotion: opts.reducedMotion || 'no-preference' });
   if (opts.tap) await ctx.addInitScript({ content: AUDIO_TAP });
   const requests = [];

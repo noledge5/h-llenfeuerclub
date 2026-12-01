@@ -25,6 +25,7 @@
           <label class="field">Pinsel<input type="range" id="brushSz" min="1" max="6" step="0.5" value="2"></label>
           <label class="check" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="vttPreview"> <span class="field" style="display:inline">Spielersicht</span></label>
           <label class="check" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="vttGrid" checked> <span class="field" style="display:inline">Raster</span></label>
+          <label class="check" style="display:inline-flex;gap:6px;align-items:center" title="Nebel des Krieges für die Kinder an oder aus (deine Aufdeck-Arbeit bleibt erhalten)"><input type="checkbox" id="vttFog" checked> <span class="field" style="display:inline">Nebel</span></label>
           <label class="field">Senden<select id="vttSend"><option value="auto">automatisch</option><option value="manual">von Hand</option></select></label>
           <button class="btn sm" id="vttPush" type="button" hidden>An Beamer senden</button>
         </div>
@@ -40,6 +41,7 @@
           <button class="btn sm quiet" data-stage="intro" type="button">Einführung</button>
           <button class="btn sm quiet" data-stage="pause" type="button">Pause</button>
         </div>
+        <div class="beamline" data-beamline="tisch"></div>
         <h3>Figuren</h3>
         <div class="tokpal" id="tokPal"></div>
         <div id="tokSel" class="mt"></div>

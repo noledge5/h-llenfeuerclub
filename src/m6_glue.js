@@ -33,9 +33,58 @@
       var bar = sc.querySelector('.scenebar'); if (!bar) { bar = document.createElement('div'); bar.className = 'scenebar'; var hd = sc.querySelector('.scene-head'); hd.parentNode.insertBefore(bar, hd.nextSibling); }
       var cf = sceneCfg(i);
       bar.innerHTML = '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + esc(mapNames(cf)) + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
-        '<button class="btn quiet sm" type="button" data-show="map">Karte zeigen</button><button class="btn quiet sm" type="button" data-show="mood">Bild zeigen</button>';
+        '<button class="btn quiet sm" type="button" data-show="map">Karte zeigen</button><button class="btn quiet sm" type="button" data-show="mood">Bild zeigen</button><div class="beamline" data-beamline="scene"></div>';
+    });
+    renderBeamLine();
+  }
+
+  /* ----- What the beamer shows: under the current scene (with a small picture) and on the Spieltisch -----
+     A map that lies completely under fog is only grey mist on the projector (first evening with the group), so that case is
+     named and can be lifted with one tap. */
+  var STAGE_NAME = { map: 'Karte', mood: 'Stimmungsbild', title: 'Titelbild', pause: 'Pause', intro: 'Einführung', handout: 'Handout' };
+  var beamQ = 0;
+  function renderBeamLine() { if (!beamQ) beamQ = requestAnimationFrame(function () { beamQ = 0; drawBeamLine(); }); }
+  function drawBeamLine() {
+    if (!BOOTED) return;
+    var st = PB.stage, M = VT.key ? getMap(VT.key) : null, fogged = beamFogged(), what = STAGE_NAME[st] || st;
+    if (st === 'map' && M) what += ' · ' + (M.name || VT.key) + (M.fogOn === false ? ' · ohne Nebel' : '');
+    if (st === 'handout' && PB.handout) what += ' · ' + PB.handout.title;
+    if (st === 'intro') { var it = introState(); if (it) what += ' · Folie ' + (it.i + 1) + ' von ' + it.n; }
+    var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>';
+    var here = { scene: scenes[cur] && scenes[cur].querySelector('[data-beamline="scene"]'), tisch: $('[data-beamline="tisch"]') };
+    $$('[data-beamline]').forEach(function (el) { if (el !== here.scene && el !== here.tisch) el.innerHTML = ''; });
+    Object.keys(here).forEach(function (k) {
+      var el = here[k]; if (!el) return;
+      el.innerHTML = (k === 'scene' ? '<canvas class="bl-thumb" width="192" height="108" role="img" aria-label="So sieht es gerade am Beamer aus"></canvas>' : '') + txt +
+        (fogged ? '<div class="verdict warn bl-warn">Die Karte liegt noch ganz im Nebel. Am Beamer ist nur grauer Dunst zu sehen.<div class="row mt"><button class="btn sm" type="button" data-bl="reveal">Alles aufdecken</button><button class="btn sm quiet" type="button" data-bl="fogoff">Nebel aus</button>' +
+          (k === 'scene' ? '<button class="btn sm quiet" type="button" data-bl="tisch">Am Spieltisch aufdecken</button>' : '') + '</div></div>' : '');
+      var cv = el.querySelector('canvas'); if (cv) drawBeamThumb(cv);
     });
   }
+  // the players' view in small: map, figures the players may see, fog in the grey of the projector mist
+  function drawBeamThumb(cv) {
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.fillStyle = '#060403'; g.fillRect(0, 0, W, H);
+    if (PB.stage === 'map' && VT.ras) {
+      var M = getMap(VT.key), r = VT.ras, s = Math.min(W / r.w, H / r.h), fog = null;
+      if (M.fogOn !== false && VT.fogC) {
+        fog = document.createElement('canvas'); fog.width = Math.max(1, Math.round(r.w * s)); fog.height = Math.max(1, Math.round(r.h * s));
+        var f = fog.getContext('2d'); f.drawImage(VT.fogC, 0, 0, fog.width, fog.height); f.globalCompositeOperation = 'source-in'; f.fillStyle = '#3b4035'; f.fillRect(0, 0, fog.width, fog.height);
+      }
+      var MM = modelFor(M, true); MM.pings = [];
+      evDrawMap(g, MM, { base: r.base, fog: fog, dm: null }, { dm: false, scale: s, tx: (W - r.w * s) / 2, ty: (H - r.h * s) / 2, fogAlpha: 1, now: Date.now() });
+      return;
+    }
+    g.fillStyle = '#e8c76a'; g.font = '700 16px Cinzel, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText((STAGE_NAME[PB.stage] || '').toUpperCase(), W / 2, H / 2);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-bl]'); if (!b || !VT.ras) return;
+    var M = getMap(VT.key);
+    if (b.dataset.bl === 'reveal') { fogAll(M, 0); toast('Alles aufgedeckt. Am Spieltisch nimmst du es mit „↶ Nebel“ zurück.'); }
+    else if (b.dataset.bl === 'fogoff') { setFogOn(false); toast('Nebel aus: die Kinder sehen die ganze Karte. Am Spieltisch („Nebel“) schaltest du ihn wieder ein.'); }
+    else if (b.dataset.bl === 'tisch') { showView('tisch'); setTool('reveal'); toast('Mit dem Pinsel über die Karte malen deckt auf. „Raum“ deckt ein Rechteck auf.'); }
+  });
   $('#scenes').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.start != null && b.closest('.scenebar')) { auResume(); startScene(parseInt(b.dataset.start, 10)); }
@@ -58,9 +107,10 @@
     applyScenePlan(i, C.active);
     loadSceneMap(i, true).then(function () {
       var st = cf.stage || (cf.mood ? 'mood' : (cf.maps.length ? 'map' : 'title'));
-      if (!pwAlive()) toast('Szene gestartet. Der Beamer ist noch nicht verbunden (Knopf oben).'); else toast('Szene gestartet: Ton und Beamer sind umgestellt');
       PB.handout = null; $$('.ho-btn').forEach(function (b) { b.textContent = 'Auf Beamer zeigen'; });
-      setStage(st); renderVttUi(); renderFxBar();
+      setStage(st, true); renderVttUi(); renderFxBar();
+      var fogNote = beamFogged() ? ' Die Karte liegt noch ganz im Nebel: unter der Szene „Alles aufdecken“.' : '';
+      if (!pwAlive()) toast('Szene gestartet. Der Beamer ist noch nicht verbunden (Knopf oben).'); else toast('Szene gestartet: Ton und Beamer sind umgestellt.' + fogNote);
     });
   }
 
@@ -92,7 +142,8 @@
     var cf = sceneCfg(cur), nm = scenes[cur].dataset.short;
     $('#chMusic').innerHTML = '<p class="fine">Für die Szene <b>' + esc(nm) + '</b>. Änderungen gelten sofort und werden für die Szene gemerkt.</p>' +
       '<label class="field">Musik (Überblendung 3 s)<select data-snd="music">' + optsFor('music', cf.music) + '</select></label>' +
-      '<label class="field">Kampfmusik (läuft während eines Kampfes)<select data-snd="comb">' + optsFor('music', cf.comb) + '</select></label>';
+      '<label class="field">Kampfmusik (läuft während eines Kampfes)<select data-snd="comb">' + optsFor('music', cf.comb) + '</select></label>' +
+      '<p class="fine">Eingebaute Musik: Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Eigene Stücke legst du unten in der Bibliothek ab.</p>';
     var h = ''; for (var i = 0; i < 3; i++) { var id = cf.atmo[i] || ''; h += '<div class="chrow"><label class="field">Spur ' + (i + 1) + '<select data-snd="atmo" data-i="' + i + '">' + optsFor('atmo', id) + '</select></label><label class="field">Lautstärke<input type="range" data-vol="' + esc(id) + '" min="0" max="100" value="' + Math.round((ST.avol[id] == null ? 0.6 : ST.avol[id]) * 100) + '"' + (id ? '' : ' disabled') + '></label></div>'; }
     $('#chAtmo').innerHTML = h;
     $('#fxGrid').innerHTML = cf.fx.slice(0, 9).map(function (id, i) { return '<div style="display:grid;gap:4px;width:150px"><button class="slot" style="width:100%" type="button" data-fx="' + i + '"><kbd>' + (i + 1) + '</kbd>' + esc(soundName(id)) + '</button><select data-snd="fx" data-i="' + i + '" aria-label="Taste ' + (i + 1) + '">' + optsFor('fx', id) + '</select></div>'; }).join('');

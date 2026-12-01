@@ -49,12 +49,12 @@ module.exports = async () => {
 
   // E4 + F7: combat music, event sounds
   await startScene(page, 1); await view(page, 'sound');
-  await page.selectOption('select[data-snd="comb"]', { label: '✦ Spannung (Klangteppich)' }); await page.waitForTimeout(300);
+  await page.selectOption('select[data-snd="comb"]', { label: '✦ Kampf · Clash Defiant' }); await page.waitForTimeout(300);
   await page.selectOption('select[data-ev="fight"]', { label: '✦ Glocke' }); await page.selectOption('select[data-ev="end"]', { label: '✦ Treffer' });
   await view(page, 'spielen'); await resetMax(page);
   await page.click('.scene:not([hidden]) [data-enc="fest"]'); await page.waitForTimeout(1500);
   check('F7 "Kampf beginnt" plays its sound', (await lvl(page)).max > 0.3, await lvl(page));
-  check('E4 combat start switches to the combat music', /Spannung/.test(await page.textContent('#nowPlay')), await page.textContent('#nowPlay'));
+  check('E4 combat start switches to the combat music', /Kampf · Clash Defiant/.test(await page.textContent('#nowPlay')), await page.textContent('#nowPlay'));
   const inis = page.locator('#d-kampf input.ini'); for (let i = 0; i < await inis.count(); i++) { await inis.nth(i).fill(String(i + 5)); await inis.nth(i).dispatchEvent('change'); }
   // heroes fall: "down" sound; natural 20: fanfare
   await resetMax(page);

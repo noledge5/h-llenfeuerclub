@@ -271,8 +271,10 @@
   var PB = { stage: ST.stage, handout: null, pings: [], key: null };
   function pwAlive() { return !!(PW && !PW.closed); }
   function toPlayer(m) { m.app = 'eulenbach-dm'; m.sid = SID; try { PW.postMessage(m, '*'); } catch (e) {} }
+  var lastBeamSt = '';
   function beamerStatus() {
     var st = !pwAlive() ? 'off' : Date.now() - lastAlive < 7000 ? 'on' : 'wait';
+    if (st !== lastBeamSt) { lastBeamSt = st; renderBeamLine(); }
     ['#beamerStat', '#beamerStat2'].forEach(function (s) { var el = $(s); if (el) { el.classList.toggle('on', st === 'on'); el.lastChild.textContent = st === 'on' ? 'Beamer verbunden' : st === 'wait' ? 'Beamer verbindet …' : 'Beamer aus'; } });
   }
   function beamerUrl() { return location.href.split('#')[0] + '#beamer'; }
@@ -335,6 +337,7 @@
     return st;
   }
   function pushState(force) {
+    renderBeamLine();
     if (!pwAlive()) return;
     var st = buildState(), jobs = [];
     if (st.map && VT && VT.ras && !sentMedia[VT.ras.key]) jobs.push(ensureMedia(VT.ras.key, function () { return mapBlob(VT.key).then(function (r) { return r && r.blob; }); }));
@@ -342,9 +345,11 @@
     if (cf.mood && !sentMedia['mood:' + cf.mood]) jobs.push(ensureMedia('mood:' + cf.mood, function () { return getBlob(cf.mood); }));
     Promise.all(jobs).then(function () { if (pwAlive()) toPlayer({ ev: 'state', s: buildState() }); });
   }
-  function schedulePush() { if (ST.send === 'manual' && !arguments[0]) { $('#vttPush').hidden = false; return; } clearTimeout(pushT); pushT = setTimeout(pushState, 60); }
-  function setStage(m) {
+  function schedulePush() { if (ST.send === 'manual' && !arguments[0]) { $('#vttPush').hidden = false; renderBeamLine(); return; } clearTimeout(pushT); pushT = setTimeout(pushState, 60); }
+  // quiet: the caller (Szene starten) names the fog in its own message
+  function setStage(m, quiet) {
     PB.stage = m; ST.stage = m === 'handout' ? ST.stage : m; saveST();
     $$('[data-stage]').forEach(function (b) { b.classList.toggle('quiet', b.dataset.stage !== m); });
     pushState();
+    if (m === 'map' && !quiet && pwAlive() && beamFogged()) toast('Am Beamer liegt die Karte noch ganz im Nebel. Tippe „Alles aufdecken“ oder decke am Spieltisch auf.');
   }

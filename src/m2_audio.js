@@ -71,7 +71,26 @@
       return function () { alive = false; };
     }
   };
-  /* Music beds: small generated compositions instead of free-floating drones. Each mood has a key (mode), a tempo, a metre,
+  /* Recorded music (built in): five pieces by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (assets/music/CREDITS.md).
+     build.py embeds them as Ogg Opus (base64) in <script type="text/plain" id="rec-…"> blocks after the main script; the
+     first play turns one into a blob URL. trim evens out their loudness (measured RMS 0.03 to 0.26) so the music sits
+     under the voice. A browser without Opus plays the synthesised bed of the mood instead (MOODS below). */
+  var REC = {
+    'syn:pad-day': { el: 'rec-day', t: 'Village Consort', trim: 0.25 },
+    'syn:pad-night': { el: 'rec-night', t: 'The Path of the Goblin King', trim: 0.9 },
+    'syn:pad-wonder': { el: 'rec-wonder', t: 'Frost Waltz', trim: 0.5 },
+    'syn:pad-tension': { el: 'rec-tension', t: 'Lost Frontier', trim: 1.5 },
+    'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.32 }
+  };
+  var recUrls = {}, canOpus = null;
+  function recUrl(id) {
+    if (recUrls[id]) return recUrls[id];
+    if (canOpus === null) { try { canOpus = !!new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) { canOpus = false; } }
+    var r = REC[id], n = canOpus && r && document.getElementById(r.el); if (!n) return null;
+    var bin = atob(n.textContent.trim()), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return (recUrls[id] = URL.createObjectURL(new Blob([u], { type: 'audio/ogg' })));
+  }
+  /* Synthesised music beds, only a fallback now (Lu: they sounded artificial). Small generated compositions instead of free-floating drones. Each mood has a key (mode), a tempo, a metre,
      a chord progression and fixed parts: a plucked lute/harp (Karplus-Strong string, cached per pitch), a soft pad, a bass,
      a flute that plays composed four-bar phrases (motif, repeat with a closing cadence, then rest), bells for "Staunen" and
      frame drums and a staccato string ostinato for "Spannung". Everything is scheduled ahead on the audio clock (no drift).
@@ -214,17 +233,21 @@
   }
 
   /* ----- Kanäle ----- */
+  // a looping <audio> through Web Audio: source -> trim (fixed level) -> gain (fades) -> bus
+  function mediaSource(u, bus, trim) {
+    var el = new Audio(); el.src = u; el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto';
+    var src = AU.ctx.createMediaElementSource(el), t = AU.ctx.createGain(), g = AU.ctx.createGain(); t.gain.value = trim == null ? 1 : trim;
+    src.connect(t); t.connect(g); g.connect(bus);
+    el.play().catch(function () {});
+    return { gain: g, el: el, stop: function () { try { el.pause(); src.disconnect(); } catch (e) {} } };
+  }
   function mkSource(id, bus) {
     // liefert Promise<{stop(), el?}> ; Schleife
-    if (MOODS[id]) { var g0 = AU.ctx.createGain(); g0.connect(bus); var st = musicBed(id, g0); return Promise.resolve({ gain: g0, stop: st }); }
+    var ru = REC[id] && recUrl(id);
+    if (ru) return Promise.resolve(mediaSource(ru, bus, REC[id].trim));
+    if (MOODS[id] || REC[id]) { var g0 = AU.ctx.createGain(); g0.connect(bus); var st = musicBed(MOODS[id] ? id : 'syn:pad-night', g0); return Promise.resolve({ gain: g0, stop: st }); }
     if (SYN_LOOPS[id]) { var g1 = AU.ctx.createGain(); g1.connect(bus); var st1 = SYN_LOOPS[id](g1); return Promise.resolve({ gain: g1, stop: st1 }); }
-    return getUrl(id).then(function (u) {
-      if (!u) return null;
-      var el = new Audio(); el.src = u; el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto';
-      var src = AU.ctx.createMediaElementSource(el), g = AU.ctx.createGain(); src.connect(g); g.connect(bus);
-      el.play().catch(function () {});
-      return { gain: g, el: el, stop: function () { try { el.pause(); src.disconnect(); } catch (e) {} } };
-    });
+    return getUrl(id).then(function (u) { return u ? mediaSource(u, bus) : null; });
   }
   function fadeIn(node, to, sec) { var t = AU.ctx.currentTime; node.gain.cancelScheduledValues(t); node.gain.setValueAtTime(0.0001, t); node.gain.linearRampToValueAtTime(to, t + sec); }
   function fadeOut(h, sec) { if (!h) return; var t = AU.ctx.currentTime; h.gain.gain.cancelScheduledValues(t); h.gain.gain.setValueAtTime(h.gain.gain.value, t); h.gain.gain.linearRampToValueAtTime(0.0001, t + sec); setTimeout(function () { try { h.stop(); h.gain.disconnect(); } catch (e) {} }, sec * 1000 + 120); }
