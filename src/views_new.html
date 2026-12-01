@@ -62,11 +62,12 @@
     <p class="muted" id="audioHint" style="max-width:70ch;color:var(--cream-muted)"></p>
     <div class="snd-grid">
       <div class="card snd-card"><h3>Musik</h3><div class="chan" id="chMusic"></div></div>
+      <div class="card snd-card"><h3>Musik je Stimmung</h3><div class="chan" id="chMood"></div></div>
       <div class="card snd-card"><h3>Atmosphäre (bis 3 Schleifen)</h3><div class="chan" id="chAtmo"></div></div>
       <div class="card snd-card wide"><h3>Effekte (Tasten 1 bis 9)</h3><div class="hotbar" id="fxGrid" style="gap:8px"></div></div>
       <div class="card snd-card"><h3>Bibliothek</h3>
         <label class="drop" id="dropZone" tabindex="0">Tondateien hierher ziehen oder tippen<br><small>MP3, OGG, WAV, M4A. Bleiben auf diesem Gerät.</small><input type="file" id="sndFile" accept="audio/*" multiple hidden></label>
-        <div class="fieldrow mt"><label class="field">Neue Dateien sind<select id="sndKind"><option value="music">Musik</option><option value="atmo">Atmosphäre</option><option value="fx">Effekt</option></select></label></div>
+        <div class="fieldrow mt"><label class="field">Neue Dateien sind<select id="sndKind"><option value="music">Musik</option><option value="atmo">Atmosphäre</option><option value="fx">Effekt</option></select></label><label class="btn quiet sm" style="cursor:pointer;align-self:flex-end">Ganzen Ordner wählen<input type="file" id="sndDir" webkitdirectory multiple hidden></label></div>
         <ul class="lib mt" id="libList"></ul></div>
       <div class="card snd-card"><h3>Ereignis-Töne</h3><p class="fine">Optional. Kurze Töne bei Ereignissen im Kampf.</p><div class="chan" id="evSounds"></div></div>
     </div>

@@ -69,7 +69,8 @@ def write_ogg(c, path):
     tags = b'OpusTags' + struct.pack('<I', len(vendor)) + vendor + struct.pack('<I', 0)
     out += page([head], 0, 0x02)
     out += page([tags], 0, 0)
-    gran, cur, segs, end = pre, [], 0, pre + c['valid']
+    # granule = samples decoded so far, counted from the first packet (it includes the pre-skip), so start at 0
+    gran, cur, segs, end = 0, [], 0, pre + c['valid']
     pk = c['packets']
     for i, p in enumerate(pk):
         need = len(p) // 255 + 1

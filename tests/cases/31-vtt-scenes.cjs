@@ -54,7 +54,7 @@ module.exports = async () => {
   // put the new map on scene 1 and show it
   await page.click('[data-scene="1"] [data-sc-map]:last-child'); await page.waitForTimeout(300);
   await view(page, 'tisch');
-  await page.selectOption('#vttMapSel', { index: (await page.$$eval('#vttMapSel option', o => o.length)) - 1 }); await page.waitForTimeout(1200);
+  await page.selectOption('#vttMapSel', { label: 'map2560' }); await page.waitForTimeout(1200);
   check('C11 test map 2560 x 1440 is loaded', /Bild 2560 × 1440/.test(await page.textContent('#vttInfo')), await page.textContent('#vttInfo'));
   const ms2560 = await brushMs(page);
   check('C11 map 2560 x 1440: brush under 25 ms per move', ms2560 < 25, Math.round(ms2560));

@@ -8,13 +8,14 @@
   var prevC = null;
   EV.combatChanged = function () {
     var down = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).length;
-    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, waveDone: C.waveDone, enc: C.enc };
-    if (prevC && BOOTED) {
-      if (!prevC.active && s.active) fireEv('fight');
-      if (prevC.active && !s.active) fireEv('end');
-      if (C.lantern && prevC.enc === s.enc && s.out > prevC.out) fireEv(s.out >= s.max ? 'out' : 'flicker');
-      if (s.down > prevC.down) fireEv('down');
-      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) fireEv('wave');
+    var downN = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).map(cName);
+    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, downN: downN, waveDone: C.waveDone, enc: C.enc, round: C.round };
+    if (prevC && BOOTED) { // event sounds, and the same moments in the Logbuch (Notizen)
+      if (!prevC.active && s.active) { fireEv('fight'); logEv('Kampf beginnt' + (ENC[C.enc] ? ': ' + ENC[C.enc].name : '')); }
+      if (prevC.active && !s.active) { fireEv('end'); logEv('Kampf vorbei' + (prevC.round ? ' nach ' + prevC.round + (prevC.round === 1 ? ' Runde' : ' Runden') : '')); }
+      if (C.lantern && prevC.enc === s.enc && s.out > prevC.out) { fireEv(s.out >= s.max ? 'out' : 'flicker'); logEv(s.out >= s.max ? 'Die Laterne erlischt' : 'Die Laterne flackert (' + s.out + ' von ' + s.max + ' Flammen aus)'); }
+      if (s.down > prevC.down) { fireEv('down'); logEv(downN.filter(function (n) { return prevC.downN.indexOf(n) < 0; }).join(', ') + ' auf 0 TP'); }
+      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) { fireEv('wave'); logEv('Welle 2 kommt'); }
       if (prevC.active !== s.active && AU.ctx) applyScenePlan(cur, s.active);
     }
     prevC = s;
@@ -22,7 +23,7 @@
   };
   EV.dice = function (total, det, cls) {
     curDice = { id: SID + ':' + (++diceSeq), t: Date.now(), total: total, det: det, cls: cls || '' };
-    if (cls === 'crit') fireEv('nat20');
+    if (cls === 'crit') { fireEv('nat20'); if (BOOTED) logEv('Natürliche 20'); } else if (cls === 'fail' && BOOTED) logEv('Natürliche 1');
     if (ST.diceShow && BOOTED) pushState();
   };
 
@@ -32,7 +33,9 @@
     scenes.forEach(function (sc, i) {
       var bar = sc.querySelector('.scenebar'); if (!bar) { bar = document.createElement('div'); bar.className = 'scenebar'; var hd = sc.querySelector('.scene-head'); hd.parentNode.insertBefore(bar, hd.nextSibling); }
       var cf = sceneCfg(i);
-      bar.innerHTML = '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + esc(mapNames(cf)) + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
+      // several maps: chips to switch the map that is shown (also at the beamer)
+      var mp = cf.maps.length > 1 ? cf.maps.map(function (k) { return '<button class="chip" type="button" data-scmapk="' + k + '" aria-pressed="' + (k === VT.key) + '">' + esc(getMap(k).name || k) + '</button>'; }).join(' ') : esc(mapNames(cf));
+      bar.innerHTML = '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + mp + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
         '<button class="btn quiet sm" type="button" data-show="map">Karte zeigen</button><button class="btn quiet sm" type="button" data-show="mood">Bild zeigen</button><div class="beamline" data-beamline="scene"></div>';
     });
     renderBeamLine();
@@ -49,8 +52,9 @@
     var st = PB.stage, M = VT.key ? getMap(VT.key) : null, fogged = beamFogged(), what = STAGE_NAME[st] || st;
     if (st === 'map' && M) what += ' · ' + (M.name || VT.key) + (M.fogOn === false ? ' · ohne Nebel' : '');
     if (st === 'handout' && PB.handout) what += ' · ' + PB.handout.title;
-    if (st === 'intro') { var it = introState(); if (it) what += ' · Folie ' + (it.i + 1) + ' von ' + it.n; }
+    if (st === 'intro') { var it = introState(); what = deck === 'fb' ? 'Feedback-Runde' : 'Einführung'; if (it) what += ' · Folie ' + (it.i + 1) + ' von ' + it.n; }
     var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>';
+    $$('[data-scmapk]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.scmapk === VT.key)); });
     var here = { scene: scenes[cur] && scenes[cur].querySelector('[data-beamline="scene"]'), tisch: $('[data-beamline="tisch"]') };
     $$('[data-beamline]').forEach(function (el) { if (el !== here.scene && el !== here.tisch) el.innerHTML = ''; });
     Object.keys(here).forEach(function (k) {
@@ -87,6 +91,7 @@
   });
   $('#scenes').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.scmapk) { loadVtt(b.dataset.scmapk); return; }
     if (b.dataset.start != null && b.closest('.scenebar')) { auResume(); startScene(parseInt(b.dataset.start, 10)); }
     else if (b.dataset.show && b.closest('.scenebar')) { if (!pwAlive()) openBeamer(); loadSceneMap(cur).then(function () { setStage(b.dataset.show); }); }
     else if (b.classList.contains('ho-btn')) {
@@ -102,7 +107,7 @@
   // first: the scene starts with its first map; otherwise any map of the scene that is already shown stays
   function loadSceneMap(i, first) { var cf = sceneCfg(i); if (!cf.maps.length) return Promise.resolve(); if (VT.ras && (first ? VT.key === cf.maps[0] : cf.maps.indexOf(VT.key) >= 0)) return Promise.resolve(); return loadVtt(cf.maps[0]); }
   function startScene(i) {
-    showScene(i, true);
+    showScene(i, true); logEv('Szene gestartet: ' + scenes[i].querySelector('.scene-head h3').textContent);
     var cf = sceneCfg(i);
     applyScenePlan(i, C.active);
     loadSceneMap(i, true).then(function () {
@@ -113,6 +118,16 @@
       if (!pwAlive()) toast('Szene gestartet. Der Beamer ist noch nicht verbunden (Knopf oben).'); else toast('Szene gestartet: Ton und Beamer sind umgestellt.' + fogNote);
     });
   }
+
+  /* ----- Karten tab: put a sketch on the beamer directly ----- */
+  function showMapOnBeamer(key) { if (!pwAlive()) openBeamer(); loadVtt(key).then(function () { setStage('map'); if (!beamFogged()) toast('Am Beamer: ' + (getMap(key).name || key)); }); }
+  [['mc-village', [['village', 'Am Beamer zeigen']]], ['mc-hall', [['hall', 'Am Beamer zeigen']]], ['mc-cellar', [['cellar', 'Keller am Beamer'], ['tower', 'Turmstube am Beamer']]], ['mc-region', [['region', 'Am Beamer zeigen']]]].forEach(function (r) {
+    var hd = $('#' + r[0] + ' header'); if (!hd) return;
+    var row = document.createElement('div'); row.className = 'row mapbeam';
+    r[1].forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.mapBeam = x[0]; b.textContent = x[1]; row.appendChild(b); });
+    hd.parentNode.insertBefore(row, hd.nextSibling);
+  });
+  $('#v-karten').addEventListener('click', function (e) { var b = e.target.closest('[data-map-beam]'); if (b) showMapOnBeamer(b.dataset.mapBeam); });
 
   /* ----- Effekt-Leiste ----- */
   function fxIds() { return sceneCfg(cur).fx; }
@@ -143,9 +158,12 @@
     $('#chMusic').innerHTML = '<p class="fine">Für die Szene <b>' + esc(nm) + '</b>. Änderungen gelten sofort und werden für die Szene gemerkt.</p>' +
       '<label class="field">Musik (Überblendung 3 s)<select data-snd="music">' + optsFor('music', cf.music) + '</select></label>' +
       '<label class="field">Kampfmusik (läuft während eines Kampfes)<select data-snd="comb">' + optsFor('music', cf.comb) + '</select></label>' +
-      '<p class="fine">Eingebaute Musik: Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Eigene Stücke legst du unten in der Bibliothek ab.</p>';
+      '<p class="fine">Eingebaute Musik: Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Atmosphäre und Effekte: Aufnahmen von freesound.org (CC0). Eigene Stücke legst du unten in der Bibliothek ab.</p>';
     var h = ''; for (var i = 0; i < 3; i++) { var id = cf.atmo[i] || ''; h += '<div class="chrow"><label class="field">Spur ' + (i + 1) + '<select data-snd="atmo" data-i="' + i + '">' + optsFor('atmo', id) + '</select></label><label class="field">Lautstärke<input type="range" data-vol="' + esc(id) + '" min="0" max="100" value="' + Math.round((ST.avol[id] == null ? 0.6 : ST.avol[id]) * 100) + '"' + (id ? '' : ' disabled') + '></label></div>'; }
     $('#chAtmo').innerHTML = h;
+    var mus = LIB.filter(function (x) { return x.kind === 'music'; });
+    $('#chMood').innerHTML = '<p class="fine">Gilt in allen Szenen. Lege eigene Stücke in der Bibliothek ab; heißt eine Datei zum Beispiel „kampf“, „dorf“ oder „nacht“, wird sie beim Hinzufügen selbst zugeordnet.</p>' +
+      MOOD_IDS.map(function (id) { var nm = SYN_NAMES[id].split(' · '), sel = ST.moodMusic[id] || ''; return '<label class="field">' + esc(nm[0]) + '<select data-mood="' + id + '"><option value="">✦ Eingebaut: ' + esc(nm[1]) + '</option>' + mus.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>'; }).join('');
     $('#fxGrid').innerHTML = cf.fx.slice(0, 9).map(function (id, i) { return '<div style="display:grid;gap:4px;width:150px"><button class="slot" style="width:100%" type="button" data-fx="' + i + '"><kbd>' + (i + 1) + '</kbd>' + esc(soundName(id)) + '</button><select data-snd="fx" data-i="' + i + '" aria-label="Taste ' + (i + 1) + '">' + optsFor('fx', id) + '</select></div>'; }).join('');
     $('#libList').innerHTML = LIB.filter(function (x) { return x.kind === 'music' || x.kind === 'atmo' || x.kind === 'fx'; }).map(function (x) { return '<li><span class="nm">' + esc(x.name) + '<small>' + ({ music: 'Musik', atmo: 'Atmosphäre', fx: 'Effekt' }[x.kind]) + ' · ' + (x.size / 1048576).toFixed(1) + ' MB</small></span><span class="row"><button class="btn quiet sm" type="button" data-lib-play="' + x.id + '" data-kind="' + x.kind + '">Probehören</button><button class="btn danger sm" type="button" data-lib-del="' + x.id + '">Löschen</button></span></li>'; }).join('') || '<li class="fine">Noch keine eigenen Töne. Die mit ✦ markierten Klänge sind eingebaut.</li>';
     var fxOpts = function (sel) { return '<option value="">– kein Ton –</option>' + optsFor('fx', sel).replace('<option value="">– keine –</option>', ''); };
@@ -162,13 +180,14 @@
     }
     if (b.dataset.libDel) {
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Sicher?'; setTimeout(function () { if (b.isConnected) { b.dataset.armed = '0'; b.textContent = 'Löschen'; } }, 3000); return; }
-      var id = b.dataset.libDel; removeMedia(id).then(function () { Object.keys(ST.scenes).forEach(function (k) { var o = ST.scenes[k]; if (o.music === id) o.music = null; if (o.comb === id) o.comb = null; if (o.atmo) o.atmo = o.atmo.map(function (x) { return x === id ? '' : x; }); if (o.fx) o.fx = o.fx.map(function (x) { return x === id ? '' : x; }); }); saveST(); delete fxBuf[id]; if (AU.music.id === id) playMusic(null, 1); if (AU.atmo[id]) setAtmo(Object.keys(AU.atmo).filter(function (k) { return k !== id; }), 1); renderSoundView(); renderFxBar(); renderSceneBars(); });
+      var id = b.dataset.libDel; Object.keys(ST.moodMusic).forEach(function (k) { if (ST.moodMusic[k] === id) delete ST.moodMusic[k]; }); removeMedia(id).then(function () { Object.keys(ST.scenes).forEach(function (k) { var o = ST.scenes[k]; if (o.music === id) o.music = null; if (o.comb === id) o.comb = null; if (o.atmo) o.atmo = o.atmo.map(function (x) { return x === id ? '' : x; }); if (o.fx) o.fx = o.fx.map(function (x) { return x === id ? '' : x; }); }); saveST(); delete fxBuf[id]; if (AU.music.id === id) playMusic(null, 1); if (AU.atmo[id]) setAtmo(Object.keys(AU.atmo).filter(function (k) { return k !== id; }), 1); renderSoundView(); renderFxBar(); renderSceneBars(); });
     }
   });
   $('#v-sound').addEventListener('change', function (e) {
     var t = e.target, cf = sceneCfg(cur);
     if (t.dataset.vol != null && t.dataset.vol !== '') return setAtmoVol(t.dataset.vol, t.value / 100);
     if (t.dataset.ev) { ST.evsnd[t.dataset.ev] = t.value; saveST(); return; }
+    if (t.dataset.mood) { var mid = t.dataset.mood; if (t.value) ST.moodMusic[mid] = t.value; else delete ST.moodMusic[mid]; saveST(); auResume(); if (AU.music.id === mid) playMusic(mid, 2, true); else renderNow(); renderSceneBars(); return; }
     var k = t.dataset.snd; if (!k) return; auResume();
     if (k === 'music') { setSceneCfg(cur, { music: t.value || null }); if (!C.active) playMusic(t.value || null, 3); }
     else if (k === 'comb') { setSceneCfg(cur, { comb: t.value || null }); if (C.active) playMusic(t.value || null, 3); }
@@ -176,18 +195,45 @@
     else if (k === 'fx') { var f = cf.fx.slice(); f[parseInt(t.dataset.i, 10)] = t.value; setSceneCfg(cur, { fx: f }); renderFxBar(); }
     renderSoundView(); renderSceneBars();
   });
+  var MOOD_IDS = ['syn:pad-day', 'syn:pad-night', 'syn:pad-wonder', 'syn:pad-tension', 'syn:pad-fight'];
+  // music files whose name says the mood go to that mood (only where no own piece is set yet); fight before the others
+  var MOOD_WORDS = [['syn:pad-fight', /kampf|fight|battle|combat|schlacht|boss|action/i], ['syn:pad-tension', /unheim|spann|tension|creepy|eerie|dark|dunkel|suspense|grusel|horror/i],
+    ['syn:pad-wonder', /staun|wonder|magic|magie|zauber|wunder|fairy|feen|enchant/i], ['syn:pad-night', /nacht|night|myster|geheim|goblin|sneak|schleich/i], ['syn:pad-day', /dorf|village|tavern|fest|markt|market|town|stadt|inn|gasthaus/i]];
+  function autoMood(ids) {
+    var done = [];
+    ids.forEach(function (id) { var m = libMeta(id); if (!m) return; for (var i = 0; i < MOOD_WORDS.length; i++) { var w = MOOD_WORDS[i]; if (w[1].test(m.name)) { if (!ST.moodMusic[w[0]]) { ST.moodMusic[w[0]] = id; done.push(SYN_NAMES[w[0]].split(' · ')[0] + ': ' + m.name); } break; } } });
+    if (done.length) saveST(); return done;
+  }
   function takeFiles(files, kind) {
     var list = Array.prototype.slice.call(files).filter(function (f) { return /^audio\//.test(f.type) || /\.(mp3|ogg|wav|m4a|flac|opus)$/i.test(f.name); });
     if (!list.length) return toast('Das waren keine Tondateien');
-    Promise.all(list.map(function (f) { return addMedia(kind, f); })).then(function () { toast(list.length + ' Datei(en) hinzugefügt'); renderSoundView(); }).catch(function (er) { toast('Speichern ging nicht: ' + er.message); });
+    Promise.all(list.map(function (f) { return addMedia(kind, f); })).then(function (ids) {
+      var auto = kind === 'music' ? autoMood(ids) : [];
+      toast(list.length + ' Datei(en) hinzugefügt' + (auto.length ? '. Zugeordnet: ' + auto.join(', ') : ''));
+      renderSoundView(); renderSceneBars(); renderNow();
+    }).catch(function (er) { toast('Speichern ging nicht: ' + er.message); });
+  }
+  // a dropped folder arrives as one entry: walk it (and its subfolders) for the files
+  function filesFromDrop(dt) {
+    var ents = Array.prototype.slice.call(dt.items || []).map(function (it) { return it.webkitGetAsEntry && it.webkitGetAsEntry(); }).filter(Boolean);
+    if (!ents.some(function (en) { return en.isDirectory; })) return Promise.resolve(Array.prototype.slice.call(dt.files));
+    var out = [];
+    function walk(en) {
+      if (en.isFile) return new Promise(function (res) { en.file(function (f) { out.push(f); res(); }, function () { res(); }); });
+      if (!en.isDirectory) return Promise.resolve();
+      var rd = en.createReader(), all = [];
+      return new Promise(function (res) { (function more() { rd.readEntries(function (es) { if (!es.length) { Promise.all(all.map(walk)).then(res); return; } all = all.concat(es); more(); }, function () { res(); }); })(); });
+    }
+    return Promise.all(ents.map(walk)).then(function () { return out; });
   }
   $('#sndFile').addEventListener('change', function () { takeFiles(this.files, $('#sndKind').value); this.value = ''; });
+  $('#sndDir').addEventListener('change', function () { takeFiles(this.files, $('#sndKind').value); this.value = ''; });
   // the zone is a <label>: a click already opens the dialog (a second click() opened it twice)
   $('#dropZone').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#sndFile').click(); } });
   // a file dropped beside the zone must not make the browser leave the page
   ['dragover', 'drop'].forEach(function (n) { document.addEventListener(n, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); }); });
   ['dragover', 'dragenter'].forEach(function (n) { $('#dropZone').addEventListener(n, function (e) { e.preventDefault(); this.classList.add('over'); }); });
-  ['dragleave', 'drop'].forEach(function (n) { $('#dropZone').addEventListener(n, function (e) { e.preventDefault(); this.classList.remove('over'); if (n === 'drop') takeFiles(e.dataTransfer.files, $('#sndKind').value); }); });
+  ['dragleave', 'drop'].forEach(function (n) { $('#dropZone').addEventListener(n, function (e) { e.preventDefault(); this.classList.remove('over'); if (n === 'drop') { var kind = $('#sndKind').value; filesFromDrop(e.dataTransfer).then(function (fs) { takeFiles(fs, kind); }); } }); });
 
   /* ----- Vorbereiten: Karten, Bilder, Maße ----- */
   function mapKeys() { return Object.keys(BUILTIN).concat(ST.custom || []); }
@@ -258,17 +304,17 @@
     if (t.id === 'newMapFile' && t.files[0]) {
       var file = t.files[0]; addMedia('map', file).then(function (id) {
         var m = libMeta(id), key = newId('u'), M = defMap(key); M.name = file.name.replace(/\.[^.]+$/, ''); M.img = id; M.calibrated = false; M.cols = Math.max(1, Math.min(60, Math.round(m.w / P_IDEAL))); M.P = 0; M.rows = Math.max(1, Math.round(m.h / (m.w / M.cols)));
-        MAPS[key] = M; ST.custom = (ST.custom || []).concat(key); saveST(); saveMaps(); renderPrep(); toast('Karte hinzugefügt. Prüfe Spalten und Reihen.');
+        MAPS[key] = M; ST.custom = (ST.custom || []).concat(key); saveST(); saveMaps(); renderPrep(); renderVttUi(); toast('Karte hinzugefügt. Prüfe Spalten und Reihen.' + shrinkNote(id));
       }).catch(function (er) { toast('Bild konnte nicht gelesen werden: ' + er.message); }); t.value = ''; return;
     }
     if (t.dataset.upMap) {
       var k = t.dataset.upMap, f = t.files[0]; if (!f) return;
-      addMedia('map', f).then(function (id) { var M = getMap(k), old = M.img; M.img = id; M.P = 0; M.ox = 0; M.oy = 0; var m = libMeta(id); if (M.cols) M.rows = Math.max(1, Math.round(m.h / (m.w / M.cols))); M.calibrated = true; saveMaps(); if (old) removeMedia(old); sentMedia = {}; if (VT.key === k) loadVtt(k); renderPrep(); toast('Karte ersetzt. Prüfe Spalten und Reihen.'); }).catch(function (er) { toast('Bild konnte nicht gelesen werden: ' + er.message); });
+      addMedia('map', f).then(function (id) { var M = getMap(k), old = M.img; M.img = id; M.P = 0; M.ox = 0; M.oy = 0; var m = libMeta(id); if (M.cols) M.rows = Math.max(1, Math.round(m.h / (m.w / M.cols))); M.calibrated = true; saveMaps(); if (old) removeMedia(old); sentMedia = {}; if (VT.key === k) loadVtt(k); renderPrep(); toast('Karte ersetzt. Prüfe Spalten und Reihen.' + shrinkNote(id)); }).catch(function (er) { toast('Bild konnte nicht gelesen werden: ' + er.message); });
       t.value = ''; return;
     }
     if (t.dataset.upMood) {
       var si = parseInt(t.dataset.upMood, 10), f2 = t.files[0]; if (!f2) return;
-      addMedia('mood', f2).then(function (id) { var old = sceneCfg(si).mood; setSceneCfg(si, { mood: id }); if (old) removeMedia(old); var m = libMeta(id), ar = m.w / m.h; renderPrep(); renderSceneBars(); toast(Math.abs(ar - 16 / 9) > 0.05 ? 'Hinweis: Das Bild ist nicht 16:9, am Beamer wird es zugeschnitten (ideal 1920 × 1080).' : 'Stimmungsbild gespeichert'); }).catch(function (er) { toast('Bild konnte nicht gelesen werden: ' + er.message); });
+      addMedia('mood', f2).then(function (id) { var old = sceneCfg(si).mood; setSceneCfg(si, { mood: id }); if (old) removeMedia(old); var m = libMeta(id), ar = m.w / m.h; renderPrep(); renderSceneBars(); toast((Math.abs(ar - 16 / 9) > 0.05 ? 'Hinweis: Das Bild ist nicht 16:9, am Beamer wird es zugeschnitten (ideal 1920 × 1080).' : 'Stimmungsbild gespeichert.') + shrinkNote(id)); }).catch(function (er) { toast('Bild konnte nicht gelesen werden: ' + er.message); });
       t.value = ''; return;
     }
     if (t.dataset.scStage != null) { setSceneCfg(parseInt(t.dataset.scStage, 10), { stage: t.value || null }); return; }
@@ -280,6 +326,14 @@
       else M3[t.dataset.cal] = v;
       saveMaps(); if (VT.key === key) loadVtt(key); renderPrep();
     }
+  });
+
+  /* ----- spoiler labels of the sketches (SPOILER_LABELS): hidden from the players unless Lu switches them on ----- */
+  $('#spoilShow').checked = !!ST.spoilers;
+  $('#spoilShow').addEventListener('change', function () {
+    ST.spoilers = this.checked; saveST(); builtinCache = {}; sentMedia = {};
+    if (VT.key && BUILTIN[VT.key] && !getMap(VT.key).img) loadVtt(VT.key);
+    toast(this.checked ? 'Die Kinder sehen jetzt alle Beschriftungen der Skizzen.' : 'Spoiler-Beschriftungen sieht nur noch du.');
   });
 
   /* ----- Export / Import -----
@@ -311,7 +365,7 @@
     }).then(function (r) {
       var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'eulenbach-projekt-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-      btn.disabled = false; info('Fertig: ' + mb(r.blob.size) + ' MB, ' + r.n + ' Medien.');
+      btn.disabled = false; ST.lastExport = Date.now(); saveST(); info('Fertig: ' + mb(r.blob.size) + ' MB, ' + r.n + ' Medien.');
     }).catch(function (er) { fail('Export ging nicht: ' + (er && er.message || er)); });
   });
   $('#impFile').addEventListener('change', function () {

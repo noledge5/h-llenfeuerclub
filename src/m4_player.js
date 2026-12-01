@@ -14,19 +14,21 @@
     function post(m) { m.app = 'eulenbach-beamer'; try { window.opener.postMessage(m, '*'); } catch (e) {} }
     addEventListener('message', function (e) {
       var m = e.data; if (!m || m.app !== 'eulenbach-dm' || e.source !== window.opener) return;
-      if (m.ev === 'ping') { post({ ev: 'alive', sid: sid }); return; }
+      if (m.ev === 'ping') { beat(); return; }
+      if (m.ev === 'place') { try { window.moveTo(m.x, m.y); window.resizeTo(m.w, m.h); } catch (er) {} return; }
       sid = m.sid;
       if (m.ev === 'media') { createImageBitmap(m.blob).then(function (b) { assets[m.key] = b; apply(); }); }
       else if (m.ev === 'state') { S = m.s; apply(); }
     });
     // Heartbeat: the DM window (also after its reload) learns that we are here and resends everything when it does not know us.
+    // the heartbeat also says whether the window is fullscreen and on which screen it lies (Probelauf)
     function beat() {
-      post({ ev: 'alive', sid: sid });
+      post({ ev: 'alive', sid: sid, fs: !!document.fullscreenElement, scr: [screen.availLeft || 0, screen.availTop || 0, screen.width, screen.height] });
       var nl = $('#noLink'); if (!nl) return;
       nl.hidden = !!S || Date.now() - born < 3000;
       nl.textContent = window.opener ? 'Warte auf den DM-Helfer …' : 'Dieses Fenster gehört zu keinem DM-Helfer. Schließe es und öffne es über den Knopf „Beamer“.';
     }
-    setInterval(beat, 2000); beat();
+    setInterval(beat, 2000); beat(); document.addEventListener('fullscreenchange', beat);
     // Screens cross-fade (about 0.8 s): the old screen stays on top and fades out over the new one. The map screen
     // is the empty #vMap layer plus the canvas below all layers, so the canvas fades with it.
     var curView = null, xT = 0;
@@ -47,7 +49,7 @@
       var m = S.stage;
       show(m === 'map' ? 'vMap' : m === 'mood' ? 'vMood' : m === 'handout' ? 'vHand' : m === 'pause' ? 'vPause' : m === 'intro' ? 'vIntro' : 'vTitle');
       if (m === 'intro' && S.intro) {
-        var it = S.intro, ik = it.i + '|' + it.n;
+        var it = S.intro, ik = it.i + '|' + it.n + '|' + it.t;
         if (ik !== lastIntro) {
           lastIntro = ik; var ic = $('#introC');
           ic.innerHTML = (it.k ? '<div class="k">' + esc(it.k) + '</div>' : '') + '<h1>' + esc(it.t) + '</h1>' + (it.b || '');
@@ -266,7 +268,17 @@
      The beamer is this same file opened with #beamer. The two windows only exchange messages: after a reload of either
      page their origins differ, so any access to window properties would throw. The beamer sends a heartbeat ("alive",
      with the id of the DM page it last heard from); a DM page that does not match resends everything. */
-  var PW = null, sentMedia = {}, pushT = 0, pingSeq = 0, diceSeq = 0, curDice = null, lastAlive = 0;
+  var PW = null, sentMedia = {}, pushT = 0, pingSeq = 0, diceSeq = 0, curDice = null, lastAlive = 0, BEAM = null;
+  /* Projector: with the permission "Fenster verwalten" (Window Management API, asked once in the Probelauf) the beamer window
+     opens on the second screen, and an open one is moved there by a message (it moves itself). */
+  var SD = null;
+  function wantScreens() { if (!window.getScreenDetails) return Promise.resolve(null); return window.getScreenDetails().then(function (d) { SD = d; return d; }, function () { return null; }); }
+  if (window.getScreenDetails && navigator.permissions) navigator.permissions.query({ name: 'window-management' }).then(function (p) { if (p.state === 'granted') wantScreens(); }, function () {});
+  function projScreen() { // the largest screen that is not the one of this window
+    if (!SD || !SD.screens || SD.screens.length < 2) return null;
+    return SD.screens.filter(function (s) { return s !== SD.currentScreen; }).sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0] || null;
+  }
+  function placeBeamer() { var ps = projScreen(); if (ps && pwAlive()) toPlayer({ ev: 'place', x: ps.availLeft, y: ps.availTop, w: ps.availWidth, h: ps.availHeight }); return !!ps; }
   var SID = Math.random().toString(36).slice(2) + Date.now().toString(36);
   var PB = { stage: ST.stage, handout: null, pings: [], key: null };
   function pwAlive() { return !!(PW && !PW.closed); }
@@ -279,8 +291,9 @@
   }
   function beamerUrl() { return location.href.split('#')[0] + '#beamer'; }
   function openBeamer() {
-    var w = null;
-    try { w = window.open('', 'eulenbach-beamer', 'width=1280,height=720,menubar=no,toolbar=no'); } catch (e) {}
+    var w = null, ps = projScreen();
+    var feat = ps ? 'left=' + ps.availLeft + ',top=' + ps.availTop + ',width=' + ps.availWidth + ',height=' + ps.availHeight : 'width=1280,height=720';
+    try { w = window.open('', 'eulenbach-beamer', feat + ',menubar=no,toolbar=no'); } catch (e) {}
     if (!w) { toast('Das Fenster wurde blockiert. Erlaube Pop-ups für diese Seite und tippe nochmal.'); return; }
     PW = w;
     var fresh = false; try { fresh = w.location.href === 'about:blank'; } catch (e) {}
@@ -289,15 +302,18 @@
     else { // a window of that name exists: ask it, and rebuild it only when nobody answers
       var t0 = lastAlive; toPlayer({ ev: 'ping' });
       setTimeout(function () { if (lastAlive <= t0 && pwAlive()) load(); else { sentMedia = {}; pushState(true); } }, 700);
+      if (ps) placeBeamer();
     }
     try { w.focus(); } catch (e) {}
     beamerStatus();
-    toast('Beamer-Fenster offen. Auf den Beamer ziehen und mit F oder Doppelklick Vollbild.');
+    // a mirrored projector shows the DM screen: the second window cannot help then (first evening: worth saying at once)
+    if (screen.isExtended === false) toast('Beamer-Fenster offen. Es ist nur ein Bildschirm zu sehen: Stelle den Beamer auf „Erweitern“ statt „Spiegeln“ (Mac: Systemeinstellungen → Displays, Windows: Win + P).');
+    else toast(ps ? 'Beamer-Fenster liegt auf dem Beamer. Dort F oder Doppelklick für Vollbild.' : 'Beamer-Fenster offen. Auf den Beamer ziehen und mit F oder Doppelklick Vollbild.');
   }
   window.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.app !== 'eulenbach-beamer' || m.ev !== 'alive' || !e.source) return;
     if (e.source !== PW) PW = e.source; // also finds a beamer again after this page was reloaded
-    lastAlive = Date.now(); beamerStatus();
+    lastAlive = Date.now(); BEAM = { fs: !!m.fs, scr: m.scr || null }; beamerStatus();
     if (m.sid !== SID) { sentMedia = {}; pushState(true); }
   });
   setInterval(beamerStatus, 1500);

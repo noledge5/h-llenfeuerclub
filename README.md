@@ -11,7 +11,7 @@ Spielleiter-Werkzeug für „Die Laterne von Eulenbach“ (D&D 2024, Stufe 1) al
 Schließt du das Beamer-Fenster oder lädst eine der Seiten neu, verbindet sich alles von selbst wieder (oder nochmal auf „Beamer“ tippen).
 
 ## Musik
-Die eingebaute Musik ist von Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Stücke und Nennung: `assets/music/CREDITS.md`. Eigene Musik legst du unter **Sound → Bibliothek** ab.
+Die eingebaute Musik ist von Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Stücke und Nennung: `assets/music/CREDITS.md`. Atmosphäre und Effekte sind Aufnahmen von freesound.org unter CC0 (`assets/sound/CREDITS.md`). Eigene Musik legst du unter **Sound → Bibliothek** ab.
 
 ## Für Entwicklung
 - `src/` Quellen, `python3 build.py` baut die Datei, `ref/` das Original v5 (Texte und Regeln bleiben unverändert).

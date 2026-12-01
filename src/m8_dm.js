@@ -109,7 +109,7 @@
   /* ----- Dock: Reiter "Regeln" ----- */
   function showDock(id) {
     $$('.dock-tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.dock === id)); });
-    ['kampf', 'gegner', 'wuerfel', 'ideen', 'regeln'].forEach(function (d) { var el = $('#d-' + d); if (el) el.hidden = d !== id; });
+    ['kampf', 'gegner', 'wuerfel', 'ideen', 'regeln', 'notizen'].forEach(function (d) { var el = $('#d-' + d); if (el) el.hidden = d !== id; });
     save('dock', id);
   }
   (function addRulesTab() {
@@ -386,13 +386,17 @@
       note: 'Weiter mit Szene 1 „Die Freundesgruppe“: Jedes Kind stellt seine Figur mit zwei Sätzen vor. Dann oben „Titel“ oder „Karte“ wählen.' }
   ];
   var introI = Math.min(Math.max(0, load('intro', 0) | 0), INTRO.length - 1);
+  // the 'intro' stage shows a slide deck: this introduction, or the feedback round at the end of a session (FEEDBACK, m10)
+  var deck = 'intro', fbI = 0;
   function introState() {
-    if (!INTRO) return null;
-    var s = INTRO[introI];
-    return { i: introI, n: INTRO.length, k: s.k || '', t: s.t, b: s.b() };
+    var D = deck === 'fb' ? FEEDBACK : INTRO, i = deck === 'fb' ? fbI : introI;
+    if (!D) return null;
+    var s = D[i];
+    return { i: i, n: D.length, k: s.k || '', t: s.t, b: s.b() };
   }
+  function deckStep(d) { if (deck === 'fb') fbGo(fbI + d); else introGo(introI + d); }
   function introGo(i) {
-    introI = Math.min(Math.max(0, i), INTRO.length - 1); save('intro', introI); introUi();
+    deck = 'intro'; introI = Math.min(Math.max(0, i), INTRO.length - 1); save('intro', introI); introUi();
     if (PB.stage === 'intro') pushState(); else setStage('intro');
   }
   function introUi() {
@@ -418,7 +422,7 @@
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ijump != null) { introGo(+b.dataset.ijump); return; }
       var a = b.dataset.intro;
-      if (a === 'show') { if (!pwAlive()) openBeamer(); setStage('intro'); }
+      if (a === 'show') { deck = 'intro'; if (!pwAlive()) openBeamer(); setStage('intro'); }
       else if (a === 'end') { setStage('title'); }
       else if (a) introGo(introI + parseInt(a, 10));
     });
@@ -432,9 +436,9 @@
   document.addEventListener('keydown', function (e) {
     if (PB.stage !== 'intro' || e.target.matches('input, textarea, select, button') && e.key === ' ' || e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
     var dk = (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') ? 1 : (e.key === 'ArrowLeft' || e.key === 'PageUp') ? -1 : 0;
-    if (dk) { e.preventDefault(); introGo(introI + dk); }
+    if (dk) { e.preventDefault(); deckStep(dk); }
   });
   window.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.app !== 'eulenbach-beamer' || m.ev !== 'ikey' || e.source !== PW) return;
-    if (PB.stage === 'intro') introGo(introI + (m.d > 0 ? 1 : -1));
+    if (PB.stage === 'intro') deckStep(m.d > 0 ? 1 : -1);
   });

@@ -6,7 +6,7 @@
   var ST = load('v2', null) || {};
   ST.vol = ST.vol == null ? 80 : ST.vol; ST.mute = !!ST.mute; ST.theme = ST.theme || 'tome';
   ST.scenes = ST.scenes || {}; ST.send = ST.send || 'auto'; ST.stage = ST.stage || 'map'; ST.diceShow = !!ST.diceShow;
-  ST.avol = ST.avol || {}; ST.evsnd = ST.evsnd || {}; ST.initShow = ST.initShow !== false;
+  ST.avol = ST.avol || {}; ST.evsnd = ST.evsnd || {}; ST.initShow = ST.initShow !== false; ST.moodMusic = ST.moodMusic || {};
   var NOSAVE = false;
   function saveST() { if (!NOSAVE) save('v2', ST); }
 
@@ -42,15 +42,33 @@
       im.src = u;
     });
   }
+  // Very large pictures (a battle map exported at 8000 px) make two windows with several full-size canvases stutter on a
+  // school laptop. The beamer shows at most 1920 x 1080, so maps are shrunk to 4096 px and mood pictures to 3840 px on the
+  // long side when they are loaded. The grid is calibrated afterwards (columns and rows), so nothing else changes.
+  var MAX_SIDE = { map: 4096, mood: 3840 };
+  function shrinkImage(file, kind) {
+    return imgDims(file).then(function (d) {
+      if (!d) throw new Error('Kein Bild');
+      var k = Math.min(1, MAX_SIDE[kind] / Math.max(d.w, d.h));
+      if (k >= 1 || !window.createImageBitmap) return { blob: file, w: d.w, h: d.h };
+      var w = Math.round(d.w * k), h = Math.round(d.h * k);
+      return createImageBitmap(file).then(function (bm) {
+        var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bm, 0, 0, w, h); if (bm.close) bm.close();
+        return new Promise(function (res) { c.toBlob(function (b) { res(b ? { blob: b, w: w, h: h, from: [d.w, d.h] } : { blob: file, w: d.w, h: d.h }); }, 'image/webp', 0.9); });
+      });
+    });
+  }
   function addMedia(kind, file) {
     var id = newId(kind[0] + '-');
     var rec = { id: id, kind: kind, name: file.name.replace(/\.[^.]+$/, ''), blob: file, type: file.type, size: file.size, t: Date.now() };
-    var p = (kind === 'map' || kind === 'mood') ? imgDims(file).then(function (d) { if (!d) throw new Error('Kein Bild'); rec.w = d.w; rec.h = d.h; }) : Promise.resolve();
+    var p = (kind === 'map' || kind === 'mood') ? shrinkImage(file, kind).then(function (r) { rec.blob = r.blob; rec.type = r.blob.type || file.type; rec.size = r.blob.size; rec.w = r.w; rec.h = r.h; if (r.from) rec.from = r.from; }) : Promise.resolve();
     return p.then(function () { return dbPut(rec); }).then(function () {
-      blobCache[id] = file; LIB.push({ id: id, kind: kind, name: rec.name, size: rec.size, w: rec.w, h: rec.h });
+      blobCache[id] = rec.blob; LIB.push({ id: id, kind: kind, name: rec.name, size: rec.size, w: rec.w, h: rec.h, from: rec.from });
       return id;
     });
   }
+  // the toast after loading a picture: say when it was made smaller
+  function shrinkNote(id) { var m = libMeta(id); return m && m.from ? ' Verkleinert von ' + m.from[0] + ' × ' + m.from[1] + ' auf ' + m.w + ' × ' + m.h + ' px (am Beamer reicht das).' : ''; }
   function removeMedia(id) {
     return dbDel(id).then(function () {
       delete blobCache[id]; if (urlCache[id]) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
@@ -73,6 +91,13 @@
   var SKETCH_COLORS = { '--map-ground': '#e9d9b5', '--danger': '#7b1f1f', '--muted': '#6b4f2a', '--accent': '#2d5a3d', '--ember': '#b4641c' };
   function sketchFont() { var m = /@font-face\{font-family:'EB Garamond';[^}]*font-style:normal[^}]*\}/.exec((document.getElementById('fontfaces') || {}).textContent || ''); return m ? m[0] : ''; }
   var builtinCache = {};
+  // Labels of the sketches that are spoilers once the fog is open: hidden traps and routes, treasure, the twin lantern, and on
+  // the overview the flooded goblin cave, the root dam and the dry brook (the solution of the mystery).
+  var SPOILER_LABELS = {
+    mapHall: ['Falltür'],
+    mapCellar: ['Falltür', 'Truhe', 'Rinne (C)', 'Ost (B)', 'Zwillings-', 'laterne'],
+    mapRegion: ['Goblinhöhle', '(überflutet)', 'Wurzeldamm', 'Bach (fast trocken)']
+  };
   // liefert { base: Canvas, dm: Canvas|null, w, h, cols, rows, ox, oy }
   function builtinRaster(key) {
     if (builtinCache[key]) return builtinCache[key];
@@ -87,7 +112,9 @@
         // the figures of the Spieltisch replace them for the players.
         Array.prototype.forEach.call(clone.querySelectorAll('.m-grid, .m-frame'), function (n) { n.remove(); });
         Array.prototype.forEach.call(clone.querySelectorAll('g'), function (n) { var c = n.firstElementChild; if (c && /\bmk-/.test(c.getAttribute('class') || '')) n.setAttribute('class', 'dm'); });
-        Array.prototype.forEach.call(clone.querySelectorAll('text'), function (t) { if (/^S Snirk ·/.test(t.textContent)) { var w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('class', 'dm'); t.parentNode.insertBefore(w, t); w.appendChild(t); } });
+        // labels that give the mystery away (Lu decides in Vorbereiten whether the players see them): DM layer as well
+        var spoil = ST.spoilers ? [] : (SPOILER_LABELS[B.src] || []);
+        Array.prototype.forEach.call(clone.querySelectorAll('text'), function (t) { if (/^S Snirk ·/.test(t.textContent) || spoil.indexOf(t.textContent.trim()) >= 0) { var w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('class', 'dm'); t.parentNode.insertBefore(w, t); w.appendChild(t); } });
         Array.prototype.forEach.call(clone.querySelectorAll('.dm'), function (n) { if (!onlyDm) n.remove(); });
         if (onlyDm) {
           // alles außer den DM-Gruppen entfernen (Defs behalten)
@@ -154,4 +181,7 @@
     'syn:wind': 'Wind', 'syn:fire': 'Feuerknistern', 'syn:rain': 'Regen und Sturm', 'syn:hum': 'Nebelsummen', 'syn:drops': 'Tropfen',
     'syn:hit': 'Treffer', 'syn:door': 'Tür knarrt', 'syn:bell': 'Glocke', 'syn:thunder': 'Donner', 'syn:sparkle': 'Funkeln', 'syn:crack': 'Knacken', 'syn:hiss': 'Zischen', 'syn:thud': 'Dumpfer Schlag', 'syn:fanfare': 'Fanfare'
   };
-  function soundName(id) { if (!id) return '–'; if (id.indexOf('syn:') === 0) return SYN_NAMES[id] || id; var m = libMeta(id); return m ? m.name : 'fehlt'; }
+  function soundName(id) {
+    if (!id) return '–';
+    var own = ST.moodMusic && ST.moodMusic[id] && libMeta(ST.moodMusic[id]); if (own) return (SYN_NAMES[id] || id).split(' · ')[0] + ' · ' + own.name;
+    if (id.indexOf('syn:') === 0) return SYN_NAMES[id] || id; var m = libMeta(id); return m ? m.name : 'fehlt'; }

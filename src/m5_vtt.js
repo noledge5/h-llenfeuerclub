@@ -246,7 +246,9 @@
   function renderVttUi() {
     var cf = sceneCfg(cur), sel = $('#vttMapSel');
     var keys = cf.maps.slice(); if (VT.key && keys.indexOf(VT.key) < 0) keys.unshift(VT.key); // the map that is really shown is always selectable
-    sel.innerHTML = keys.map(function (k) { return '<option value="' + k + '"' + (k === VT.key ? ' selected' : '') + '>' + esc(getMap(k).name || k) + '</option>'; }).join('');
+    var rest = mapKeys().filter(function (k) { return keys.indexOf(k) < 0; }); // every other map too, also uploaded ones not yet given to a scene
+    var opt = function (k) { return '<option value="' + k + '"' + (k === VT.key ? ' selected' : '') + '>' + esc(getMap(k).name || k) + '</option>'; };
+    sel.innerHTML = '<optgroup label="Diese Szene">' + keys.map(opt).join('') + '</optgroup>' + (rest.length ? '<optgroup label="Alle Karten">' + rest.map(opt).join('') + '</optgroup>' : '');
     $('#vttPush').hidden = ST.send !== 'manual';
     vttInfo(); renderTokPal(); renderTokSel(); moveInfo();
     $$('[data-stage]').forEach(function (b) { b.classList.toggle('quiet', b.dataset.stage !== PB.stage); });

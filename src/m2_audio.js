@@ -83,12 +83,37 @@
     'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.32 }
   };
   var recUrls = {}, canOpus = null;
+  // bytes of an embedded Ogg Opus block, or null (no block, or a browser without Opus)
+  function embeddedBytes(elId) {
+    if (canOpus === null) { try { canOpus = !!new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) { canOpus = false; } }
+    var n = canOpus && document.getElementById(elId); if (!n) return null;
+    var bin = atob(n.textContent.trim()), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
   function recUrl(id) {
     if (recUrls[id]) return recUrls[id];
-    if (canOpus === null) { try { canOpus = !!new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) { canOpus = false; } }
-    var r = REC[id], n = canOpus && r && document.getElementById(r.el); if (!n) return null;
-    var bin = atob(n.textContent.trim()), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var u = REC[id] && embeddedBytes(REC[id].el); if (!u) return null;
     return (recUrls[id] = URL.createObjectURL(new Blob([u], { type: 'audio/ogg' })));
+  }
+  /* Recorded atmosphere and effects (built in): CC0 recordings from freesound.org (assets/sound/CREDITS.md), cut, levelled
+     and made loopable with tools/prep_sound.py, embedded like the music ('snd-…' blocks). Each is decoded once into an
+     AudioBuffer; the atmosphere plays as a looping AudioBufferSource (no gap at the loop point, unlike <audio loop>). The ids
+     stay 'syn:*', so saved scenes keep working; without Opus the synthesised sounds below play instead. */
+  var SND = {};
+  ['wind', 'fire', 'rain', 'hum', 'drops'].forEach(function (k) { SND['syn:' + k] = { el: 'snd-' + k, loop: true }; });
+  ['hit', 'door', 'bell', 'thunder', 'sparkle', 'crack', 'hiss', 'thud', 'fanfare'].forEach(function (k) { SND['syn:' + k] = { el: 'snd-' + k }; });
+  var sndBuf = {};
+  function sndBuffer(id) { // Promise<AudioBuffer|null>, or null when there is no recording
+    if (sndBuf[id]) return sndBuf[id];
+    var u = SND[id] && embeddedBytes(SND[id].el); if (!u) return null;
+    return (sndBuf[id] = new Promise(function (res) { AU.ctx.decodeAudioData(u.buffer, res, function () { res(null); }); }).then(function (buf) {
+      if (!buf) { delete sndBuf[id]; return null; }
+      if (SND[id].loop) { // Opus keeps the sound, not the exact waveform: a 4 ms fade on both sides of the loop point hides any step
+        var m = Math.min(192, buf.length >> 2);
+        for (var c = 0; c < buf.numberOfChannels; c++) { var d = buf.getChannelData(c); for (var i = 0; i < m; i++) { var g = i / m; d[i] *= g; d[d.length - 1 - i] *= g; } }
+      }
+      return buf;
+    }));
   }
   /* Synthesised music beds, only a fallback now (Lu: they sounded artificial). Small generated compositions instead of free-floating drones. Each mood has a key (mode), a tempo, a metre,
      a chord progression and fixed parts: a plucked lute/harp (Karplus-Strong string, cached per pitch), a soft pad, a bass,
@@ -243,6 +268,16 @@
   }
   function mkSource(id, bus) {
     // liefert Promise<{stop(), el?}> ; Schleife
+    // own music for a mood (Sound → Musik je Stimmung) replaces the built-in piece in every scene
+    var own = (MOODS[id] || REC[id]) && ST.moodMusic[id] && libMeta(ST.moodMusic[id]);
+    if (own) return getUrl(own.id).then(function (u) { return u ? mediaSource(u, bus) : null; });
+    var bp = SND[id] && SND[id].loop && sndBuffer(id);
+    if (bp) return bp.then(function (buf) {
+      if (!buf) { var gs = AU.ctx.createGain(); gs.connect(bus); return { gain: gs, stop: SYN_LOOPS[id](gs) }; }
+      var s = AU.ctx.createBufferSource(), g = AU.ctx.createGain(); g.gain.value = 0.0001; s.buffer = buf; s.loop = true; s.connect(g); g.connect(bus);
+      s.start(0, Math.random() * buf.duration); // a different place each time, so the loop is not heard twice the same
+      return { gain: g, stop: function () { try { s.stop(); } catch (e) {} } };
+    });
     var ru = REC[id] && recUrl(id);
     if (ru) return Promise.resolve(mediaSource(ru, bus, REC[id].trim));
     if (MOODS[id] || REC[id]) { var g0 = AU.ctx.createGain(); g0.connect(bus); var st = musicBed(MOODS[id] ? id : 'syn:pad-night', g0); return Promise.resolve({ gain: g0, stop: st }); }
@@ -252,9 +287,9 @@
   function fadeIn(node, to, sec) { var t = AU.ctx.currentTime; node.gain.cancelScheduledValues(t); node.gain.setValueAtTime(0.0001, t); node.gain.linearRampToValueAtTime(to, t + sec); }
   function fadeOut(h, sec) { if (!h) return; var t = AU.ctx.currentTime; h.gain.gain.cancelScheduledValues(t); h.gain.gain.setValueAtTime(h.gain.gain.value, t); h.gain.gain.linearRampToValueAtTime(0.0001, t + sec); setTimeout(function () { try { h.stop(); h.gain.disconnect(); } catch (e) {} }, sec * 1000 + 120); }
   var musicToken = 0;
-  function playMusic(id, sec) {
+  function playMusic(id, sec, force) {
     if (!auInit()) return; sec = sec == null ? 3 : sec;
-    if (AU.music.id === id) return;
+    if (AU.music.id === id && !force) return;
     var tok = ++musicToken, old = AU.music.h; AU.music.id = id; AU.music.h = null;
     if (old) fadeOut(old, sec);
     renderNow();
@@ -275,8 +310,8 @@
   function playFx(id, slotEl) {
     if (!id) return; auResume(); if (!AU.ctx) return;
     if (slotEl) { slotEl.classList.add('is-on'); setTimeout(function () { slotEl.classList.remove('is-on'); }, 450); }
-    if (id.indexOf('syn:') === 0) return synFx(id);
     var go = function (buf) { var s = AU.ctx.createBufferSource(); s.buffer = buf; s.connect(AU.bus.fx); s.start(); };
+    if (id.indexOf('syn:') === 0) { var bp = sndBuffer(id); if (!bp) return synFx(id); bp.then(function (buf) { if (buf) go(buf); else synFx(id); }); return; }
     if (fxBuf[id]) return go(fxBuf[id]);
     getBlob(id).then(function (b) { return b && b.arrayBuffer(); }).then(function (ab) { if (!ab) return; return new Promise(function (r, j) { AU.ctx.decodeAudioData(ab, r, j); }); }).then(function (buf) { if (buf) { fxBuf[id] = buf; go(buf); } }).catch(function () { toast('Effekt konnte nicht gelesen werden'); });
   }
