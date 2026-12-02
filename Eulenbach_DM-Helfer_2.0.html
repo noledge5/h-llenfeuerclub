@@ -1769,11 +1769,15 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     if (AU.ctx) return AU.ctx;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     var c = AU.ctx = new AC();
+    // the audio device failed (speakers or headphones changed, the projector took over the sound): Chrome fires "error" and the
+    // context stays silent. Then a new context is built and music and atmosphere start again; at most three times a minute.
+    c.addEventListener('error', function () { if (c === AU.ctx) auFailed(); });
     AU.master = c.createGain(); AU.master.gain.value = ST.mute ? 0 : Math.pow(ST.vol / 100, 1.6);
     // soft limiter: quiet sounds pass unchanged, peaks bend towards 0.73 and can never clip
     var lim = c.createWaveShaper(), curve = new Float32Array(2049); for (var q = 0; q < 2049; q++) { var x = q / 1024 - 1; curve[q] = Math.tanh(1.1 * x) / 1.1; }
     lim.curve = curve; lim.oversample = '2x'; AU.master.connect(lim); lim.connect(c.destination);
-    ['music', 'atmo', 'fx'].forEach(function (k) { var g = c.createGain(); g.gain.value = k === 'fx' ? 0.75 : 1; g.connect(AU.master); AU.bus[k] = g; });
+    ['music', 'atmo', 'fx'].forEach(function (k) { var g = c.createGain(); g.gain.value = k === 'fx' ? 0.75 : k === 'music' ? musicGain() : 1; g.connect(AU.master); AU.bus[k] = g; });
+    AU.musAn = c.createAnalyser(); AU.musAn.fftSize = 32768; AU.bus.music.connect(AU.musAn); // the Probelauf listens whether music arrives
     var rl = c.sampleRate * 3, ir = c.createBuffer(2, rl, c.sampleRate); for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch); for (var i2 = 0; i2 < rl; i2++) dd[i2] = (Math.random() * 2 - 1) * Math.pow(1 - i2 / rl, 2.6); }
     AU.ir = ir;
     var n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0), b0 = 0, b1 = 0, b2 = 0;
@@ -1781,11 +1785,32 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     AU.noise = n;
     return c;
   }
+  var auFails = [];
+  function auFailed() {
+    AU.err = Date.now(); auFails = auFails.filter(function (t) { return AU.err - t < 60000; }); auFails.push(AU.err);
+    if (auFails.length > 3) { toast('Der Ton ist ausgefallen und kommt nicht wieder. Prüfe am Laptop die Tonausgabe (Lautsprecher) und lade die Seite neu.'); return; }
+    toast('Der Ton ist ausgefallen (Lautsprecher gewechselt?). Er startet neu.');
+    setTimeout(auRestart, 400);
+  }
+  function auRestart() {
+    var mid = AU.music.id, at = Object.keys(AU.atmo), old = AU.ctx;
+    try { if (AU.music.h) AU.music.h.stop(); at.forEach(function (k) { var e = AU.atmo[k]; if (e && e.h) e.h.stop(); }); } catch (e) {}
+    AU.ctx = null; AU.music = { cur: null, nodes: [] }; AU.atmo = {}; AU.musAn = null;
+    try { old.close(); } catch (e) {}
+    auResume(); if (!AU.ctx) return;
+    if (mid) playMusic(mid, 1, true);
+    if (at.length) setAtmo(at, 1);
+  }
   function auResume() {
     var c = auInit(); if (!c) return;
     if (c.state !== 'running') c.resume().then(auUi, auUi); else auUi();
   }
   function auUi() { var on = AU.ctx && AU.ctx.state === 'running'; $('#audioOn').hidden = !!on; var h = $('#audioHint'); if (h) h.textContent = on ? 'Ton ist aktiv. Die Lautstärke regelst du oben rechts.' : 'Browser spielen erst nach einem Klick Ton ab. Tippe auf „Ton aktivieren“.'; }
+  // music volume (Sound → Musik, 0 to 150 %) times the dip while reading aloud
+  function musicGain() { return (ST.mvol == null ? 1 : ST.mvol) * (AU.ducked ? 0.3 : 1); }
+  function setMusicVol(v) { ST.mvol = v; saveST(); if (AU.ctx) AU.bus.music.gain.setTargetAtTime(musicGain(), AU.ctx.currentTime, 0.05); }
+  // loudness of the music that reaches the speakers right now (the last 0.7 s), 0 when no sound runs
+  function musicRms() { if (!AU.musAn || AU.ctx.state !== 'running') return 0; var d = new Float32Array(AU.musAn.fftSize), s = 0; AU.musAn.getFloatTimeDomainData(d); for (var i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }
   function setMaster() { if (!AU.master) return; AU.master.gain.setTargetAtTime(ST.mute ? 0 : Math.pow(ST.vol / 100, 1.6), AU.ctx.currentTime, 0.05); }
   function noiseSrc(rate) { var s = AU.ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true; s.playbackRate.value = rate || 1; s.start(0, Math.random() * 2); return s; }
 
@@ -1835,14 +1860,18 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   };
   /* Recorded music (built in): five pieces by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (assets/music/CREDITS.md).
      build.py embeds them as Ogg Opus (base64) in <script type="text/plain" id="rec-…"> blocks after the main script; the
-     first play turns one into a blob URL. trim evens out their loudness (measured RMS 0.03 to 0.26) so the music sits
-     under the voice. A browser without Opus plays the synthesised bed of the mood instead (MOODS below). */
+     first play turns one into a blob URL. trim brings every piece to the same loudness: the RMS of the whole piece (400 ms
+     blocks above -50 dB) was 0.024 (Lost Frontier) to 0.245 (Village Consort); times trim it is about 0.085, which at the default
+     volume of 80 % gives about -24 dBFS at the speakers, as loud as the effects. Before the second evening the trims aimed at
+     0.06 from a short excerpt: the quiet pieces came out at -30 to -38 dBFS and the music was not heard in the classroom.
+     Night stays 3 dB lower so its drum hits (peak 0.98) do not hit the limiter. A browser without Opus, or a piece that does
+     not start, plays the synthesised bed of the mood instead (MOODS below, watchMusic). */
   var REC = {
-    'syn:pad-day': { el: 'rec-day', t: 'Village Consort', trim: 0.25 },
-    'syn:pad-night': { el: 'rec-night', t: 'The Path of the Goblin King', trim: 0.9 },
-    'syn:pad-wonder': { el: 'rec-wonder', t: 'Frost Waltz', trim: 0.5 },
-    'syn:pad-tension': { el: 'rec-tension', t: 'Lost Frontier', trim: 1.5 },
-    'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.32 }
+    'syn:pad-day': { el: 'rec-day', t: 'Village Consort', trim: 0.35 },
+    'syn:pad-night': { el: 'rec-night', t: 'The Path of the Goblin King', trim: 1.4 },
+    'syn:pad-wonder': { el: 'rec-wonder', t: 'Frost Waltz', trim: 0.78 },
+    'syn:pad-tension': { el: 'rec-tension', t: 'Lost Frontier', trim: 3.5 },
+    'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.43 }
   };
   var recUrls = {}, canOpus = null;
   // bytes of an embedded Ogg Opus block, or null (no block, or a browser without Opus)
@@ -2032,7 +2061,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     // liefert Promise<{stop(), el?}> ; Schleife
     // own music for a mood (Sound → Musik je Stimmung) replaces the built-in piece in every scene
     var own = (MOODS[id] || REC[id]) && ST.moodMusic[id] && libMeta(ST.moodMusic[id]);
-    if (own) return getUrl(own.id).then(function (u) { return u ? mediaSource(u, bus) : null; });
+    if (own) return getUrl(own.id).then(function (u) { if (!u) return null; var h = mediaSource(u, bus); h.own = true; return h; });
     var bp = SND[id] && SND[id].loop && sndBuffer(id);
     if (bp) return bp.then(function (buf) {
       if (!buf) { var gs = AU.ctx.createGain(); gs.connect(bus); return { gain: gs, stop: SYN_LOOPS[id](gs) }; }
@@ -2052,11 +2081,32 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   function playMusic(id, sec, force) {
     if (!auInit()) return; sec = sec == null ? 3 : sec;
     if (AU.music.id === id && !force) return;
-    var tok = ++musicToken, old = AU.music.h; AU.music.id = id; AU.music.h = null;
+    var tok = ++musicToken, old = AU.music.h; AU.music.id = id; AU.music.h = null; AU.music.t0 = Date.now();
     if (old) fadeOut(old, sec);
     renderNow();
     if (!id) return;
-    mkSource(id, AU.bus.music).then(function (h) { if (!h) { toast('Musik nicht gefunden'); return; } if (tok !== musicToken) { h.stop(); return; } AU.music.h = h; fadeIn(h.gain, 1, sec); });
+    mkSource(id, AU.bus.music).then(function (h) { if (!h) { toast('Musik nicht gefunden'); return; } if (tok !== musicToken) { h.stop(); return; } AU.music.h = h; fadeIn(h.gain, 1, sec); if (h.el) watchMusic(h, id, tok); });
+  }
+  /* A recording that does not start (blocked, a broken own file, no codec) used to stay silent without a word. After 5 s it is
+     asked once more to play; after 7.5 s an own piece gives way to the built-in one and that one to the synthesised bed. */
+  function watchMusic(h, id, tok) {
+    var el = h.el, t0 = el.currentTime;
+    function fine() { return !el.error && !el.paused && el.currentTime > t0 + 0.5; }
+    function mine() { return tok === musicToken && AU.music.h === h && AU.ctx.state === 'running'; }
+    setTimeout(function () {
+      if (!mine() || fine()) return;
+      if (!el.error) el.play().catch(function () {});
+      setTimeout(function () {
+        if (!mine() || fine()) return;
+        var ru = h.own && REC[id] && recUrl(id), nh;
+        if (ru) nh = mediaSource(ru, AU.bus.music, REC[id].trim);
+        else if (MOODS[id] || REC[id]) { var g0 = AU.ctx.createGain(); g0.connect(AU.bus.music); nh = { gain: g0, stop: musicBed(MOODS[id] ? id : 'syn:pad-night', g0) }; }
+        else { toast('Die Musik „' + soundName(id) + '“ lässt sich nicht abspielen.'); return; }
+        h.stop(); try { h.gain.disconnect(); } catch (e) {}
+        AU.music.h = nh; fadeIn(nh.gain, 1, 1); if (nh.el) watchMusic(nh, id, tok);
+        toast('Die Musik „' + soundName(id) + '“ startet nicht. Es spielt ' + (ru ? 'das eingebaute Stück' : 'Ersatzmusik') + '.');
+      }, 2500);
+    }, 5000);
   }
   function setAtmo(ids, sec) {
     if (!auInit()) return; ids = (ids || []).filter(Boolean).slice(0, 3); // empty slots stay empty
@@ -2079,7 +2129,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   }
   function duck(on) {
     AU.ducked = on; $('#duckBtn').setAttribute('aria-pressed', String(on));
-    if (AU.ctx) { AU.bus.music.gain.setTargetAtTime(on ? 0.3 : 1, AU.ctx.currentTime, 0.25); AU.bus.atmo.gain.setTargetAtTime(on ? 0.5 : 1, AU.ctx.currentTime, 0.25); }
+    if (AU.ctx) { AU.bus.music.gain.setTargetAtTime(musicGain(), AU.ctx.currentTime, 0.25); AU.bus.atmo.gain.setTargetAtTime(on ? 0.5 : 1, AU.ctx.currentTime, 0.25); }
   }
   function panic() {
     if (!AU.ctx) return; var t = AU.ctx.currentTime, m = AU.master.gain;
@@ -2279,6 +2329,9 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
       h += '</div>';
       if (I.lantern) { h += '<div class="lan"><span>Laterne</span>'; for (var i = 0; i < I.lantern.max; i++) h += '<i class="fl' + (i >= I.lantern.max - I.lantern.out ? ' out' : '') + '"></i>'; h += '</div>'; }
       el.innerHTML = h;
+      // many in the fight: the medallions shrink until the row fits the 1920 px of the stage (11 did not fit on the second evening)
+      var row = el.querySelector('.row'), n = I.items.length, room = 1920 - 80 - 160 - 30 - (I.lantern ? 250 : 0), need = n * 178 + (n - 1) * 26 + 20;
+      row.style.zoom = need > room ? Math.max(0.45, room / need).toFixed(3) : '';
     }
     function renderDice() {
       var D = S.dice, el = $('#dice');
@@ -2521,12 +2574,14 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   function currentModelKey() { return VT && VT.key; }
   function initState() {
     if (!ST.initShow || !C.active || !C.list.length || needIni()) return null;
+    // more than 8 in the fight: beaten enemies leave the bar (their figure on the map is crossed out), so the rest fits the beamer
+    var many = C.list.length > 8;
     return {
       round: C.round,
       items: C.list.map(function (c, i) {
         var f = c.hp / c.max;
         return { n: cName(c), side: c.hero ? 'hero' : 'foe', hp: c.hero ? f : null, dead: c.hp <= 0, active: i === C.turn, word: c.hp <= 0 ? 'besiegt' : f <= 0.25 ? 'schwer verletzt' : f < 1 ? 'verletzt' : 'unverletzt' };
-      }),
+      }).filter(function (it) { return !many || it.side === 'hero' || !it.dead || it.active; }),
       lantern: C.lantern ? { max: C.lantern.max, out: C.lantern.out } : null
     };
   }
@@ -2590,11 +2645,21 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     if (!VT.ras) return; var st = $('#vttStage'), w = st.clientWidth || 900;
     VT.zoom = Math.max(0.1, Math.min(1.2, (w - 4) / VT.ras.w));
   }
-  function modelFor(M, forPlayer) {
-    var dead = {}; C.list.forEach(function (c) { dead[c.name] = c.hp <= 0; });
-    return Object.assign({}, M, { w: VT.ras.w, h: VT.ras.h, P: VT.ras.P, cell: VT.ras.cell, ox: VT.ras.ox, oy: VT.ras.oy, tokens: M.tokens.filter(function (t) { return !(forPlayer && (t.hid || t.t === 'dm')); }).map(function (t) { var nm = t.num ? t.n + ' ' + t.num : t.n; return Object.assign({}, t, { dead: !!dead[nm] || (t.num && C.list.filter(function (c) { return c.name === t.n; }).length === 1 && dead[t.n]) }); }), pings: PB.pings });
+  /* Which fighter a figure on the map stands for: the one with its name ("Zweigling 3"); a figure "Snirk 1" also finds the only
+     "Snirk". The DM map, the small picture in the "Am Beamer" line and the beamer all use this one rule, so they cannot
+     disagree (second evening: the DM saw a Zweigling alive that the beamer crossed out). A figure is shown as beaten only when
+     all its fighters are at 0, never because of a namesake. */
+  function tokFighters(t) {
+    if (t.t === 'dm') return [];
+    var nm = t.num ? t.n + ' ' + t.num : t.n, hit = C.list.filter(function (c) { return c.name === nm; });
+    if (!hit.length && t.num) { var one = C.list.filter(function (c) { return c.name === t.n; }); if (one.length === 1) hit = one; }
+    return hit;
   }
-  function vttPlayerTokens(M) { return M.tokens.filter(function (t) { return !t.hid && t.t !== 'dm'; }).map(function (t) { var nm = t.num ? t.n + ' ' + t.num : t.n, c = C.list.find(function (x) { return x.name === nm || (t.num && x.name === t.n); }); return { t: t.t, n: t.n, num: t.num, ch: t.ch, x: t.x, y: t.y, s: t.s || 1, c: t.c || [], dead: !!(c && c.hp <= 0) }; }); }
+  function tokDead(t) { var f = tokFighters(t); return f.length > 0 && f.every(function (c) { return c.hp <= 0; }); }
+  function modelFor(M, forPlayer) {
+    return Object.assign({}, M, { w: VT.ras.w, h: VT.ras.h, P: VT.ras.P, cell: VT.ras.cell, ox: VT.ras.ox, oy: VT.ras.oy, tokens: M.tokens.filter(function (t) { return !(forPlayer && (t.hid || t.t === 'dm')); }).map(function (t) { return Object.assign({}, t, { dead: tokDead(t) }); }), pings: PB.pings });
+  }
+  function vttPlayerTokens(M) { return M.tokens.filter(function (t) { return !t.hid && t.t !== 'dm'; }).map(function (t) { return { t: t.t, n: t.n, num: t.num, ch: t.ch, x: t.x, y: t.y, s: t.s || 1, c: t.c || [], dead: tokDead(t) }; }); }
   function draw() {
     if (drawQ) return; drawQ = requestAnimationFrame(function () {
       drawQ = 0;
@@ -2708,7 +2773,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   $('#vttGrid').addEventListener('change', function () { var M = getMap(VT.key); M.grid = this.checked; saveMaps(); draw(); schedulePush(); });
   $('#vttPreview').addEventListener('change', draw);
   $('#vttSend').value = ST.send;
-  $('#vttSend').addEventListener('change', function () { ST.send = this.value; saveST(); $('#vttPush').hidden = ST.send !== 'manual'; if (ST.send === 'auto') pushState(); });
+  $('#vttSend').addEventListener('change', function () { ST.send = this.value; saveST(); $('#vttPush').hidden = ST.send !== 'manual'; if (ST.send === 'auto') pushState(); else renderBeamLine(); });
   $('#vttPush').addEventListener('click', function () { pushState(true); toast('Gesendet'); });
   $('#vttOpen').addEventListener('click', openBeamer); $('#beamerBtn').addEventListener('click', openBeamer);
   $('#vttMapSel').addEventListener('change', function () { loadVtt(this.value); });
@@ -2758,21 +2823,53 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   function placeToken(tpl, cx, cy) {
     if (!VT.ras) return; var M = getMap(VT.key);
     var t = { id: newId('t-'), t: tpl.t, n: tpl.n, ch: tpl.ch, x: Math.max(0, cx), y: Math.max(0, cy), s: 1, hid: !!tpl.hid, c: [] };
-    if (tpl.t === 'foe') { t.num = M.tokens.filter(function (x) { return x.t === 'foe' && x.n === tpl.n; }).length + 1; }
+    if (tpl.t === 'foe') { t.num = foeNum(M, tpl.n) || undefined; }
     if (tpl.t === 'hero') { var ex = M.tokens.find(function (x) { return x.t === 'hero' && x.n === tpl.n; }); if (ex) { ex.x = t.x; ex.y = t.y; VT.sel = ex.id; saveMaps(); draw(); schedulePush(); renderTokSel(); return; } }
     M.tokens.push(t); VT.sel = t.id; saveMaps(); draw(); schedulePush(); renderTokSel();
   }
-  function autoPlace(kind) {
-    if (!VT.ras) return; var M = getMap(VT.key), cols = M.cols || Math.floor(VT.ras.w / VT.ras.cell), rows = M.rows || Math.floor(VT.ras.h / VT.ras.cell);
-    var list = kind === 'hero' ? HEROES.map(function (h) { return { t: 'hero', n: h.n, ch: h.n.charAt(0) }; }) : C.list.filter(function (c) { return !c.hero && c.hp > 0; }).map(function (c) { var m = c.mon && MON[c.mon], mt = /^(.*) (\d+)$/.exec(c.name); return { t: 'foe', n: mt ? mt[1] : c.name, num: mt ? parseInt(mt[2], 10) : 0, ch: c.name.charAt(0) }; });
-    if (kind === 'foe' && !list.length) return toast('Kein Kampf mit Gegnern aktiv');
+  // number for a new enemy figure from the palette: the lowest fighter of that kind still without a figure on this map, else a
+  // number no fighter and no figure has yet (v5 counted the figures, so after one was removed a number came twice)
+  function foeNum(M, n) {
+    var onMap = {}, high = 0;
+    M.tokens.forEach(function (t) { if (t.t === 'foe' && t.n === n) { onMap[t.num || 0] = 1; high = Math.max(high, t.num || 1); } });
+    var free = C.list.filter(function (c) { return !c.hero && c.hp > 0 && baseOf(c.name) === n && !onMap[numOf(c.name)]; }).map(function (c) { return numOf(c.name); }).sort(function (a, b) { return a - b; });
+    if (free.length) return free[0];
+    C.list.forEach(function (c) { if (baseOf(c.name) === n) high = Math.max(high, numOf(c.name)); });
+    return high + 1;
+  }
+  /* Where the adventure puts the enemies of a fight: the numbered marks of the sketches (Dorfplatz: wave 1 on the Waldpfad,
+     wave 2 in the Ostgasse; Keller; Halle for the Finale). Cells per monster; more enemies (bigger group) stand next to them. */
+  var SPAWN = {
+    fest: { map: 'village', zweigling: [[5, 0], [6, 1], [7, 0]], wave: [[15, 4], [14, 5], [15, 6]] },
+    keller: { map: 'cellar', zweigling: [[1, 1], [3, 1], [4, 2]] },
+    finale: { map: 'hall', rankenhirte: [[5, 8]], zweigling: [[3, 8], [6, 8], [3, 9], [6, 9]] }
+  };
+  function nearFree(M, x, y, cols, rows) {
+    for (var r = 0; r < Math.max(cols, rows); r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; var cx = x + dx, cy = y + dy;
+      if (cx >= 0 && cy >= 0 && cx < cols && cy < rows && cellFree(M, cx, cy)) return [cx, cy];
+    }
+    return null;
+  }
+  // kind 'hero': all heroes at the bottom edge; 'foe': every enemy of the fight still standing that has no figure yet. Returns the count.
+  function autoPlace(kind, quiet) {
+    if (!VT.ras) return 0; var M = getMap(VT.key), cols = M.cols || Math.floor(VT.ras.w / VT.ras.cell), rows = M.rows || Math.floor(VT.ras.h / VT.ras.cell);
+    var sp = kind === 'foe' && C.enc && SPAWN[C.enc] && SPAWN[C.enc].map === VT.key ? SPAWN[C.enc] : null, cursor = {};
+    var list = kind === 'hero' ? HEROES.map(function (h) { return { t: 'hero', n: h.n, ch: h.n.charAt(0) }; }) : C.list.filter(function (c) { return !c.hero && c.hp > 0; }).map(function (c) { var key = c.tag === 'Welle 2' ? 'wave' : c.mon; return { t: 'foe', n: baseOf(c.name), num: numOf(c.name), ch: c.name.charAt(0), spot: sp && sp[key] ? key : null }; });
+    if (kind === 'foe' && !list.length) { if (!quiet) toast('Kein Kampf mit Gegnern aktiv'); return 0; }
     var placed = 0;
     list.forEach(function (tp) {
       if (M.tokens.some(function (t) { return t.t === tp.t && t.n === tp.n && (t.num || 0) === (tp.num || 0); })) return;
-      var ys = []; for (var y = 0; y < rows; y++) ys.push(kind === 'hero' ? rows - 1 - y : y);
-      outer: for (var yi = 0; yi < ys.length; yi++) for (var d = 0; d < cols; d++) { var x = Math.floor(cols / 2) + (d % 2 ? -(d + 1) / 2 | 0 : d / 2 | 0); if (x < 0 || x >= cols) continue; if (cellFree(M, x, ys[yi])) { M.tokens.push({ id: newId('t-'), t: tp.t, n: tp.n, num: tp.num || undefined, ch: tp.ch, x: x, y: ys[yi], s: 1, hid: false, c: [] }); placed++; break outer; } }
+      var at = null;
+      if (tp.spot) { var cells = sp[tp.spot], k = cursor[tp.spot] || 0; cursor[tp.spot] = k + 1; var want = cells[Math.min(k, cells.length - 1)]; at = nearFree(M, want[0], want[1], cols, rows); }
+      if (!at) {
+        var ys = []; for (var y = 0; y < rows; y++) ys.push(kind === 'hero' ? rows - 1 - y : y);
+        outer: for (var yi = 0; yi < ys.length; yi++) for (var d = 0; d < cols; d++) { var x = Math.floor(cols / 2) + (d % 2 ? -(d + 1) / 2 | 0 : d / 2 | 0); if (x < 0 || x >= cols) continue; if (cellFree(M, x, ys[yi])) { at = [x, ys[yi]]; break outer; } }
+      }
+      if (at) { M.tokens.push({ id: newId('t-'), t: tp.t, n: tp.n, num: tp.num || undefined, ch: tp.ch, x: at[0], y: at[1], s: 1, hid: false, c: [] }); placed++; }
     });
-    saveMaps(); draw(); schedulePush(); toast(placed + ' Figuren gesetzt');
+    saveMaps(); draw(); schedulePush(); if (!quiet) toast(placed + ' Figuren gesetzt');
+    return placed;
   }
   function renderTokSel() {
     var M = VT.key && getMap(VT.key), t = M && M.tokens.find(function (x) { return x.id === VT.sel; }), el = $('#tokSel');
@@ -2829,18 +2926,28 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   EV.combatChanged = function () {
     var down = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).length;
     var downN = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).map(cName);
-    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, downN: downN, waveDone: C.waveDone, enc: C.enc, round: C.round };
+    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, downN: downN, waveDone: C.waveDone, enc: C.enc, round: C.round, prompt: C.prompt };
     if (prevC && BOOTED) { // event sounds, and the same moments in the Logbuch (Notizen)
       if (!prevC.active && s.active) { fireEv('fight'); logEv('Kampf beginnt' + (ENC[C.enc] ? ': ' + ENC[C.enc].name : '')); }
       if (prevC.active && !s.active) { fireEv('end'); logEv('Kampf vorbei' + (prevC.round ? ' nach ' + prevC.round + (prevC.round === 1 ? ' Runde' : ' Runden') : '')); }
       if (C.lantern && prevC.enc === s.enc && s.out > prevC.out) { fireEv(s.out >= s.max ? 'out' : 'flicker'); logEv(s.out >= s.max ? 'Die Laterne erlischt' : 'Die Laterne flackert (' + s.out + ' von ' + s.max + ' Flammen aus)'); }
       if (s.down > prevC.down) { fireEv('down'); logEv(downN.filter(function (n) { return prevC.downN.indexOf(n) < 0; }).join(', ') + ' auf 0 TP'); }
-      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) { fireEv('wave'); logEv('Welle 2 kommt'); }
+      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) { fireEv('wave'); logEv('Welle 2 kommt'); wavePlace(); }
+      // the wave is due: say so wherever the DM is (the banner is only in the Kampf tab, the DM may be at the Spieltisch)
+      if (s.active && s.prompt === 'wave' && prevC.prompt !== 'wave' && ENC[C.enc] && ENC[C.enc].wave) toast('Runde ' + C.round + ': Welle 2 ist fällig (' + ENC[C.enc].wave.text.replace(/^Welle 2:\s*/, '') + '). Im Kampf auf „Hinzufügen“ tippen.');
       if (prevC.active !== s.active && AU.ctx) applyScenePlan(cur, s.active);
     }
     prevC = s;
     if (BOOTED) vttCombatChanged();
   };
+  // the second wave stands on the map at once when this fight is played with figures (at the Ostgasse on the Dorfplatz)
+  function wavePlace() {
+    var e = ENC[C.enc], what = e && e.wave ? e.wave.text.replace(/^Welle 2:\s*/, '') : '';
+    var M = VT.ras && getMap(VT.key), played = M && M.tokens.some(function (t) { return t.t === 'foe' && tokFighters(t).length; });
+    if (!played) { toast('Welle 2 ist da: ' + what + '. Am Spieltisch setzt „Kampf-Gegner setzen“ die Figuren.'); return; }
+    var n = autoPlace('foe', true);
+    toast('Welle 2 ist da: ' + what + '. ' + (n ? 'Sie stehen schon auf der Karte.' : ''));
+  }
   EV.dice = function (total, det, cls) {
     curDice = { id: SID + ':' + (++diceSeq), t: Date.now(), total: total, det: det, cls: cls || '' };
     if (cls === 'crit') { fireEv('nat20'); if (BOOTED) logEv('Natürliche 20'); } else if (cls === 'fail' && BOOTED) logEv('Natürliche 1');
@@ -2855,7 +2962,8 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
       var cf = sceneCfg(i);
       // several maps: chips to switch the map that is shown (also at the beamer)
       var mp = cf.maps.length > 1 ? cf.maps.map(function (k) { return '<button class="chip" type="button" data-scmapk="' + k + '" aria-pressed="' + (k === VT.key) + '">' + esc(getMap(k).name || k) + '</button>'; }).join(' ') : esc(mapNames(cf));
-      bar.innerHTML = '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + mp + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
+      var runNote = RUN != null && RUN !== i ? '<p class="fine runnote">Ton und Beamer gehören noch zur Szene „' + esc(scenes[RUN].dataset.short) + '“. „Szene starten“ stellt hierher um.</p>' : '';
+      bar.innerHTML = runNote + '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + mp + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
         '<button class="btn quiet sm" type="button" data-show="map">Karte zeigen</button><button class="btn quiet sm" type="button" data-show="mood">Bild zeigen</button><div class="beamline" data-beamline="scene"></div>';
     });
     renderBeamLine();
@@ -2873,7 +2981,8 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     if (st === 'map' && M) what += ' · ' + (M.name || VT.key) + (M.fogOn === false ? ' · ohne Nebel' : '');
     if (st === 'handout' && PB.handout) what += ' · ' + PB.handout.title;
     if (st === 'intro') { var it = introState(); what = deck === 'fb' ? 'Feedback-Runde' : 'Einführung'; if (it) what += ' · Folie ' + (it.i + 1) + ' von ' + it.n; }
-    var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>';
+    var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>' +
+      (ST.send === 'manual' ? '<div class="verdict warn bl-warn">Senden steht auf „von Hand“: der Beamer zeigt erst nach „An Beamer senden“, was du änderst.<div class="row mt"><button class="btn sm" type="button" data-bl="auto">Wieder automatisch</button></div></div>' : '');
     $$('[data-scmapk]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.scmapk === VT.key)); });
     var here = { scene: scenes[cur] && scenes[cur].querySelector('[data-beamline="scene"]'), tisch: $('[data-beamline="tisch"]') };
     $$('[data-beamline]').forEach(function (el) { if (el !== here.scene && el !== here.tisch) el.innerHTML = ''; });
@@ -2907,6 +3016,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     var M = getMap(VT.key);
     if (b.dataset.bl === 'reveal') { fogAll(M, 0); toast('Alles aufgedeckt. Am Spieltisch nimmst du es mit „↶ Nebel“ zurück.'); }
     else if (b.dataset.bl === 'fogoff') { setFogOn(false); toast('Nebel aus: die Kinder sehen die ganze Karte. Am Spieltisch („Nebel“) schaltest du ihn wieder ein.'); }
+    else if (b.dataset.bl === 'auto') { ST.send = 'auto'; saveST(); $('#vttSend').value = 'auto'; $('#vttPush').hidden = true; pushState(); toast('Der Beamer folgt wieder jeder Änderung.'); }
     else if (b.dataset.bl === 'tisch') { showView('tisch'); setTool('reveal'); toast('Mit dem Pinsel über die Karte malen deckt auf. „Raum“ deckt ein Rechteck auf.'); }
   });
   $('#scenes').addEventListener('click', function (e) {
@@ -2926,8 +3036,17 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   $$('#scenes .handout').forEach(function (h, i) { h.dataset.ho = 'h' + i; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ho-btn'; b.textContent = 'Auf Beamer zeigen'; h.appendChild(b); });
   // first: the scene starts with its first map; otherwise any map of the scene that is already shown stays
   function loadSceneMap(i, first) { var cf = sceneCfg(i); if (!cf.maps.length) return Promise.resolve(); if (VT.ras && (first ? VT.key === cf.maps[0] : cf.maps.indexOf(VT.key) >= 0)) return Promise.resolve(); return loadVtt(cf.maps[0]); }
+  /* The scene whose sound, map and beamer run now (only in memory: after a reload nothing runs until "Szene starten").
+     "Weiter" from that scene starts the next one (second evening: "Weiter" only turned the page and the music never came);
+     the stepper and "Zurück" only show a scene. */
+  var RUN = null;
+  $('#nextScene').addEventListener('click', function () { if (RUN != null && RUN === cur - 1) { auResume(); startScene(cur); } }); // v5 has already turned the page
   function startScene(i) {
+    RUN = i;
     showScene(i, true); logEv('Szene gestartet: ' + scenes[i].querySelector('.scene-head h3').textContent);
+    renderSceneBars();
+    // the cards for before the game (Probelauf, Einführung) fold away once the game runs
+    ['#checkCtl', '#introCtl'].forEach(function (s) { var d = $(s); if (d && d.open) d.open = false; });
     var cf = sceneCfg(i);
     applyScenePlan(i, C.active);
     loadSceneMap(i, true).then(function () {
@@ -2963,7 +3082,10 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   function setVolUi() { $('#masterVol').value = ST.vol; $('#muteBtn').setAttribute('aria-pressed', String(ST.mute)); $('#muteBtn').style.opacity = ST.mute ? .55 : 1; }
   $('#masterVol').addEventListener('input', function () { ST.vol = parseInt(this.value, 10); ST.mute = false; saveST(); setVolUi(); auResume(); setMaster(); });
   $('#muteBtn').addEventListener('click', function () { ST.mute = !ST.mute; saveST(); setVolUi(); setMaster(); });
-  document.addEventListener('pointerdown', function () { if (AU.ctx && AU.ctx.state !== 'running') auResume(); }, { once: false });
+  document.addEventListener('pointerdown', function () {
+    if (AU.ctx && AU.ctx.state !== 'running') auResume();
+    var h = AU.music.h; if (h && h.el && h.el.paused && !h.el.error) h.el.play().catch(function () {}); // a piece the browser did not let start
+  }, { once: false });
 
   /* ----- Sound-Ansicht ----- */
   function optsFor(kind, sel) {
@@ -2978,6 +3100,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
     $('#chMusic').innerHTML = '<p class="fine">Für die Szene <b>' + esc(nm) + '</b>. Änderungen gelten sofort und werden für die Szene gemerkt.</p>' +
       '<label class="field">Musik (Überblendung 3 s)<select data-snd="music">' + optsFor('music', cf.music) + '</select></label>' +
       '<label class="field">Kampfmusik (läuft während eines Kampfes)<select data-snd="comb">' + optsFor('music', cf.comb) + '</select></label>' +
+      '<label class="field">Lautstärke Musik (alle Szenen) <span id="mvolOut">' + Math.round((ST.mvol == null ? 1 : ST.mvol) * 100) + ' %</span><input type="range" id="mvol" min="0" max="150" step="5" value="' + Math.round((ST.mvol == null ? 1 : ST.mvol) * 100) + '"></label>' +
       '<p class="fine">Eingebaute Musik: Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Atmosphäre und Effekte: Aufnahmen von freesound.org (CC0). Eigene Stücke legst du unten in der Bibliothek ab.</p>';
     var h = ''; for (var i = 0; i < 3; i++) { var id = cf.atmo[i] || ''; h += '<div class="chrow"><label class="field">Spur ' + (i + 1) + '<select data-snd="atmo" data-i="' + i + '">' + optsFor('atmo', id) + '</select></label><label class="field">Lautstärke<input type="range" data-vol="' + esc(id) + '" min="0" max="100" value="' + Math.round((ST.avol[id] == null ? 0.6 : ST.avol[id]) * 100) + '"' + (id ? '' : ' disabled') + '></label></div>'; }
     $('#chAtmo').innerHTML = h;
@@ -3003,7 +3126,9 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
       var id = b.dataset.libDel; Object.keys(ST.moodMusic).forEach(function (k) { if (ST.moodMusic[k] === id) delete ST.moodMusic[k]; }); removeMedia(id).then(function () { Object.keys(ST.scenes).forEach(function (k) { var o = ST.scenes[k]; if (o.music === id) o.music = null; if (o.comb === id) o.comb = null; if (o.atmo) o.atmo = o.atmo.map(function (x) { return x === id ? '' : x; }); if (o.fx) o.fx = o.fx.map(function (x) { return x === id ? '' : x; }); }); saveST(); delete fxBuf[id]; if (AU.music.id === id) playMusic(null, 1); if (AU.atmo[id]) setAtmo(Object.keys(AU.atmo).filter(function (k) { return k !== id; }), 1); renderSoundView(); renderFxBar(); renderSceneBars(); });
     }
   });
+  $('#v-sound').addEventListener('input', function (e) { if (e.target.id === 'mvol') { setMusicVol(e.target.value / 100); $('#mvolOut').textContent = e.target.value + ' %'; } });
   $('#v-sound').addEventListener('change', function (e) {
+    if (e.target.id === 'mvol') return;
     var t = e.target, cf = sceneCfg(cur);
     if (t.dataset.vol != null && t.dataset.vol !== '') return setAtmoVol(t.dataset.vol, t.value / 100);
     if (t.dataset.ev) { ST.evsnd[t.dataset.ev] = t.value; saveST(); return; }
@@ -3536,6 +3661,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
       '.turncard .tip{margin:6px 0 0;font-size:.9rem;color:var(--ink-muted)}',
       '.turncard .next-up{margin:8px 0 0;font-size:.88rem;color:var(--ink-muted)}',
       '.bignext{width:100%;min-height:48px;font-size:1.05rem;margin-top:8px}',
+      '.wavenote{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 8px;padding:6px 10px;border-left:4px solid var(--wine);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--wine),var(--page) 92%);font-size:.95rem}',
       '.qpad{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}',
       '.qpad button{min-width:44px;min-height:40px;padding:0 8px;border-radius:var(--radius-sm);border:1px solid var(--gold-ink);background:color-mix(in srgb,var(--page),#fff 30%);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}',
       '.qpad.dmg button{border-color:var(--wine);color:var(--wine)}',
@@ -3707,6 +3833,32 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
   })();
 
   /* ----- Kampf, einfacher ----- */
+  /* Replaces addMon of v5 (same name, declared later, so this one wins): a number is never given twice in one fight. v5 counted
+     the Zweiglinge still in the list, so after a beaten one was removed the second wave got "Zweigling 3" a second time, and the
+     figure of the living one showed the cross of the beaten one (second evening). The figures on the map are matched by name. */
+  function addMon(id, count, label) {
+    var m = MON[id], ini = rnd(20) + m.ini; // gleiche Gegnerart würfelt gemeinsam (DMG-Empfehlung)
+    var base = m.name + (label ? ' (' + label + ')' : '');
+    C.seq = C.seq || {};
+    var high = C.list.reduce(function (mx, c) { return c.mon === id ? Math.max(mx, numOf(c.name) || 1) : mx; }, 0);
+    var from = Math.max(C.seq[id] || 0, high), numbered = count > 1 || from > 0;
+    for (var i = 0; i < count; i++) {
+      var nm = numbered ? m.name + ' ' + (from + i + 1) : m.name;
+      C.list.push({ id: nid(), name: nm, mon: id, ini: ini, hp: m.hp, max: m.hp, ac: m.ac, cond: [], ds: [0, 0], tag: label || '' });
+    }
+    C.seq[id] = from + count;
+    return base;
+  }
+  // "Zweigling 3" -> 3 and "Zweigling"; a name without a number -> 0
+  function numOf(name) { var mt = /^(.*\S) (\d+)$/.exec(name || ''); return mt ? parseInt(mt[2], 10) : 0; }
+  function baseOf(name) { var mt = /^(.*\S) (\d+)$/.exec(name || ''); return mt ? mt[1] : name; }
+  // the second wave: when it comes, until it is there (Lu: "unclear when the second wave comes")
+  function waveNote() {
+    var e = C.enc && ENC[C.enc]; if (!e || !e.wave || C.waveDone || C.prompt === 'wave') return '';
+    var left = e.wave.round - C.round, what = e.wave.text.replace(/^Welle 2:\s*/, '');
+    return '<div class="wavenote"><span><b>Welle 2</b> ' + (left > 0 ? 'kommt zu Beginn von Runde ' + e.wave.round + (left === 1 ? ' (nächste Runde)' : ' (in ' + left + ' Runden)') : 'ist fällig') + ': ' + esc(what) + '.</span>' +
+      '<button class="btn quiet sm" type="button" data-act="wave">Jetzt holen</button></div>';
+  }
   var hpMode = {};
   function heroOf(c) { return c.hero && HEROES.filter(function (h) { return h.n === c.hero; })[0]; }
   function nextAlive(from) { for (var k = 1; k <= C.list.length; k++) { var j = (from + k) % C.list.length, x = C.list[j]; if (x && (x.hp > 0 || x.hero)) return x; } return null; }
@@ -3750,6 +3902,7 @@ main,.view,.card,.kcard,.vtt>*{min-width:0}
         '<span class="row"><button class="btn ember sm" type="button" data-act="autoini">Für Fehlende würfeln</button><button class="btn quiet sm" type="button" data-act="sort">Fertig, sortieren</button></span></div>';
     }
     if (C.prompt === 'wave') html += '<div class="banner danger"><span>' + esc(ENC[C.enc].wave.text) + '</span><span class="row"><button class="btn danger sm" type="button" data-act="wave">Hinzufügen</button><button class="btn quiet sm" type="button" data-act="dismiss">Später</button></span></div>';
+    html += waveNote();
     if (C.prompt === 'lantern') html += '<div class="banner ember"><span><b>Rundenende:</b> Steht ein Gegner direkt neben der Laterne?</span><span class="row"><button class="btn ember sm" type="button" data-act="flicker">Ja, flackern</button><button class="btn quiet sm" type="button" data-act="dismiss">Nein</button></span></div>';
     if (C.lantern) {
       var L = C.lantern, outAll = L.out >= L.max;
@@ -4423,6 +4576,7 @@ function buildHero(cls, sp, pack, n) {
           (act ? '<button class="btn quiet sm" type="button" data-chk-act="' + (CHK_ACT.push(act[1]) - 1) + '">' + esc(act[0]) + '</button>' : '') + '</div></li>');
       }
       var on = AU.ctx && AU.ctx.state === 'running';
+      if (AU.err && Date.now() - AU.err < 600000) add('warn', 'Der Ton ist vorhin ausgefallen', 'Das Audiogerät hat gewechselt oder war gestört. Hörst du die Glocke nicht, prüfe am Laptop die Tonausgabe.', ['Ton neu starten', function () { auRestart(); setTimeout(runCheck, 1500); }]);
       if (!on) add('bad', 'Ton ist noch aus', 'Der Browser spielt erst nach einem Klick Ton ab.', ['Ton aktivieren', auResume]);
       else if (ST.mute) add('warn', 'Ton ist stumm geschaltet', '', ['Stumm aus', function () { $('#muteBtn').click(); runCheck(); }]);
       else add(ST.vol < 25 ? 'warn' : 'ok', 'Ton läuft', 'Du solltest gerade eine Glocke hören. Lautstärke oben: ' + ST.vol + ' %.');
@@ -4445,7 +4599,12 @@ function buildHero(cls, sp, pack, n) {
       }
       var cf = sceneCfg(cur), opus = false; try { opus = !!new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) {}
       if (!opus) add('warn', 'Dein Browser spielt die eingebauten Aufnahmen nicht', 'Es klingt dann der Synthesizer. Nimm Chrome oder Edge.');
-      else add('ok', 'Musik der Szene: ' + soundName(cf.music), cf.comb ? 'Im Kampf: ' + soundName(cf.comb) + '.' : '');
+      // listen whether music really arrives (second evening: the music was not heard)
+      var mid = AU.music.id, mv = ST.mvol == null ? 1 : ST.mvol;
+      if (on && !mid) add('info', 'Gerade läuft keine Musik', 'Sie startet mit „Szene starten“ (oder Taste M). Diese Szene: ' + soundName(cf.music) + '.', ['Musik probehören', function () { playMusic(C.active && cf.comb ? cf.comb : cf.music, 2); setTimeout(runCheck, 4500); }]);
+      else if (on && mid && Date.now() - (AU.music.t0 || 0) < 4000) add('info', 'Musik „' + soundName(mid) + '“ startet gerade', '', ['Nochmal prüfen', runCheck]);
+      else if (on && mid && musicRms() < 0.002) add('bad', 'Musik „' + soundName(mid) + '“ ist eingestellt, aber stumm', mv < 0.1 ? 'Die Musik-Lautstärke steht auf ' + Math.round(mv * 100) + ' % (Sound → Musik).' : 'Es kommt nichts an den Lautsprechern an.', ['Musik neu starten', function () { playMusic(mid, 1, true); setTimeout(runCheck, 5500); }]);
+      else if (on && mid) add(mv < 0.5 || AU.ducked ? 'warn' : 'ok', 'Musik spielt: ' + soundName(mid), AU.ducked ? 'Gerade leiser, weil „Vorlesen“ an ist.' : mv < 0.5 ? 'Die Musik-Lautstärke steht auf ' + Math.round(mv * 100) + ' % (Sound → Musik).' : '');
       var named = HEROES.filter(function (h) { var p = PLAYERS[h.n] || {}; return (p.player || '').trim(); }).length;
       if (named === HEROES.length) add('ok', HEROES.length + ' Heldinnen, alle Kindernamen eingetragen', '');
       else add('info', named + ' von ' + HEROES.length + ' Kindernamen eingetragen', 'Mit Namen zeigen Kampfleiste und Bögen, wer dran ist.', ['Zu den Heldinnen', function () { showView('heldinnen'); }]);

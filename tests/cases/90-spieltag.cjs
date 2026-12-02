@@ -18,7 +18,7 @@ module.exports = async () => {
   await page.click('#checkCtl [data-chk="run"]'); await page.waitForTimeout(1300);
   let it = await items(page);
   check('H1 Probelauf names the closed beamer', it.some(x => /^bad: Beamer-Fenster ist zu/.test(x)), it);
-  check('H1 Probelauf checks sound, map, music, names and the backup', ['Ton läuft', 'Die Gegend', 'Musik der Szene', 'Kindernamen', 'Noch nie gesichert'].every(w => it.some(x => x.includes(w))), it);
+  check('H1 Probelauf checks sound, map, music, names and the backup', ['Ton läuft', 'Die Gegend', 'Musik', 'Kindernamen', 'Noch nie gesichert'].every(w => it.some(x => x.includes(w))), it);
   check('H1 a mirrored projector (one screen) is named', it.some(x => /Nur ein Bildschirm/.test(x)), it);
 
   // B10: opening says "Erweitern" when only one screen is there; "Auf den Projektor" moves the open window to screen 2
@@ -77,6 +77,8 @@ module.exports = async () => {
   check('H3 the arrow key in the beamer window turns the feedback slides', /Lieblingsmoment/.test(await pop.textContent('#introC h1')), await pop.textContent('#introC h1'));
   await page.fill('#fbText', '4 Daumen hoch, 1 zur Seite'); await page.waitForTimeout(700);
   check('H3 what the kids say lands in the notes of the session', /4 Daumen hoch/.test(await page.evaluate(() => localStorage.getItem('eulenbach3-notes'))));
+  // since the second evening the card folds away when a scene starts; open it again
+  if (!(await page.$eval('#introCtl', d => d.open))) await page.click('#introCtl > summary');
   await page.click('#introCtl [data-intro="show"]'); await page.waitForTimeout(1200);
   check('H3 the introduction is still its own deck', /Höllenfeuerclub|Rollenspiel|Wer gewinnt|So läuft|W20/.test(await pop.textContent('#introC h1')) && !/Daumen|Lieblings/.test(await pop.textContent('#introC h1')), await pop.textContent('#introC h1'));
   check('H no console errors (DM and beamer)', errors.length === 0 && popErrors.length === 0, [errors, popErrors]);

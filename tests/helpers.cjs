@@ -18,7 +18,9 @@ function check(name, cond, detail) {
 const AUDIO_TAP = fs.readFileSync(path.join(__dirname, 'audiotap.js'), 'utf8');
 // opts: { viewport, tap (audio level meter), hash }
 async function launch(opts = {}) {
-  const browser = await pw.chromium.launch({ channel: CHANNEL, args: ['--autoplay-policy=document-user-activation-required'] });
+  // --disable-audio-output: Chrome plays into a fake output device. The suite then does not depend on the sound hardware of the
+  // machine (on 02.12.2026 the Mac's audio device failed during a run and every level read 0).
+  const browser = await pw.chromium.launch({ channel: CHANNEL, args: ['--autoplay-policy=document-user-activation-required', '--disable-audio-output'] });
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1400, height: 1000 }, acceptDownloads: true, hasTouch: !!opts.touch, reducedMotion: opts.reducedMotion || 'no-preference' });
   if (opts.tap) await ctx.addInitScript({ content: AUDIO_TAP });
   const requests = [];

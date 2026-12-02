@@ -121,6 +121,7 @@
           (act ? '<button class="btn quiet sm" type="button" data-chk-act="' + (CHK_ACT.push(act[1]) - 1) + '">' + esc(act[0]) + '</button>' : '') + '</div></li>');
       }
       var on = AU.ctx && AU.ctx.state === 'running';
+      if (AU.err && Date.now() - AU.err < 600000) add('warn', 'Der Ton ist vorhin ausgefallen', 'Das Audiogerät hat gewechselt oder war gestört. Hörst du die Glocke nicht, prüfe am Laptop die Tonausgabe.', ['Ton neu starten', function () { auRestart(); setTimeout(runCheck, 1500); }]);
       if (!on) add('bad', 'Ton ist noch aus', 'Der Browser spielt erst nach einem Klick Ton ab.', ['Ton aktivieren', auResume]);
       else if (ST.mute) add('warn', 'Ton ist stumm geschaltet', '', ['Stumm aus', function () { $('#muteBtn').click(); runCheck(); }]);
       else add(ST.vol < 25 ? 'warn' : 'ok', 'Ton läuft', 'Du solltest gerade eine Glocke hören. Lautstärke oben: ' + ST.vol + ' %.');
@@ -143,7 +144,12 @@
       }
       var cf = sceneCfg(cur), opus = false; try { opus = !!new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) {}
       if (!opus) add('warn', 'Dein Browser spielt die eingebauten Aufnahmen nicht', 'Es klingt dann der Synthesizer. Nimm Chrome oder Edge.');
-      else add('ok', 'Musik der Szene: ' + soundName(cf.music), cf.comb ? 'Im Kampf: ' + soundName(cf.comb) + '.' : '');
+      // listen whether music really arrives (second evening: the music was not heard)
+      var mid = AU.music.id, mv = ST.mvol == null ? 1 : ST.mvol;
+      if (on && !mid) add('info', 'Gerade läuft keine Musik', 'Sie startet mit „Szene starten“ (oder Taste M). Diese Szene: ' + soundName(cf.music) + '.', ['Musik probehören', function () { playMusic(C.active && cf.comb ? cf.comb : cf.music, 2); setTimeout(runCheck, 4500); }]);
+      else if (on && mid && Date.now() - (AU.music.t0 || 0) < 4000) add('info', 'Musik „' + soundName(mid) + '“ startet gerade', '', ['Nochmal prüfen', runCheck]);
+      else if (on && mid && musicRms() < 0.002) add('bad', 'Musik „' + soundName(mid) + '“ ist eingestellt, aber stumm', mv < 0.1 ? 'Die Musik-Lautstärke steht auf ' + Math.round(mv * 100) + ' % (Sound → Musik).' : 'Es kommt nichts an den Lautsprechern an.', ['Musik neu starten', function () { playMusic(mid, 1, true); setTimeout(runCheck, 5500); }]);
+      else if (on && mid) add(mv < 0.5 || AU.ducked ? 'warn' : 'ok', 'Musik spielt: ' + soundName(mid), AU.ducked ? 'Gerade leiser, weil „Vorlesen“ an ist.' : mv < 0.5 ? 'Die Musik-Lautstärke steht auf ' + Math.round(mv * 100) + ' % (Sound → Musik).' : '');
       var named = HEROES.filter(function (h) { var p = PLAYERS[h.n] || {}; return (p.player || '').trim(); }).length;
       if (named === HEROES.length) add('ok', HEROES.length + ' Heldinnen, alle Kindernamen eingetragen', '');
       else add('info', named + ' von ' + HEROES.length + ' Kindernamen eingetragen', 'Mit Namen zeigen Kampfleiste und Bögen, wer dran ist.', ['Zu den Heldinnen', function () { showView('heldinnen'); }]);

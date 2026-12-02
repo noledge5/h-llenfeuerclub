@@ -42,6 +42,14 @@ Aufgabe laut `HANDOFF_ClaudeCode.md`: Datei real testen, Kaputtes finden, fixen,
 | **Teil 7: Notizen** (neuer Reiter im Dock): je Sitzung „Was ist passiert?“, Beute, offene Spuren, Feedback, nächstes Mal (`notes`), dazu ein Logbuch, das sich selbst schreibt (`log`: Szene gestartet, Kampf beginnt/vorbei mit Runden, Laterne, Heldin auf 0 TP, natürliche 20/1). „Rückblick am Beamer“ zeigt die Zusammenfassung als „Was bisher geschah“ (sucht rückwärts die letzte Sitzung mit Text). | Der Anfang von Sitzung 2 verlangt eine Zusammenfassung; das Logbuch hilft beim Schreiben. |
 | **Teil 8: Spoiler-Beschriftungen** der Skizzen gehören zur DM-Ebene (`SPOILER_LABELS` in `m1_store.js`): Halle „Falltür“; Keller/Turm „Falltür“, „Truhe“, „Rinne (C)“, „Ost (B)“, „Zwillingslaterne“; Gegend „Goblinhöhle (überflutet)“, „Wurzeldamm“, „Bach (fast trocken)“. Schalter unter Vorbereiten zeigt sie den Kindern doch. | Die Gegend verriet sonst die Lösung (überflutete Höhle durch den Wurzeldamm). Die v5-Texte bleiben unverändert, nur wer sie sieht. |
 | **Teil 9: Feedback-Runde** als zweiter Foliensatz der Bühne „Einführung“ (5 Folien: Wie war's, Daumen-Abstimmung, Lieblingsmoment, Was anders, Danke), Steuerung in der Szene „Ausklang“ und in den Notizen; was die Kinder sagen, landet in den Notizen. | Rückmeldung der Kinder nach jedem Abend, ohne eigenes Programm. |
+| **Zweiter Abend (02.12.2026): eine Regel, welche Figur zu welchem Kämpfer gehört** (`tokFighters`/`tokDead` in `m5_vtt.js`), für Spieltisch, kleines Beamer-Bild und Beamer. Eine Figur ist nur besiegt, wenn alle ihre Kämpfer auf 0 sind. Nummern werden nie doppelt vergeben: neue Gegner zählen ab der höchsten Nummer weiter (`addMon` in `m8_dm.js`), eine Figur aus der Palette bekommt die Nummer des Kämpfers ohne Figur (`foeNum`). | Am Abend war ein lebender Zweigling am Beamer durchgestrichen, am Spieltisch nicht. Ursache: v5 nummerierte nach der Länge der Liste; nach dem Entfernen eines Besiegten kam „Zweigling 3“ zweimal vor, und DM-Karte und Beamer lösten die Dublette verschieden auf. |
+| **Welle 2 sichtbar:** im Kampf-Reiter steht von Anfang an „Welle 2 kommt zu Beginn von Runde 3 (in N Runden)“ mit „Jetzt holen“; ist sie fällig, kommt zusätzlich eine Meldung (auch am Spieltisch). Nach „Hinzufügen“ stehen die neuen Zweiglinge sofort auf der Karte, an der Ostgasse (`SPAWN` in `m5_vtt.js`, wie die Marken der Skizze), wenn der Kampf mit Figuren gespielt wird. Auch „Kampf-Gegner setzen“ stellt die Gegner an die Marken der Skizze (Dorfplatz, Keller, Halle). | Unklar war, wann die zweite Welle kommt; der Hinweis stand nur im Kampf-Reiter und erst in Runde 3, Figuren musste man von Hand setzen. |
+| **Initiative-Leiste am Beamer passt immer:** ab 9 Beteiligten fallen besiegte Gegner aus der Leiste (die Figur auf der Karte bleibt durchgestrichen), und die Medaillons werden kleiner, bis die Reihe in 1920 px passt. | Mit 11 im Kampf ragte die Leiste rechts aus dem Bild. |
+| **„Weiter →“ startet beim Spielen die nächste Szene** (Ton, Karte, Beamer), wenn die angezeigte Szene die laufende ist. Wer nur blättert (Leiste, „Zurück“, Szene, die nicht läuft), startet nichts; die Szenenleiste sagt dann „Ton und Beamer gehören noch zur Szene …“. Mit „Szene starten“ klappen Probelauf und Einführung zu. | „Musik kam gar nicht in den Szenen“: mit „Weiter“ blätterte man nur, die Musik blieb die der ersten Szene. |
+| **Musik lauter und gleich laut:** die fünf Stücke sind auf denselben Pegel gebracht (RMS des ganzen Stücks × trim ≈ 0,085, Nacht 3 dB leiser wegen der Trommeln), etwa so laut wie die Effekte. Neu: Regler „Lautstärke Musik“ (0 bis 150 %, alle Szenen) unter Sound. | Gemessen lag die Musik 10 bis 20 dB unter den Effekten (−30 bis −38 dBFS), im Klassenzimmer war sie nicht zu hören. |
+| **Musik, die nicht startet, wird ersetzt:** nach 5 s ein zweiter Versuch, nach 7,5 s spielt statt eines eigenen Stücks das eingebaute, statt des eingebauten der Synthesizer, mit Meldung. Fällt das Audiogerät aus (Lautsprecher gewechselt, Beamer übernimmt den Ton), startet der Ton auf einem neuen AudioContext neu. Der Probelauf hört nach, ob Musik ankommt („stumm“ mit „Neu starten“). | Vorher blieb so ein Fehler still. Bei den Tests fiel einmal das Audiogerät des Macs aus; danach war alles stumm, ohne Hinweis. |
+| **„Senden: von Hand“** steht als Warnung in der Zeile „Am Beamer“, mit „Wieder automatisch“. | In dieser Stellung kommt am Beamer nichts mehr an, bis man sendet; das sah aus wie ein Synchronisationsfehler. |
+| **Tests mit `--disable-audio-output`** (Chrome spielt in ein Ersatz-Ausgabegerät). | Die Pegeltests hängen dann nicht an der Tonhardware des Rechners. |
 
 ## Behobene Fehler (gefunden beim Durchspielen)
 
@@ -67,10 +75,15 @@ Aufgabe laut `HANDOFF_ClaudeCode.md`: Datei real testen, Kaputtes finden, fixen,
 20. Eine Datei aus der Bibliothek löschen startete die Atmosphäre der Szene.
 21. Import: ein Speicherfehler beim Abschließen der Speicherung wurde nicht bemerkt (erst die abgeschlossene Transaktion zählt).
 22. Erster Abend: „Szene starten“ zeigte am Beamer eine ganz verdeckte Karte (nur grauer Dunst), ohne jeden Hinweis für die Spielleitung.
+23. Zweiter Abend: lebende Zweiglinge waren am Beamer durchgestrichen, Spieltisch und Beamer zeigten Verschiedenes (doppelte Nummern nach dem Entfernen eines Besiegten).
+24. Zweiter Abend: Welle 2 kam ohne Vorwarnung, nur im Kampf-Reiter, ohne Figuren auf der Karte.
+25. Zweiter Abend: Initiative-Leiste ragte mit 11 Beteiligten aus dem Beamer-Bild.
+26. Zweiter Abend: „Weiter →“ wechselte die Musik nicht; die Musik war ohnehin 10 bis 20 dB zu leise; ein Stück, das nicht startete, blieb still.
 
 ## Von Hand zu prüfen (geht in der Cloud nicht)
 
 - Chrome **und** Edge mit `file://`-Doppelklick, echter zweiter Monitor oder Beamer: Fenster hinüberziehen, F für Vollbild, Cursor verschwindet nach 2,5 s.
+- Echte Lautsprecher im Klassenzimmer (nach dem zweiten Abend): ist die Musik jetzt gut hörbar, ohne die Stimme zu übertönen? Sonst unter Sound → „Lautstärke Musik“ nachregeln.
 - Echte Lautsprecher: passen die fünf Musikstücke, die fünf Atmosphären und die neun Effekte zu den Szenen, und ist alles unter der Stimme leise genug? Gemessen sind nur Pegel (kein Übersteuern) und dass die Schleifen ohne Lücke laufen.
 - Mit echtem zweitem Bildschirm in Chrome und Edge per Doppelklick (`file://`): Fragt „Beamer auf den Projektor legen“ nach „Fenster verwalten“, und landet das Fenster dann auf dem Beamer? Meldet der Probelauf Vollbild und Bildschirm richtig?
 - Pop-up-Blocker im echten Browser: erscheint der Hinweis, und klappt der zweite Klick nach dem Erlauben?
@@ -97,6 +110,7 @@ Die Tests liegen in `tests/cases/` und laufen mit `npm test`. Sie prüfen die Da
 | B10 Beamer auf den Projektor, Hinweis bei gespiegeltem Bildschirm; B11 Spoiler-Beschriftungen nur für die Spielleitung; C12 Karten aus Reiter Karten und Szenenleiste; D6 große Bilder verkleinern | `90-spieltag` |
 | H1 Probelauf, H2 Notizen, Logbuch, Rückblick, H3 Feedback-Runde | `90-spieltag` |
 | G1, G2 Export/Import | `50-export` |
+| Zweiter Abend: B12 Initiative-Leiste passt, C13 Figuren und Kämpfer stimmen überein (keine doppelten Nummern), C14 Welle 2 angekündigt und auf der Karte, E5 „Weiter“ startet die nächste Szene, F11 Musikpegel, F12 Musik, die nicht startet, F13 Audiogerät fällt aus | `92-abend2` |
 
 ## Nächste Schritte (nicht Teil dieses Auftrags)
 

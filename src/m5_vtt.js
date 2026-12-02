@@ -28,11 +28,21 @@
     if (!VT.ras) return; var st = $('#vttStage'), w = st.clientWidth || 900;
     VT.zoom = Math.max(0.1, Math.min(1.2, (w - 4) / VT.ras.w));
   }
-  function modelFor(M, forPlayer) {
-    var dead = {}; C.list.forEach(function (c) { dead[c.name] = c.hp <= 0; });
-    return Object.assign({}, M, { w: VT.ras.w, h: VT.ras.h, P: VT.ras.P, cell: VT.ras.cell, ox: VT.ras.ox, oy: VT.ras.oy, tokens: M.tokens.filter(function (t) { return !(forPlayer && (t.hid || t.t === 'dm')); }).map(function (t) { var nm = t.num ? t.n + ' ' + t.num : t.n; return Object.assign({}, t, { dead: !!dead[nm] || (t.num && C.list.filter(function (c) { return c.name === t.n; }).length === 1 && dead[t.n]) }); }), pings: PB.pings });
+  /* Which fighter a figure on the map stands for: the one with its name ("Zweigling 3"); a figure "Snirk 1" also finds the only
+     "Snirk". The DM map, the small picture in the "Am Beamer" line and the beamer all use this one rule, so they cannot
+     disagree (second evening: the DM saw a Zweigling alive that the beamer crossed out). A figure is shown as beaten only when
+     all its fighters are at 0, never because of a namesake. */
+  function tokFighters(t) {
+    if (t.t === 'dm') return [];
+    var nm = t.num ? t.n + ' ' + t.num : t.n, hit = C.list.filter(function (c) { return c.name === nm; });
+    if (!hit.length && t.num) { var one = C.list.filter(function (c) { return c.name === t.n; }); if (one.length === 1) hit = one; }
+    return hit;
   }
-  function vttPlayerTokens(M) { return M.tokens.filter(function (t) { return !t.hid && t.t !== 'dm'; }).map(function (t) { var nm = t.num ? t.n + ' ' + t.num : t.n, c = C.list.find(function (x) { return x.name === nm || (t.num && x.name === t.n); }); return { t: t.t, n: t.n, num: t.num, ch: t.ch, x: t.x, y: t.y, s: t.s || 1, c: t.c || [], dead: !!(c && c.hp <= 0) }; }); }
+  function tokDead(t) { var f = tokFighters(t); return f.length > 0 && f.every(function (c) { return c.hp <= 0; }); }
+  function modelFor(M, forPlayer) {
+    return Object.assign({}, M, { w: VT.ras.w, h: VT.ras.h, P: VT.ras.P, cell: VT.ras.cell, ox: VT.ras.ox, oy: VT.ras.oy, tokens: M.tokens.filter(function (t) { return !(forPlayer && (t.hid || t.t === 'dm')); }).map(function (t) { return Object.assign({}, t, { dead: tokDead(t) }); }), pings: PB.pings });
+  }
+  function vttPlayerTokens(M) { return M.tokens.filter(function (t) { return !t.hid && t.t !== 'dm'; }).map(function (t) { return { t: t.t, n: t.n, num: t.num, ch: t.ch, x: t.x, y: t.y, s: t.s || 1, c: t.c || [], dead: tokDead(t) }; }); }
   function draw() {
     if (drawQ) return; drawQ = requestAnimationFrame(function () {
       drawQ = 0;
@@ -146,7 +156,7 @@
   $('#vttGrid').addEventListener('change', function () { var M = getMap(VT.key); M.grid = this.checked; saveMaps(); draw(); schedulePush(); });
   $('#vttPreview').addEventListener('change', draw);
   $('#vttSend').value = ST.send;
-  $('#vttSend').addEventListener('change', function () { ST.send = this.value; saveST(); $('#vttPush').hidden = ST.send !== 'manual'; if (ST.send === 'auto') pushState(); });
+  $('#vttSend').addEventListener('change', function () { ST.send = this.value; saveST(); $('#vttPush').hidden = ST.send !== 'manual'; if (ST.send === 'auto') pushState(); else renderBeamLine(); });
   $('#vttPush').addEventListener('click', function () { pushState(true); toast('Gesendet'); });
   $('#vttOpen').addEventListener('click', openBeamer); $('#beamerBtn').addEventListener('click', openBeamer);
   $('#vttMapSel').addEventListener('change', function () { loadVtt(this.value); });
@@ -196,21 +206,53 @@
   function placeToken(tpl, cx, cy) {
     if (!VT.ras) return; var M = getMap(VT.key);
     var t = { id: newId('t-'), t: tpl.t, n: tpl.n, ch: tpl.ch, x: Math.max(0, cx), y: Math.max(0, cy), s: 1, hid: !!tpl.hid, c: [] };
-    if (tpl.t === 'foe') { t.num = M.tokens.filter(function (x) { return x.t === 'foe' && x.n === tpl.n; }).length + 1; }
+    if (tpl.t === 'foe') { t.num = foeNum(M, tpl.n) || undefined; }
     if (tpl.t === 'hero') { var ex = M.tokens.find(function (x) { return x.t === 'hero' && x.n === tpl.n; }); if (ex) { ex.x = t.x; ex.y = t.y; VT.sel = ex.id; saveMaps(); draw(); schedulePush(); renderTokSel(); return; } }
     M.tokens.push(t); VT.sel = t.id; saveMaps(); draw(); schedulePush(); renderTokSel();
   }
-  function autoPlace(kind) {
-    if (!VT.ras) return; var M = getMap(VT.key), cols = M.cols || Math.floor(VT.ras.w / VT.ras.cell), rows = M.rows || Math.floor(VT.ras.h / VT.ras.cell);
-    var list = kind === 'hero' ? HEROES.map(function (h) { return { t: 'hero', n: h.n, ch: h.n.charAt(0) }; }) : C.list.filter(function (c) { return !c.hero && c.hp > 0; }).map(function (c) { var m = c.mon && MON[c.mon], mt = /^(.*) (\d+)$/.exec(c.name); return { t: 'foe', n: mt ? mt[1] : c.name, num: mt ? parseInt(mt[2], 10) : 0, ch: c.name.charAt(0) }; });
-    if (kind === 'foe' && !list.length) return toast('Kein Kampf mit Gegnern aktiv');
+  // number for a new enemy figure from the palette: the lowest fighter of that kind still without a figure on this map, else a
+  // number no fighter and no figure has yet (v5 counted the figures, so after one was removed a number came twice)
+  function foeNum(M, n) {
+    var onMap = {}, high = 0;
+    M.tokens.forEach(function (t) { if (t.t === 'foe' && t.n === n) { onMap[t.num || 0] = 1; high = Math.max(high, t.num || 1); } });
+    var free = C.list.filter(function (c) { return !c.hero && c.hp > 0 && baseOf(c.name) === n && !onMap[numOf(c.name)]; }).map(function (c) { return numOf(c.name); }).sort(function (a, b) { return a - b; });
+    if (free.length) return free[0];
+    C.list.forEach(function (c) { if (baseOf(c.name) === n) high = Math.max(high, numOf(c.name)); });
+    return high + 1;
+  }
+  /* Where the adventure puts the enemies of a fight: the numbered marks of the sketches (Dorfplatz: wave 1 on the Waldpfad,
+     wave 2 in the Ostgasse; Keller; Halle for the Finale). Cells per monster; more enemies (bigger group) stand next to them. */
+  var SPAWN = {
+    fest: { map: 'village', zweigling: [[5, 0], [6, 1], [7, 0]], wave: [[15, 4], [14, 5], [15, 6]] },
+    keller: { map: 'cellar', zweigling: [[1, 1], [3, 1], [4, 2]] },
+    finale: { map: 'hall', rankenhirte: [[5, 8]], zweigling: [[3, 8], [6, 8], [3, 9], [6, 9]] }
+  };
+  function nearFree(M, x, y, cols, rows) {
+    for (var r = 0; r < Math.max(cols, rows); r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; var cx = x + dx, cy = y + dy;
+      if (cx >= 0 && cy >= 0 && cx < cols && cy < rows && cellFree(M, cx, cy)) return [cx, cy];
+    }
+    return null;
+  }
+  // kind 'hero': all heroes at the bottom edge; 'foe': every enemy of the fight still standing that has no figure yet. Returns the count.
+  function autoPlace(kind, quiet) {
+    if (!VT.ras) return 0; var M = getMap(VT.key), cols = M.cols || Math.floor(VT.ras.w / VT.ras.cell), rows = M.rows || Math.floor(VT.ras.h / VT.ras.cell);
+    var sp = kind === 'foe' && C.enc && SPAWN[C.enc] && SPAWN[C.enc].map === VT.key ? SPAWN[C.enc] : null, cursor = {};
+    var list = kind === 'hero' ? HEROES.map(function (h) { return { t: 'hero', n: h.n, ch: h.n.charAt(0) }; }) : C.list.filter(function (c) { return !c.hero && c.hp > 0; }).map(function (c) { var key = c.tag === 'Welle 2' ? 'wave' : c.mon; return { t: 'foe', n: baseOf(c.name), num: numOf(c.name), ch: c.name.charAt(0), spot: sp && sp[key] ? key : null }; });
+    if (kind === 'foe' && !list.length) { if (!quiet) toast('Kein Kampf mit Gegnern aktiv'); return 0; }
     var placed = 0;
     list.forEach(function (tp) {
       if (M.tokens.some(function (t) { return t.t === tp.t && t.n === tp.n && (t.num || 0) === (tp.num || 0); })) return;
-      var ys = []; for (var y = 0; y < rows; y++) ys.push(kind === 'hero' ? rows - 1 - y : y);
-      outer: for (var yi = 0; yi < ys.length; yi++) for (var d = 0; d < cols; d++) { var x = Math.floor(cols / 2) + (d % 2 ? -(d + 1) / 2 | 0 : d / 2 | 0); if (x < 0 || x >= cols) continue; if (cellFree(M, x, ys[yi])) { M.tokens.push({ id: newId('t-'), t: tp.t, n: tp.n, num: tp.num || undefined, ch: tp.ch, x: x, y: ys[yi], s: 1, hid: false, c: [] }); placed++; break outer; } }
+      var at = null;
+      if (tp.spot) { var cells = sp[tp.spot], k = cursor[tp.spot] || 0; cursor[tp.spot] = k + 1; var want = cells[Math.min(k, cells.length - 1)]; at = nearFree(M, want[0], want[1], cols, rows); }
+      if (!at) {
+        var ys = []; for (var y = 0; y < rows; y++) ys.push(kind === 'hero' ? rows - 1 - y : y);
+        outer: for (var yi = 0; yi < ys.length; yi++) for (var d = 0; d < cols; d++) { var x = Math.floor(cols / 2) + (d % 2 ? -(d + 1) / 2 | 0 : d / 2 | 0); if (x < 0 || x >= cols) continue; if (cellFree(M, x, ys[yi])) { at = [x, ys[yi]]; break outer; } }
+      }
+      if (at) { M.tokens.push({ id: newId('t-'), t: tp.t, n: tp.n, num: tp.num || undefined, ch: tp.ch, x: at[0], y: at[1], s: 1, hid: false, c: [] }); placed++; }
     });
-    saveMaps(); draw(); schedulePush(); toast(placed + ' Figuren gesetzt');
+    saveMaps(); draw(); schedulePush(); if (!quiet) toast(placed + ' Figuren gesetzt');
+    return placed;
   }
   function renderTokSel() {
     var M = VT.key && getMap(VT.key), t = M && M.tokens.find(function (x) { return x.id === VT.sel; }), el = $('#tokSel');

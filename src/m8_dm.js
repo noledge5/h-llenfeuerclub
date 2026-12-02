@@ -43,6 +43,7 @@
       '.turncard .tip{margin:6px 0 0;font-size:.9rem;color:var(--ink-muted)}',
       '.turncard .next-up{margin:8px 0 0;font-size:.88rem;color:var(--ink-muted)}',
       '.bignext{width:100%;min-height:48px;font-size:1.05rem;margin-top:8px}',
+      '.wavenote{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 8px;padding:6px 10px;border-left:4px solid var(--wine);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--wine),var(--page) 92%);font-size:.95rem}',
       '.qpad{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}',
       '.qpad button{min-width:44px;min-height:40px;padding:0 8px;border-radius:var(--radius-sm);border:1px solid var(--gold-ink);background:color-mix(in srgb,var(--page),#fff 30%);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}',
       '.qpad.dmg button{border-color:var(--wine);color:var(--wine)}',
@@ -214,6 +215,32 @@
   })();
 
   /* ----- Kampf, einfacher ----- */
+  /* Replaces addMon of v5 (same name, declared later, so this one wins): a number is never given twice in one fight. v5 counted
+     the Zweiglinge still in the list, so after a beaten one was removed the second wave got "Zweigling 3" a second time, and the
+     figure of the living one showed the cross of the beaten one (second evening). The figures on the map are matched by name. */
+  function addMon(id, count, label) {
+    var m = MON[id], ini = rnd(20) + m.ini; // gleiche Gegnerart würfelt gemeinsam (DMG-Empfehlung)
+    var base = m.name + (label ? ' (' + label + ')' : '');
+    C.seq = C.seq || {};
+    var high = C.list.reduce(function (mx, c) { return c.mon === id ? Math.max(mx, numOf(c.name) || 1) : mx; }, 0);
+    var from = Math.max(C.seq[id] || 0, high), numbered = count > 1 || from > 0;
+    for (var i = 0; i < count; i++) {
+      var nm = numbered ? m.name + ' ' + (from + i + 1) : m.name;
+      C.list.push({ id: nid(), name: nm, mon: id, ini: ini, hp: m.hp, max: m.hp, ac: m.ac, cond: [], ds: [0, 0], tag: label || '' });
+    }
+    C.seq[id] = from + count;
+    return base;
+  }
+  // "Zweigling 3" -> 3 and "Zweigling"; a name without a number -> 0
+  function numOf(name) { var mt = /^(.*\S) (\d+)$/.exec(name || ''); return mt ? parseInt(mt[2], 10) : 0; }
+  function baseOf(name) { var mt = /^(.*\S) (\d+)$/.exec(name || ''); return mt ? mt[1] : name; }
+  // the second wave: when it comes, until it is there (Lu: "unclear when the second wave comes")
+  function waveNote() {
+    var e = C.enc && ENC[C.enc]; if (!e || !e.wave || C.waveDone || C.prompt === 'wave') return '';
+    var left = e.wave.round - C.round, what = e.wave.text.replace(/^Welle 2:\s*/, '');
+    return '<div class="wavenote"><span><b>Welle 2</b> ' + (left > 0 ? 'kommt zu Beginn von Runde ' + e.wave.round + (left === 1 ? ' (nächste Runde)' : ' (in ' + left + ' Runden)') : 'ist fällig') + ': ' + esc(what) + '.</span>' +
+      '<button class="btn quiet sm" type="button" data-act="wave">Jetzt holen</button></div>';
+  }
   var hpMode = {};
   function heroOf(c) { return c.hero && HEROES.filter(function (h) { return h.n === c.hero; })[0]; }
   function nextAlive(from) { for (var k = 1; k <= C.list.length; k++) { var j = (from + k) % C.list.length, x = C.list[j]; if (x && (x.hp > 0 || x.hero)) return x; } return null; }
@@ -257,6 +284,7 @@
         '<span class="row"><button class="btn ember sm" type="button" data-act="autoini">Für Fehlende würfeln</button><button class="btn quiet sm" type="button" data-act="sort">Fertig, sortieren</button></span></div>';
     }
     if (C.prompt === 'wave') html += '<div class="banner danger"><span>' + esc(ENC[C.enc].wave.text) + '</span><span class="row"><button class="btn danger sm" type="button" data-act="wave">Hinzufügen</button><button class="btn quiet sm" type="button" data-act="dismiss">Später</button></span></div>';
+    html += waveNote();
     if (C.prompt === 'lantern') html += '<div class="banner ember"><span><b>Rundenende:</b> Steht ein Gegner direkt neben der Laterne?</span><span class="row"><button class="btn ember sm" type="button" data-act="flicker">Ja, flackern</button><button class="btn quiet sm" type="button" data-act="dismiss">Nein</button></span></div>';
     if (C.lantern) {
       var L = C.lantern, outAll = L.out >= L.max;

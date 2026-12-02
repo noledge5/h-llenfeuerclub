@@ -9,18 +9,28 @@
   EV.combatChanged = function () {
     var down = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).length;
     var downN = C.list.filter(function (c) { return c.hero && c.hp <= 0; }).map(cName);
-    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, downN: downN, waveDone: C.waveDone, enc: C.enc, round: C.round };
+    var s = { active: C.active, out: C.lantern ? C.lantern.out : 0, max: C.lantern ? C.lantern.max : 0, down: down, downN: downN, waveDone: C.waveDone, enc: C.enc, round: C.round, prompt: C.prompt };
     if (prevC && BOOTED) { // event sounds, and the same moments in the Logbuch (Notizen)
       if (!prevC.active && s.active) { fireEv('fight'); logEv('Kampf beginnt' + (ENC[C.enc] ? ': ' + ENC[C.enc].name : '')); }
       if (prevC.active && !s.active) { fireEv('end'); logEv('Kampf vorbei' + (prevC.round ? ' nach ' + prevC.round + (prevC.round === 1 ? ' Runde' : ' Runden') : '')); }
       if (C.lantern && prevC.enc === s.enc && s.out > prevC.out) { fireEv(s.out >= s.max ? 'out' : 'flicker'); logEv(s.out >= s.max ? 'Die Laterne erlischt' : 'Die Laterne flackert (' + s.out + ' von ' + s.max + ' Flammen aus)'); }
       if (s.down > prevC.down) { fireEv('down'); logEv(downN.filter(function (n) { return prevC.downN.indexOf(n) < 0; }).join(', ') + ' auf 0 TP'); }
-      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) { fireEv('wave'); logEv('Welle 2 kommt'); }
+      if (prevC.active && s.active && !prevC.waveDone && s.waveDone && prevC.enc === s.enc) { fireEv('wave'); logEv('Welle 2 kommt'); wavePlace(); }
+      // the wave is due: say so wherever the DM is (the banner is only in the Kampf tab, the DM may be at the Spieltisch)
+      if (s.active && s.prompt === 'wave' && prevC.prompt !== 'wave' && ENC[C.enc] && ENC[C.enc].wave) toast('Runde ' + C.round + ': Welle 2 ist fällig (' + ENC[C.enc].wave.text.replace(/^Welle 2:\s*/, '') + '). Im Kampf auf „Hinzufügen“ tippen.');
       if (prevC.active !== s.active && AU.ctx) applyScenePlan(cur, s.active);
     }
     prevC = s;
     if (BOOTED) vttCombatChanged();
   };
+  // the second wave stands on the map at once when this fight is played with figures (at the Ostgasse on the Dorfplatz)
+  function wavePlace() {
+    var e = ENC[C.enc], what = e && e.wave ? e.wave.text.replace(/^Welle 2:\s*/, '') : '';
+    var M = VT.ras && getMap(VT.key), played = M && M.tokens.some(function (t) { return t.t === 'foe' && tokFighters(t).length; });
+    if (!played) { toast('Welle 2 ist da: ' + what + '. Am Spieltisch setzt „Kampf-Gegner setzen“ die Figuren.'); return; }
+    var n = autoPlace('foe', true);
+    toast('Welle 2 ist da: ' + what + '. ' + (n ? 'Sie stehen schon auf der Karte.' : ''));
+  }
   EV.dice = function (total, det, cls) {
     curDice = { id: SID + ':' + (++diceSeq), t: Date.now(), total: total, det: det, cls: cls || '' };
     if (cls === 'crit') { fireEv('nat20'); if (BOOTED) logEv('Natürliche 20'); } else if (cls === 'fail' && BOOTED) logEv('Natürliche 1');
@@ -35,7 +45,8 @@
       var cf = sceneCfg(i);
       // several maps: chips to switch the map that is shown (also at the beamer)
       var mp = cf.maps.length > 1 ? cf.maps.map(function (k) { return '<button class="chip" type="button" data-scmapk="' + k + '" aria-pressed="' + (k === VT.key) + '">' + esc(getMap(k).name || k) + '</button>'; }).join(' ') : esc(mapNames(cf));
-      bar.innerHTML = '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + mp + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
+      var runNote = RUN != null && RUN !== i ? '<p class="fine runnote">Ton und Beamer gehören noch zur Szene „' + esc(scenes[RUN].dataset.short) + '“. „Szene starten“ stellt hierher um.</p>' : '';
+      bar.innerHTML = runNote + '<button class="btn" type="button" data-start="' + i + '">Szene starten</button><div class="meta"><span><b>Karte</b>' + mp + '</span><span><b>Bild</b>' + (cf.mood ? esc((libMeta(cf.mood) || {}).name || '?') : 'keins') + '</span><span><b>Ton</b>' + esc(soundName(cf.music)) + '</span></div>' +
         '<button class="btn quiet sm" type="button" data-show="map">Karte zeigen</button><button class="btn quiet sm" type="button" data-show="mood">Bild zeigen</button><div class="beamline" data-beamline="scene"></div>';
     });
     renderBeamLine();
@@ -53,7 +64,8 @@
     if (st === 'map' && M) what += ' · ' + (M.name || VT.key) + (M.fogOn === false ? ' · ohne Nebel' : '');
     if (st === 'handout' && PB.handout) what += ' · ' + PB.handout.title;
     if (st === 'intro') { var it = introState(); what = deck === 'fb' ? 'Feedback-Runde' : 'Einführung'; if (it) what += ' · Folie ' + (it.i + 1) + ' von ' + it.n; }
-    var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>';
+    var txt = '<div class="bl-txt"><b>Am Beamer</b>' + esc(what) + (pwAlive() ? '' : ' · Beamer ist noch zu') + '</div>' +
+      (ST.send === 'manual' ? '<div class="verdict warn bl-warn">Senden steht auf „von Hand“: der Beamer zeigt erst nach „An Beamer senden“, was du änderst.<div class="row mt"><button class="btn sm" type="button" data-bl="auto">Wieder automatisch</button></div></div>' : '');
     $$('[data-scmapk]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.scmapk === VT.key)); });
     var here = { scene: scenes[cur] && scenes[cur].querySelector('[data-beamline="scene"]'), tisch: $('[data-beamline="tisch"]') };
     $$('[data-beamline]').forEach(function (el) { if (el !== here.scene && el !== here.tisch) el.innerHTML = ''; });
@@ -87,6 +99,7 @@
     var M = getMap(VT.key);
     if (b.dataset.bl === 'reveal') { fogAll(M, 0); toast('Alles aufgedeckt. Am Spieltisch nimmst du es mit „↶ Nebel“ zurück.'); }
     else if (b.dataset.bl === 'fogoff') { setFogOn(false); toast('Nebel aus: die Kinder sehen die ganze Karte. Am Spieltisch („Nebel“) schaltest du ihn wieder ein.'); }
+    else if (b.dataset.bl === 'auto') { ST.send = 'auto'; saveST(); $('#vttSend').value = 'auto'; $('#vttPush').hidden = true; pushState(); toast('Der Beamer folgt wieder jeder Änderung.'); }
     else if (b.dataset.bl === 'tisch') { showView('tisch'); setTool('reveal'); toast('Mit dem Pinsel über die Karte malen deckt auf. „Raum“ deckt ein Rechteck auf.'); }
   });
   $('#scenes').addEventListener('click', function (e) {
@@ -106,8 +119,17 @@
   $$('#scenes .handout').forEach(function (h, i) { h.dataset.ho = 'h' + i; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ho-btn'; b.textContent = 'Auf Beamer zeigen'; h.appendChild(b); });
   // first: the scene starts with its first map; otherwise any map of the scene that is already shown stays
   function loadSceneMap(i, first) { var cf = sceneCfg(i); if (!cf.maps.length) return Promise.resolve(); if (VT.ras && (first ? VT.key === cf.maps[0] : cf.maps.indexOf(VT.key) >= 0)) return Promise.resolve(); return loadVtt(cf.maps[0]); }
+  /* The scene whose sound, map and beamer run now (only in memory: after a reload nothing runs until "Szene starten").
+     "Weiter" from that scene starts the next one (second evening: "Weiter" only turned the page and the music never came);
+     the stepper and "Zurück" only show a scene. */
+  var RUN = null;
+  $('#nextScene').addEventListener('click', function () { if (RUN != null && RUN === cur - 1) { auResume(); startScene(cur); } }); // v5 has already turned the page
   function startScene(i) {
+    RUN = i;
     showScene(i, true); logEv('Szene gestartet: ' + scenes[i].querySelector('.scene-head h3').textContent);
+    renderSceneBars();
+    // the cards for before the game (Probelauf, Einführung) fold away once the game runs
+    ['#checkCtl', '#introCtl'].forEach(function (s) { var d = $(s); if (d && d.open) d.open = false; });
     var cf = sceneCfg(i);
     applyScenePlan(i, C.active);
     loadSceneMap(i, true).then(function () {
@@ -143,7 +165,10 @@
   function setVolUi() { $('#masterVol').value = ST.vol; $('#muteBtn').setAttribute('aria-pressed', String(ST.mute)); $('#muteBtn').style.opacity = ST.mute ? .55 : 1; }
   $('#masterVol').addEventListener('input', function () { ST.vol = parseInt(this.value, 10); ST.mute = false; saveST(); setVolUi(); auResume(); setMaster(); });
   $('#muteBtn').addEventListener('click', function () { ST.mute = !ST.mute; saveST(); setVolUi(); setMaster(); });
-  document.addEventListener('pointerdown', function () { if (AU.ctx && AU.ctx.state !== 'running') auResume(); }, { once: false });
+  document.addEventListener('pointerdown', function () {
+    if (AU.ctx && AU.ctx.state !== 'running') auResume();
+    var h = AU.music.h; if (h && h.el && h.el.paused && !h.el.error) h.el.play().catch(function () {}); // a piece the browser did not let start
+  }, { once: false });
 
   /* ----- Sound-Ansicht ----- */
   function optsFor(kind, sel) {
@@ -158,6 +183,7 @@
     $('#chMusic').innerHTML = '<p class="fine">Für die Szene <b>' + esc(nm) + '</b>. Änderungen gelten sofort und werden für die Szene gemerkt.</p>' +
       '<label class="field">Musik (Überblendung 3 s)<select data-snd="music">' + optsFor('music', cf.music) + '</select></label>' +
       '<label class="field">Kampfmusik (läuft während eines Kampfes)<select data-snd="comb">' + optsFor('music', cf.comb) + '</select></label>' +
+      '<label class="field">Lautstärke Musik (alle Szenen) <span id="mvolOut">' + Math.round((ST.mvol == null ? 1 : ST.mvol) * 100) + ' %</span><input type="range" id="mvol" min="0" max="150" step="5" value="' + Math.round((ST.mvol == null ? 1 : ST.mvol) * 100) + '"></label>' +
       '<p class="fine">Eingebaute Musik: Kevin MacLeod (incompetech.com), Lizenz Creative Commons BY 4.0. Atmosphäre und Effekte: Aufnahmen von freesound.org (CC0). Eigene Stücke legst du unten in der Bibliothek ab.</p>';
     var h = ''; for (var i = 0; i < 3; i++) { var id = cf.atmo[i] || ''; h += '<div class="chrow"><label class="field">Spur ' + (i + 1) + '<select data-snd="atmo" data-i="' + i + '">' + optsFor('atmo', id) + '</select></label><label class="field">Lautstärke<input type="range" data-vol="' + esc(id) + '" min="0" max="100" value="' + Math.round((ST.avol[id] == null ? 0.6 : ST.avol[id]) * 100) + '"' + (id ? '' : ' disabled') + '></label></div>'; }
     $('#chAtmo').innerHTML = h;
@@ -183,7 +209,9 @@
       var id = b.dataset.libDel; Object.keys(ST.moodMusic).forEach(function (k) { if (ST.moodMusic[k] === id) delete ST.moodMusic[k]; }); removeMedia(id).then(function () { Object.keys(ST.scenes).forEach(function (k) { var o = ST.scenes[k]; if (o.music === id) o.music = null; if (o.comb === id) o.comb = null; if (o.atmo) o.atmo = o.atmo.map(function (x) { return x === id ? '' : x; }); if (o.fx) o.fx = o.fx.map(function (x) { return x === id ? '' : x; }); }); saveST(); delete fxBuf[id]; if (AU.music.id === id) playMusic(null, 1); if (AU.atmo[id]) setAtmo(Object.keys(AU.atmo).filter(function (k) { return k !== id; }), 1); renderSoundView(); renderFxBar(); renderSceneBars(); });
     }
   });
+  $('#v-sound').addEventListener('input', function (e) { if (e.target.id === 'mvol') { setMusicVol(e.target.value / 100); $('#mvolOut').textContent = e.target.value + ' %'; } });
   $('#v-sound').addEventListener('change', function (e) {
+    if (e.target.id === 'mvol') return;
     var t = e.target, cf = sceneCfg(cur);
     if (t.dataset.vol != null && t.dataset.vol !== '') return setAtmoVol(t.dataset.vol, t.value / 100);
     if (t.dataset.ev) { ST.evsnd[t.dataset.ev] = t.value; saveST(); return; }

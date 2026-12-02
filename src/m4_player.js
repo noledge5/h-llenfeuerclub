@@ -88,6 +88,9 @@
       h += '</div>';
       if (I.lantern) { h += '<div class="lan"><span>Laterne</span>'; for (var i = 0; i < I.lantern.max; i++) h += '<i class="fl' + (i >= I.lantern.max - I.lantern.out ? ' out' : '') + '"></i>'; h += '</div>'; }
       el.innerHTML = h;
+      // many in the fight: the medallions shrink until the row fits the 1920 px of the stage (11 did not fit on the second evening)
+      var row = el.querySelector('.row'), n = I.items.length, room = 1920 - 80 - 160 - 30 - (I.lantern ? 250 : 0), need = n * 178 + (n - 1) * 26 + 20;
+      row.style.zoom = need > room ? Math.max(0.45, room / need).toFixed(3) : '';
     }
     function renderDice() {
       var D = S.dice, el = $('#dice');
@@ -330,12 +333,14 @@
   function currentModelKey() { return VT && VT.key; }
   function initState() {
     if (!ST.initShow || !C.active || !C.list.length || needIni()) return null;
+    // more than 8 in the fight: beaten enemies leave the bar (their figure on the map is crossed out), so the rest fits the beamer
+    var many = C.list.length > 8;
     return {
       round: C.round,
       items: C.list.map(function (c, i) {
         var f = c.hp / c.max;
         return { n: cName(c), side: c.hero ? 'hero' : 'foe', hp: c.hero ? f : null, dead: c.hp <= 0, active: i === C.turn, word: c.hp <= 0 ? 'besiegt' : f <= 0.25 ? 'schwer verletzt' : f < 1 ? 'verletzt' : 'unverletzt' };
-      }),
+      }).filter(function (it) { return !many || it.side === 'hero' || !it.dead || it.active; }),
       lantern: C.lantern ? { max: C.lantern.max, out: C.lantern.out } : null
     };
   }

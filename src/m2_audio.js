@@ -7,11 +7,15 @@
     if (AU.ctx) return AU.ctx;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     var c = AU.ctx = new AC();
+    // the audio device failed (speakers or headphones changed, the projector took over the sound): Chrome fires "error" and the
+    // context stays silent. Then a new context is built and music and atmosphere start again; at most three times a minute.
+    c.addEventListener('error', function () { if (c === AU.ctx) auFailed(); });
     AU.master = c.createGain(); AU.master.gain.value = ST.mute ? 0 : Math.pow(ST.vol / 100, 1.6);
     // soft limiter: quiet sounds pass unchanged, peaks bend towards 0.73 and can never clip
     var lim = c.createWaveShaper(), curve = new Float32Array(2049); for (var q = 0; q < 2049; q++) { var x = q / 1024 - 1; curve[q] = Math.tanh(1.1 * x) / 1.1; }
     lim.curve = curve; lim.oversample = '2x'; AU.master.connect(lim); lim.connect(c.destination);
-    ['music', 'atmo', 'fx'].forEach(function (k) { var g = c.createGain(); g.gain.value = k === 'fx' ? 0.75 : 1; g.connect(AU.master); AU.bus[k] = g; });
+    ['music', 'atmo', 'fx'].forEach(function (k) { var g = c.createGain(); g.gain.value = k === 'fx' ? 0.75 : k === 'music' ? musicGain() : 1; g.connect(AU.master); AU.bus[k] = g; });
+    AU.musAn = c.createAnalyser(); AU.musAn.fftSize = 32768; AU.bus.music.connect(AU.musAn); // the Probelauf listens whether music arrives
     var rl = c.sampleRate * 3, ir = c.createBuffer(2, rl, c.sampleRate); for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch); for (var i2 = 0; i2 < rl; i2++) dd[i2] = (Math.random() * 2 - 1) * Math.pow(1 - i2 / rl, 2.6); }
     AU.ir = ir;
     var n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0), b0 = 0, b1 = 0, b2 = 0;
@@ -19,11 +23,32 @@
     AU.noise = n;
     return c;
   }
+  var auFails = [];
+  function auFailed() {
+    AU.err = Date.now(); auFails = auFails.filter(function (t) { return AU.err - t < 60000; }); auFails.push(AU.err);
+    if (auFails.length > 3) { toast('Der Ton ist ausgefallen und kommt nicht wieder. Prüfe am Laptop die Tonausgabe (Lautsprecher) und lade die Seite neu.'); return; }
+    toast('Der Ton ist ausgefallen (Lautsprecher gewechselt?). Er startet neu.');
+    setTimeout(auRestart, 400);
+  }
+  function auRestart() {
+    var mid = AU.music.id, at = Object.keys(AU.atmo), old = AU.ctx;
+    try { if (AU.music.h) AU.music.h.stop(); at.forEach(function (k) { var e = AU.atmo[k]; if (e && e.h) e.h.stop(); }); } catch (e) {}
+    AU.ctx = null; AU.music = { cur: null, nodes: [] }; AU.atmo = {}; AU.musAn = null;
+    try { old.close(); } catch (e) {}
+    auResume(); if (!AU.ctx) return;
+    if (mid) playMusic(mid, 1, true);
+    if (at.length) setAtmo(at, 1);
+  }
   function auResume() {
     var c = auInit(); if (!c) return;
     if (c.state !== 'running') c.resume().then(auUi, auUi); else auUi();
   }
   function auUi() { var on = AU.ctx && AU.ctx.state === 'running'; $('#audioOn').hidden = !!on; var h = $('#audioHint'); if (h) h.textContent = on ? 'Ton ist aktiv. Die Lautstärke regelst du oben rechts.' : 'Browser spielen erst nach einem Klick Ton ab. Tippe auf „Ton aktivieren“.'; }
+  // music volume (Sound → Musik, 0 to 150 %) times the dip while reading aloud
+  function musicGain() { return (ST.mvol == null ? 1 : ST.mvol) * (AU.ducked ? 0.3 : 1); }
+  function setMusicVol(v) { ST.mvol = v; saveST(); if (AU.ctx) AU.bus.music.gain.setTargetAtTime(musicGain(), AU.ctx.currentTime, 0.05); }
+  // loudness of the music that reaches the speakers right now (the last 0.7 s), 0 when no sound runs
+  function musicRms() { if (!AU.musAn || AU.ctx.state !== 'running') return 0; var d = new Float32Array(AU.musAn.fftSize), s = 0; AU.musAn.getFloatTimeDomainData(d); for (var i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }
   function setMaster() { if (!AU.master) return; AU.master.gain.setTargetAtTime(ST.mute ? 0 : Math.pow(ST.vol / 100, 1.6), AU.ctx.currentTime, 0.05); }
   function noiseSrc(rate) { var s = AU.ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true; s.playbackRate.value = rate || 1; s.start(0, Math.random() * 2); return s; }
 
@@ -73,14 +98,18 @@
   };
   /* Recorded music (built in): five pieces by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (assets/music/CREDITS.md).
      build.py embeds them as Ogg Opus (base64) in <script type="text/plain" id="rec-…"> blocks after the main script; the
-     first play turns one into a blob URL. trim evens out their loudness (measured RMS 0.03 to 0.26) so the music sits
-     under the voice. A browser without Opus plays the synthesised bed of the mood instead (MOODS below). */
+     first play turns one into a blob URL. trim brings every piece to the same loudness: the RMS of the whole piece (400 ms
+     blocks above -50 dB) was 0.024 (Lost Frontier) to 0.245 (Village Consort); times trim it is about 0.085, which at the default
+     volume of 80 % gives about -24 dBFS at the speakers, as loud as the effects. Before the second evening the trims aimed at
+     0.06 from a short excerpt: the quiet pieces came out at -30 to -38 dBFS and the music was not heard in the classroom.
+     Night stays 3 dB lower so its drum hits (peak 0.98) do not hit the limiter. A browser without Opus, or a piece that does
+     not start, plays the synthesised bed of the mood instead (MOODS below, watchMusic). */
   var REC = {
-    'syn:pad-day': { el: 'rec-day', t: 'Village Consort', trim: 0.25 },
-    'syn:pad-night': { el: 'rec-night', t: 'The Path of the Goblin King', trim: 0.9 },
-    'syn:pad-wonder': { el: 'rec-wonder', t: 'Frost Waltz', trim: 0.5 },
-    'syn:pad-tension': { el: 'rec-tension', t: 'Lost Frontier', trim: 1.5 },
-    'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.32 }
+    'syn:pad-day': { el: 'rec-day', t: 'Village Consort', trim: 0.35 },
+    'syn:pad-night': { el: 'rec-night', t: 'The Path of the Goblin King', trim: 1.4 },
+    'syn:pad-wonder': { el: 'rec-wonder', t: 'Frost Waltz', trim: 0.78 },
+    'syn:pad-tension': { el: 'rec-tension', t: 'Lost Frontier', trim: 3.5 },
+    'syn:pad-fight': { el: 'rec-fight', t: 'Clash Defiant', trim: 0.43 }
   };
   var recUrls = {}, canOpus = null;
   // bytes of an embedded Ogg Opus block, or null (no block, or a browser without Opus)
@@ -270,7 +299,7 @@
     // liefert Promise<{stop(), el?}> ; Schleife
     // own music for a mood (Sound → Musik je Stimmung) replaces the built-in piece in every scene
     var own = (MOODS[id] || REC[id]) && ST.moodMusic[id] && libMeta(ST.moodMusic[id]);
-    if (own) return getUrl(own.id).then(function (u) { return u ? mediaSource(u, bus) : null; });
+    if (own) return getUrl(own.id).then(function (u) { if (!u) return null; var h = mediaSource(u, bus); h.own = true; return h; });
     var bp = SND[id] && SND[id].loop && sndBuffer(id);
     if (bp) return bp.then(function (buf) {
       if (!buf) { var gs = AU.ctx.createGain(); gs.connect(bus); return { gain: gs, stop: SYN_LOOPS[id](gs) }; }
@@ -290,11 +319,32 @@
   function playMusic(id, sec, force) {
     if (!auInit()) return; sec = sec == null ? 3 : sec;
     if (AU.music.id === id && !force) return;
-    var tok = ++musicToken, old = AU.music.h; AU.music.id = id; AU.music.h = null;
+    var tok = ++musicToken, old = AU.music.h; AU.music.id = id; AU.music.h = null; AU.music.t0 = Date.now();
     if (old) fadeOut(old, sec);
     renderNow();
     if (!id) return;
-    mkSource(id, AU.bus.music).then(function (h) { if (!h) { toast('Musik nicht gefunden'); return; } if (tok !== musicToken) { h.stop(); return; } AU.music.h = h; fadeIn(h.gain, 1, sec); });
+    mkSource(id, AU.bus.music).then(function (h) { if (!h) { toast('Musik nicht gefunden'); return; } if (tok !== musicToken) { h.stop(); return; } AU.music.h = h; fadeIn(h.gain, 1, sec); if (h.el) watchMusic(h, id, tok); });
+  }
+  /* A recording that does not start (blocked, a broken own file, no codec) used to stay silent without a word. After 5 s it is
+     asked once more to play; after 7.5 s an own piece gives way to the built-in one and that one to the synthesised bed. */
+  function watchMusic(h, id, tok) {
+    var el = h.el, t0 = el.currentTime;
+    function fine() { return !el.error && !el.paused && el.currentTime > t0 + 0.5; }
+    function mine() { return tok === musicToken && AU.music.h === h && AU.ctx.state === 'running'; }
+    setTimeout(function () {
+      if (!mine() || fine()) return;
+      if (!el.error) el.play().catch(function () {});
+      setTimeout(function () {
+        if (!mine() || fine()) return;
+        var ru = h.own && REC[id] && recUrl(id), nh;
+        if (ru) nh = mediaSource(ru, AU.bus.music, REC[id].trim);
+        else if (MOODS[id] || REC[id]) { var g0 = AU.ctx.createGain(); g0.connect(AU.bus.music); nh = { gain: g0, stop: musicBed(MOODS[id] ? id : 'syn:pad-night', g0) }; }
+        else { toast('Die Musik „' + soundName(id) + '“ lässt sich nicht abspielen.'); return; }
+        h.stop(); try { h.gain.disconnect(); } catch (e) {}
+        AU.music.h = nh; fadeIn(nh.gain, 1, 1); if (nh.el) watchMusic(nh, id, tok);
+        toast('Die Musik „' + soundName(id) + '“ startet nicht. Es spielt ' + (ru ? 'das eingebaute Stück' : 'Ersatzmusik') + '.');
+      }, 2500);
+    }, 5000);
   }
   function setAtmo(ids, sec) {
     if (!auInit()) return; ids = (ids || []).filter(Boolean).slice(0, 3); // empty slots stay empty
@@ -317,7 +367,7 @@
   }
   function duck(on) {
     AU.ducked = on; $('#duckBtn').setAttribute('aria-pressed', String(on));
-    if (AU.ctx) { AU.bus.music.gain.setTargetAtTime(on ? 0.3 : 1, AU.ctx.currentTime, 0.25); AU.bus.atmo.gain.setTargetAtTime(on ? 0.5 : 1, AU.ctx.currentTime, 0.25); }
+    if (AU.ctx) { AU.bus.music.gain.setTargetAtTime(musicGain(), AU.ctx.currentTime, 0.25); AU.bus.atmo.gain.setTargetAtTime(on ? 0.5 : 1, AU.ctx.currentTime, 0.25); }
   }
   function panic() {
     if (!AU.ctx) return; var t = AU.ctx.currentTime, m = AU.master.gain;
