@@ -5,7 +5,8 @@
   "scripts": {
     "build": "python3 build.py",
     "check": "bash tests/check.sh",
-    "test": "node tests/run.cjs"
+    "test": "node tests/run.cjs",
+    "atlas": "bash atlas/tools/build_atlas.sh"
   },
   "devDependencies": {
     "axe-core": "^4.10.2",
