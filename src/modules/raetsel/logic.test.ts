@@ -19,3 +19,8 @@ describe('library', () => {
   it('25 traps, 60 riddles', () => { expect(TRAPS.length).toBe(25); expect(new Set(TRAPS.map((t) => t.name)).size).toBe(25); expect(RIDDLES.length).toBe(60); expect(RIDDLES.every((r) => r.q && r.a && r.h)).toBe(true); });
   it('damage grows with the tier', () => { expect(damageFor('2d10', 1)).toBe('2d10'); expect(damageFor('2d10', 2)).toBe('4d10'); expect(damageFor('1d6+2', 4)).toBe('6d6+2'); });
 });
+
+it('trap effects exist in the effect library', async () => {
+  const { trapSeeds } = await import('./traps'); const { resolveBuiltin } = await import('@/modules/effekte/builtin');
+  for (const t of trapSeeds()) if ((t.data as any).fx) expect(resolveBuiltin((t.data as any).fx), `${t.name}: ${(t.data as any).fx}`).toBeTruthy();
+});

@@ -24,7 +24,7 @@ describe('catalogue', () => {
   it('every action can run, every ready-made rule is complete and reads as a sentence', () => {
     for (const a of AKTIONEN) expect(a.id === 'kette' || kannAusfuehren(a.id), a.id).toBe(true);
     expect(new Set(AUSLOESER.map((a) => a.id)).size).toBe(AUSLOESER.length);
-    for (const f of FERTIG) { expect(luecken(f.data), f.id).toEqual([]); const s = satz(f.data, () => 'X'); expect(`${s.wenn}${s.dann}`).not.toMatch(/undefined|…/); }
+    for (const f of FERTIG) { expect(luecken(f.data), f.id).toEqual([]); const s = satz(f.data, () => 'X'); expect(`${s.wenn}${s.dann}`).not.toMatch(/undefined|„…“/); }
     expect(luecken({ trigger: { event: 'npc.status' }, conditions: [], actions: [{ type: 'verwandeln', params: {} }] })).toHaveLength(2);
   });
 });

@@ -86,7 +86,7 @@ function Runde({ s, bitte, code }: { s: SpielerState; bitte: Bitte; code: string
       : tab === 'karte' ? <Szene teile={t} bitte={bitte} /> : tab === 'wissen' ? <Wissen list={t.wissen ?? []} neu={seen.neu} gesehen={seen.merke} /> : tab === 'runde' ? <Tisch teile={t} bitte={bitte} /> : <Notizen code={code} darf={du.rechte.notizen} bitte={bitte} />}
     <nav className="rd-tasten" role="tablist">{tabs.map(([id, label, I, dot]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><I aria-hidden />{label}{dot && <i aria-label="neu" />}</button>)}</nav>
     {t.wuerfe?.[0] && tab !== 'karte' && <div style={{ position: 'fixed', left: 0, right: 0, bottom: 74, height: 340, containerType: 'size', pointerEvents: 'none' } as CSSProperties}><Wurf roll={t.wuerfe[0]} /></div>}
-    {t.zettel && t.zettel.id !== zettelZu && <Modal title={t.zettel.blatt.name} onClose={() => { setZettelZu(t.zettel!.id); write('hfc-spieler-zettel', t.zettel!.id); }}><p style={{ marginBottom: 8 }}>Das liest nur du.</p><div className="rd-lesen"><Blatt data={t.zettel.blatt.data as any} title={t.zettel.blatt.name} image={t.zettel.blatt.image} /></div></Modal>}
+    {t.zettel && t.zettel.id !== zettelZu && <Modal title={t.zettel.blatt.name} onClose={() => { setZettelZu(t.zettel!.id); write('hfc-spieler-zettel', t.zettel!.id); }}><p style={{ marginBottom: 8 }}>Das liest nur du.</p><Schrift e={t.zettel.blatt} /></Modal>}
     {s.ruf && s.ruf.id !== rufZu && <div className="rd-ruf" role="alertdialog" aria-label={s.ruf.text}><Bell aria-hidden /><h1>{s.ruf.text}</h1><Button size="gross" variant="haupt" onClick={() => setRufZu(s.ruf!.id)}>Ich komme</Button></div>}
   </div>;
 }
@@ -161,9 +161,14 @@ function Wissen({ list, neu, gesehen }: { list: Entity<any>[]; neu: Set<Id>; ges
     {kinds.map((k) => <section key={k} className="stapel" style={{ '--s': '6px' } as CSSProperties}><h2 className="rd-titel">{kindInfo(k).many}</h2>{hits.filter((x) => x.kind === k).slice(0, 60).map((x) => <button key={x.id} type="button" className="rd-knopfreihe" onClick={() => { gesehen(x.id); setId(x.id); }}><EntityImage entity={x} size={44} /><span style={{ flex: 1 }}><b>{x.name}</b><small>{x.summary ?? (k === 'npc' ? x.data.job : k === 'quest' ? STATUS[x.data.status] : '')}</small></span>{neu.has(x.id) && <Chip color="var(--glut)">Neu</Chip>}</button>)}</section>)}</main>;
 }
 const ORDER = ['quest', 'handout', 'npc', 'place', 'faction', 'note', 'session', 'lore', 'event', 'item', 'monster', 'tracker'], STATUS: Record<string, string> = { geruecht: 'Gerücht', offen: 'Offen', aktiv: 'Läuft', erledigt: 'Erledigt', gescheitert: 'Gescheitert' };
+/** The prop, and its text once more in a size that can be read on a phone. Signs and invisible ink stay a riddle. */
+function Schrift({ e }: { e: Entity<any> }) {
+  const d = e.data, klar = d.form !== 'buch' && (d.language ? d.translated : d.style !== 'geheim' || d.revealed);
+  return <><div className="rd-lesen"><Blatt data={d} title={e.name} image={e.image} /></div>{klar && d.text?.trim() && <p className="rd-abschrift">{d.text}</p>}</>;
+}
 function Inhalt({ e }: { e: Entity<any> }): ReactNode {
   const d = e.data;
-  return <>{e.kind === 'handout' && <div className="rd-lesen"><Blatt data={d} title={e.name} image={e.image} /></div>}{e.kind === 'quest' && <ul className="stapel" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{(d.goals ?? []).map((g: any) => <li key={g.id} className="reihe" style={g.done ? { textDecoration: 'line-through' } : undefined}><i className={`rd-punkt ${g.done ? 'bereit' : 'da'}`} />{g.text}{g.optional ? ' (wenn ihr wollt)' : ''}</li>)}{!!d.reward?.gold && <li>Belohnung: {d.reward.gold} Gold</li>}{d.reward?.text && <li>Belohnung: {d.reward.text}</li>}</ul>}
+  return <>{e.kind === 'handout' && <Schrift e={e} />}{e.kind === 'quest' && <ul className="stapel" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{(d.goals ?? []).map((g: any) => <li key={g.id} className="reihe" style={g.done ? { textDecoration: 'line-through' } : undefined}><i className={`rd-punkt ${g.done ? 'bereit' : 'da'}`} />{g.text}{g.optional ? ' (wenn ihr wollt)' : ''}</li>)}{!!d.reward?.gold && <li>Belohnung: {d.reward.gold} Gold</li>}{d.reward?.text && <li>Belohnung: {d.reward.text}</li>}</ul>}
     {e.kind === 'npc' && <p>{[d.job, d.species, d.age].filter(Boolean).join(', ')}</p>}{e.kind === 'tracker' && <><Meter value={d.value} max={d.max} label={e.name} /><p>{d.value} von {d.max}</p></>}{e.kind === 'session' && <Markdown text={d.recap} />}{e.kind === 'monster' && d.lore?.map((l: any, i: number) => <p key={i}>{l.text}</p>)}<Markdown text={e.body} /></>;
 }
 function Tisch({ teile, bitte }: { teile: Partial<Teile>; bitte: Bitte }) {

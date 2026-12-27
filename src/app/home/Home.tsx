@@ -71,7 +71,7 @@ export function Home() {
   };
 
   return <div className="start">
-    <header className="held">
+    <header className="held-buehne">
       <Panorama daylight={campaign ? now.daylight : 0} moon={campaign ? now.moon : 0.44} weather={c?.weather?.kind ?? 'klar'} scenery={c?.scenery ?? 'glut'} quality={quality} />
       <div className="held-kopf"><a className="wortmarke" href="#/"><Flame aria-hidden />Höllenfeuerclub</a><span className="fuell" /><CampaignSwitch active={campaign} />
         <button type="button" className="kopf-suche" onClick={() => setSearch(true)}><Search aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button></div>

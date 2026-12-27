@@ -205,11 +205,11 @@ export function solution(type: PuzzleType, level: Level, seed: string, s: State)
   switch (type) {
     case 'zahlen': return `Der Code lautet ${numberLock(level, seed).code.join(' ')}.`;
     case 'kombi': return `Von links: ${gemLock(level, seed).code.map((c) => GEMS[c]).join(', ')}.`;
-    case 'schiebe': return 'Von oben links Reihe für Reihe ordnen. Die letzten beiden Platten einer Reihe zusammen einschieben. Mit „Lösen“ springt das Relief auf.';
+    case 'schiebe': return 'Von oben links Reihe für Reihe ordnen. Die letzten beiden Platten einer Reihe zusammen einschieben. Zur Not hilft „Als gelöst werten“.';
     case 'runen': return `Folge: ${sequence('runen', level, seed).map((i) => RUNES[i]).join(' ')}`;
     case 'klang': return `Melodie: ${sequence('klang', level, seed).map((i) => `${i + 1}. Glocke (${NOTE_NAMES[i]})`).join(', ')}`;
     case 'paare': { const c = pairCards(level, seed), n = level === 1 ? 4 : level === 2 ? 4 : 5; return [...new Set(c)].map((id) => { const at = c.map((x, i) => (x === id ? i : -1)).filter((i) => i >= 0); return at.map((i) => `Reihe ${Math.floor(i / n) + 1} Platz ${(i % n) + 1}`).join(' und '); }).join('; '); }
-    case 'labyrinth': return `Kürzester Weg: ${mazePath(maze(level, seed), s.at).length - 1} Schritte. Er ist unten eingezeichnet, solange du auf „Lösung“ stehst.`;
+    case 'labyrinth': return `Kürzester Weg: ${mazePath(maze(level, seed), s.at).length - 1} Schritte. „Lösung im Gerät zeigen“ zeichnet ihn ein.`;
     case 'spiegel': { const p = mirrorPuzzle(level, seed), hit = trace(p, p.mirrors).points.slice(1, -1), bad = hit.filter(([x, y]) => s.m[x + y * p.n] !== p.mirrors[x + y * p.n]); return bad.length ? `Drehe noch: ${bad.map(([x, y]) => `Reihe ${y + 1} Spalte ${x + 1}`).join(', ')}.` : 'Alle Spiegel stehen richtig.'; }
     case 'hebel': { const n = fireSize(level); return `Noch berühren: ${s.open.map((p: number, i: number) => (p ? `Reihe ${Math.floor(i / n) + 1} Schale ${(i % n) + 1}` : '')).filter(Boolean).join(', ') || 'nichts'}. Die Reihenfolge ist egal.`; }
     case 'logik': { const g = guards(level, seed); return `Der Weg liegt hinter ${GUARDS[g.door].dat}. Es ${g.liars.length === 1 ? 'lügt' : 'lügen'}: ${g.liars.map((i) => GUARDS[i].name).join(' und ')}.`; }

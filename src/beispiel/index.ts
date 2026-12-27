@@ -4,6 +4,7 @@ import { remapEntities } from '@/modules/kampagnen/kopie';
 import { EXAMPLE_ID, make, NOW } from './basis';
 import { encounters, heroes, items, monsters, playlists, shops } from './figuren';
 import { adventures, handouts, notes, quests, scenes, sessions, todos, trackers } from './geschichte';
+import { MINE_MAP, maps } from './karte';
 import { events, factions, lore, npcs, places } from './welt';
 
 export { EXAMPLE_ID } from './basis';
@@ -22,7 +23,8 @@ const campaign = () => make('campaign', EXAMPLE_ID, {
 
 /** Everything of the example, linked by fixed ids. Pure, for tests too. */
 export function exampleEntities(now = Date.now()): Entity<any>[] {
-  const rows: Entity<any>[] = [campaign(), ...places(), ...factions(), ...npcs(), ...lore(), ...events(), ...adventures(), ...scenes(), ...quests(), ...trackers(), ...handouts(), ...sessions(now), ...todos(now), ...notes(), ...playlists(), ...items(), ...monsters(), ...encounters(), ...shops(), ...heroes()];
+  const foes = monsters();
+  const rows: Entity<any>[] = [campaign(), ...places(), ...factions(), ...npcs(), ...lore(), ...events(), ...adventures(), ...scenes(), ...quests(), ...trackers(), ...handouts(), ...sessions(now), ...todos(now), ...notes(), ...playlists(), ...items(), ...foes, ...maps(foes), ...encounters(), ...shops(), ...heroes()];
   // staggered, so that "last edited" shows a sensible order: the campaign first, then the newest work
   return rows.map((e, i) => ({ ...e, createdAt: now - 45 * 86_400_000 + i * 60_000, updatedAt: now - (i + 1) * 90_000 }));
 }
@@ -30,12 +32,15 @@ export function exampleEntities(now = Date.now()): Entity<any>[] {
 /** Writes the example and returns its campaign id. A second one gets new ids, so nothing you changed is overwritten. */
 export async function createExample(): Promise<Id> {
   let rows = exampleEntities();
-  let id: Id = EXAMPLE_ID;
+  let id: Id = EXAMPLE_ID, mine: Id = MINE_MAP;
   if (await db.entities.get(EXAMPLE_ID)) {
     const copy = remapEntities(rows);
     rows = copy.entities;
     id = copy.map.get(EXAMPLE_ID)!;
+    mine = copy.map.get(MINE_MAP)!;
   }
   await db.entities.bulkPut(rows);
+  // the picture of the map is painted in the browser; the table works without it if that fails
+  if (typeof document !== 'undefined') await import('@/modules/karteneditor/backen').then((m) => m.bakeMap(mine)).catch((e) => console.warn('Kartenbild', e));
   return id;
 }

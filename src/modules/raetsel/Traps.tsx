@@ -1,6 +1,6 @@
 import { type CSSProperties, useMemo, useState } from 'react';
 import { emit } from '@/core/bus';
-import { createEntity, duplicateEntity, updateEntity } from '@/core/db';
+import { createEntity, db, duplicateEntity, updateEntity } from '@/core/db';
 import { isDice, roll } from '@/core/dice';
 import { useCampaignId, useEntities } from '@/core/hooks';
 import { moduleHref, navigate } from '@/core/router';
@@ -36,17 +36,17 @@ export function TrapList() {
 
 interface Outcome { attack?: number; hit?: boolean; damage?: number; text: string }
 export function TrapEditor({ e }: { e: Entity<'trap'> }) {
-  const campaign = useCampaignId(), d = useMemo(() => trapOf(e), [e]), lib = e.campaignId === null, [log, setLog] = useState<Record<number, Outcome>>({}), [ac, setAc] = useState(14);
-  const I = ICON[d.family];
+  const campaign = useCampaignId(), lib = e.campaignId === null, [libTier, setLibTier] = useState<Tier>(1), d = useMemo(() => ({ ...trapOf(e), ...(lib ? { tier: libTier } : {}) }), [e, lib, libTier]), [log, setLog] = useState<Record<number, Outcome>>({}), [ac, setAc] = useState(14);
+  const I = ICON[d.family], { mapId, objectId } = e.data as { mapId?: string; objectId?: string };
   const save = (p: Partial<TrapData>) => { const next = { ...d, ...p }; void updateEntity<'trap'>(e.id, { data: next, secret: trapSecret(next) }); };
   const stage = (i: number, p: Partial<TrapStage>) => save({ stages: d.stages.map((s, j) => (j === i ? { ...s, ...p } : s)) });
-  const adopt = async (edit?: boolean) => { const c = await duplicateEntity<'trap'>(e.id, { campaignId: campaign, name: e.name, source: 'eigen' }); if (c && edit) navigate(`m/raetsel/${c.id}`); return c; };
+  const adopt = async (edit?: boolean) => { const c = await duplicateEntity<'trap'>(e.id, { campaignId: campaign, name: e.name, source: 'eigen', data: d }); if (c && edit) navigate(`m/raetsel/${c.id}`); return c; };
   const fire = (i: number) => {
     const s = d.stages[i], o: Outcome = { text: '' };
     if (s.attack !== undefined) { const r = roll(`1d20+${dcFor(s.attack, d.tier)}`, { label: `${e.name}: Angriff` }); o.attack = r.total; o.hit = r.crit === 'treffer' || (r.crit !== 'patzer' && r.total >= ac); }
     if (s.damage && isDice(s.damage.dice) && o.hit !== false) o.damage = roll(damageFor(s.damage.dice, d.tier), { label: `${e.name}: ${DMG[s.damage.type]}schaden` }).total;
     setLog((l) => ({ ...l, [i]: o })); sound.sfx('falle');
-    if (d.fx) emit('fx.play', { effect: d.fx, mapId: (e.data as any).mapId ?? undefined, size: 2 });
+    if (d.fx) void (mapId ? db.entities.get(mapId) : Promise.resolve(undefined)).then((m) => { const spot = (m as Entity<'map'> | undefined)?.data.objects?.find((x) => x.id === objectId); emit('fx.play', { effect: d.fx!, mapId: spot ? mapId : undefined, to: spot ? [spot.x, spot.y] : undefined, size: 2 }); });
     if (i === 0) { emit('note.logged', { text: `Falle ausgelöst: ${e.name}` }); if (!lib) { save({ state: 'ausgeloest' }); void setObject(e, 'ausgelöst'); } }
   };
   return <div className="seite rz rz-falle" style={{ '--bereich': TONE[d.family] } as CSSProperties}>
@@ -55,7 +55,7 @@ export function TrapEditor({ e }: { e: Entity<'trap'> }) {
     <div className="rz-tisch falle">
       <section className="rz-ablauf">
         {lib ? <p className="rz-kurz">{e.summary}</p> : <TextInput value={e.summary} placeholder="Ein Satz, der die Falle beschreibt" aria-label="Kurzbeschreibung" onChange={(summary) => void updateEntity(e.id, { summary })} />}
-        <div className="reihe"><Segmented label="Stufe der Gruppe" value={String(d.tier)} options={TIERS} onChange={(v) => save({ tier: Number(v) as Tier })} />{d.stages.some((s) => s.attack !== undefined) && <label className="reihe">Rüstungsklasse des Ziels <NumberInput plain label="Rüstungsklasse" value={ac} onChange={setAc} /></label>}</div>
+        <div className="reihe"><Segmented label="Stufe der Gruppe" value={String(d.tier)} options={TIERS} onChange={(v) => { const tier = Number(v) as Tier; if (lib) setLibTier(tier); else save({ tier }); }} />{d.stages.some((s) => s.attack !== undefined) && <label className="reihe">Rüstungsklasse des Ziels <NumberInput plain label="Rüstungsklasse" value={ac} onChange={setAc} /></label>}</div>
         <ol>{d.stages.map((s, i) => { const o = log[i]; return <li key={i}><span className="rz-stufe">{i + 1}</span><div className="stapel">
           {lib ? <p className="rz-text">{s.text}</p> : <TextArea rows={2} aria-label={`Stufe ${i + 1}`} value={s.text} placeholder="Was geschieht?" onChange={(text) => stage(i, { text })} />}
           <div className="reihe">{s.attack !== undefined && <Chip color="var(--blut)">Angriff +{dcFor(s.attack, d.tier)}</Chip>}{s.save && <Chip color="var(--arkan)">{ABIL[s.save.ability]} SG {dcFor(s.save.dc, d.tier)}{s.save.half && s.damage ? ', halbiert' : ''}</Chip>}{s.damage && <Chip color="var(--glut)">{german(damageFor(s.damage.dice, d.tier))} {DMG[s.damage.type]}</Chip>}{s.condition && <Chip color="var(--amethyst)">{s.condition}</Chip>}</div>

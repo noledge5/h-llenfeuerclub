@@ -1,4 +1,8 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import Lion from '~icons/game-icons/lion';
+import Owl from '~icons/game-icons/owl';
+import Snake from '~icons/game-icons/snake';
+import Bear from '~icons/game-icons/bear-head';
 import { burning, DIRS, feedback, fireSize, GEMS, gemLock, GUARDS, guards, type Level, maze, mazePath, mirrorPuzzle, NOTES, numberLock, pairCards, type PuzzleType, RUNES, sayText, sequence, slide, slideSize, type State, trace } from './logic';
 import { click, tone, wrong } from './synth';
 
@@ -47,6 +51,7 @@ function Kombi({ level, seed, state, set, done, reveal }: DeviceProps) {
   const step = 330 / p.n;
   const row = (g: number[], y: number, r: number) => Array.from({ length: p.n }, (_, i) => <g key={i}><circle cx={90 + step * i} cy={y} r={r + 6} fill="#0f0a18" stroke="url(#rz-bronze)" strokeWidth="4" />{g[i] !== undefined && <Gem x={90 + step * i} y={y} r={r} c={g[i]} />}</g>);
   return <Frame label="Edelsteinschloss">
+    {!guesses.length && !done && <text x="300" y="190" textAnchor="middle" className="rz-schrift" fontSize="32" fill="#8a76b8">Setzt {p.n} Steine ein</text>}
     {shown.map((g, i) => { const f = feedback(p.code, g), y = 72 + i * 50; return <g key={guesses.length - shown.length + i}>{row(g, y, 17)}<g aria-label={`${f.exact} richtig, ${f.near} am falschen Platz`}>{Array.from({ length: p.n }, (_, k) => <circle key={k} cx={424 + k * 27} cy={y} r="10" fill={k < f.exact ? '#ffd9a0' : k < f.exact + f.near ? '#8a5a2a' : '#0f0a18'} stroke={k < f.exact + f.near ? '#ff8a3c' : '#4a4162'} strokeWidth="3" filter={k < f.exact ? 'url(#rz-glut)' : undefined} />)}</g></g>; })}
     {!done && <>{row(cur, 402, 26)}
       <g className="rz-griff" aria-label="Letzten Stein zurücknehmen" {...press(() => set({ ...state, cur: cur.slice(0, -1) }))}><circle cx="446" cy="402" r="25" fill="#362c52" stroke="#e5bd68" strokeWidth="3" /><path d="M456 390 444 402l12 12M444 402" fill="none" stroke="#f3eada" strokeWidth="5" strokeLinecap="round" /></g>
@@ -64,7 +69,7 @@ export function Relief() {
     {[[40, 40], [220, 60], [300, 110], [500, 230], [470, 40], [330, 30]].map(([x, y]) => <path key={x} d={`M${x} ${y - 9}l3 6 6 3-6 3-3 6-3-6-6-3 6-3z`} fill="#fff3cf" />)}</g>;
 }
 function Schiebe({ level, state, set, done, picture, reveal }: DeviceProps) {
-  const n = slideSize(level), tiles: number[] = state.tiles, s = 540 / n;
+  const n = slideSize(level), tiles: number[] = done ? Array.from({ length: n * n }, (_, i) => i) : state.tiles, s = 540 / n;
   return <Frame label="Schieberelief"><g transform="translate(30 30)"><rect width="540" height="540" fill="#0b0813" />
     <clipPath id={`rz-platte-${n}`}><rect x="2" y="2" width={s - 4} height={s - 4} rx="9" /></clipPath>
     {[...tiles.keys()].sort((a, b) => tiles[a] - tiles[b]).map((i) => { const t = tiles[i]; if (t === n * n - 1 && !done) return null; const x = (i % n) * s, y = Math.floor(i / n) * s;
@@ -92,8 +97,8 @@ function Folge({ type, level, seed, state, set, done, reveal }: DeviceProps & { 
   return <Frame round label={type === 'runen' ? 'Runenkreis' : 'Glockenspiel'}>
     {Array.from({ length: n }, (_, i) => { const on = lit === i || done;
       if (type === 'runen') { const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 300 + 180 * Math.cos(a), y = 300 + 180 * Math.sin(a); return <g key={i} className="rz-griff" aria-label={`Rune ${i + 1}`} {...press(() => hit(i), done)}>{on && <circle cx={x} cy={y} r="88" fill="url(#rz-licht)" />}<circle cx={x} cy={y} r="58" fill={on ? '#ff8a3c' : '#1b162a'} stroke="url(#rz-bronze)" strokeWidth="8" /><text x={x} y={y + 24} textAnchor="middle" fontSize="66" fill={on ? '#2b1405' : '#cbb8ff'} fontFamily="'Segoe UI Historic','Noto Sans Runic',serif">{RUNES[i]}</text></g>; }
-      const x = 110 + i * 95, s = 1.25 - i * .13; return <g key={i} className={`rz-griff${lit === i ? ' rz-schwingt' : ''}`} style={{ transformOrigin: `${x}px 170px` }} aria-label={`Glocke ${i + 1}`} {...press(() => hit(i), done)}><path d={`M${x} 170v${50}`} stroke="#c49a5a" strokeWidth="6" />{on && <circle cx={x} cy="290" r="80" fill="url(#rz-licht)" />}<g transform={`translate(${x} 220) scale(${s})`}><path d="M-12 0h24c10 40 20 60 36 80H-48c16-20 26-40 36-80Z" fill={on ? '#ffc27a' : 'url(#rz-bronze)'} stroke="#1a0f06" strokeWidth="4" /><circle cy="88" r="9" fill="#e8c078" stroke="#1a0f06" strokeWidth="3" /></g><rect x={x - 44} y="160" width="88" height="200" fill="transparent" /></g>; })}
-    {type === 'klang' && <path d="M70 165H530" stroke="url(#rz-bronze)" strokeWidth="14" strokeLinecap="round" />}
+      const x = 110 + i * 95, s = .98 - i * .09; return <g key={i} className={`rz-griff${lit === i ? ' rz-schwingt' : ''}`} style={{ transformOrigin: `${x}px 170px` }} aria-label={`Glocke ${i + 1}`} {...press(() => hit(i), done)}><path d={`M${x} 170v${50}`} stroke="#c49a5a" strokeWidth="6" />{on && <circle cx={x} cy="290" r="80" fill="url(#rz-licht)" />}<g transform={`translate(${x} 220) scale(${s})`}><path d="M-12 0h24c10 40 20 60 36 80H-48c16-20 26-40 36-80Z" fill={on ? '#ffc27a' : 'url(#rz-bronze)'} stroke="#1a0f06" strokeWidth="4" /><circle cy="88" r="9" fill="#e8c078" stroke="#1a0f06" strokeWidth="3" /></g><rect x={x - 44} y="160" width="88" height="200" fill="transparent" /></g>; })}
+    {type === 'klang' && <path d="M75 165H525" stroke="#b98a4a" strokeWidth="14" strokeLinecap="round" />}
     <g className="rz-griff" aria-label="Folge vorspielen" {...press(() => play(), done || playing)}><circle cx="300" cy={type === 'runen' ? 300 : 440} r="62" fill={bad ? '#7a1d22' : '#362c52'} stroke="#e5bd68" strokeWidth="5" />{done ? <path d={`M272 ${type === 'runen' ? 302 : 442}l20 22 38-46`} fill="none" stroke="#74d39a" strokeWidth="12" strokeLinecap="round" /> : playing ? <text x="300" y={type === 'runen' ? 312 : 452} textAnchor="middle" className="rz-schrift" fontSize="34" fill="#ffc27a">Horcht</text> : <path d={`M282 ${type === 'runen' ? 268 : 408}l48 32-48 32z`} fill="#ffc27a" />}</g>
     <g aria-label={`${Math.min(k, seq.length)} von ${seq.length}`}>{seq.map((_, i) => <circle key={i} cx={300 + (i - (seq.length - 1) / 2) * 24} cy={type === 'runen' ? 390 : 535} r="7" fill={done || i < k - 1 ? '#74d39a' : i < k - 1 + 1 && input.length ? '#ffc27a' : '#0f0a18'} stroke="#e5bd68" strokeWidth="2" />)}</g>
     {reveal && <text x="300" y={type === 'runen' ? 226 : 110} textAnchor="middle" fontSize="28" fill="#ffc27a">{seq.map((i) => (type === 'runen' ? RUNES[i] : i + 1)).join(' ')}</text>}
@@ -132,19 +137,19 @@ function Spiegel({ level, seed, state, set, done, reveal }: DeviceProps) {
   </Frame>;
 }
 function Hebel({ level, state, set, done, reveal }: DeviceProps) {
-  const n = fireSize(level), lit = burning(state.open, n), s = 500 / n;
+  const n = fireSize(level), lit = burning(done ? state.open.map(() => 0) : state.open, n), s = 500 / n;
   return <Frame label="Flammenfeld">{lit.map((on, i) => { const x = 50 + ((i % n) + .5) * s, y = 50 + (Math.floor(i / n) + .5) * s, k = s / 170; return <g key={i} className="rz-griff" aria-label={`Schale ${i + 1}, ${on ? 'brennt' : 'aus'}`} {...press(() => { tone(on ? 220 : 330, .25, .12); set({ open: state.open.map((v: number, j: number) => (j === i ? 1 - v : v)), moves: state.moves + 1 }); }, done)}>
     <rect x={x - s / 2 + 5} y={y - s / 2 + 5} width={s - 10} height={s - 10} rx="14" fill={on ? '#3a2436' : '#1b162a'} stroke={reveal && state.open[i] ? '#74d39a' : '#4a4162'} strokeWidth="4" />
     <g transform={`translate(${x} ${y}) scale(${k})`}>{on && <><circle cy="-14" r="78" fill="url(#rz-licht)" opacity=".7" /><path className="rz-flamme" style={{ '--v': `${(i * 37) % 9 / 10}s` } as CSSProperties} d="M0-66C8-36 36-28 32 2a32 32 0 0 1-64 0C-34-16-20-24-14-40c6 8 8 12 10 18C2-34-4-48 0-66Z" fill="#ff8a3c" /><path d="M0-30C4-14 16-10 14 6a14 14 0 0 1-28 0C-14-8-4-12 0-30Z" fill="#fff3cf" /></>}<path d="M-50 18H50C46 48 24 56 10 58V70H26V80H-26V70H-10V58C-24 56-46 48-50 18Z" fill="url(#rz-bronze)" stroke="#1a0f06" strokeWidth="4" /></g></g>; })}</Frame>;
 }
-const FACES = ['M-34-20C-50-46-20-62 0-60 20-62 50-46 34-20 54 0 44 40 20 46L0 60-20 46C-44 40-54 0-34-20Z', 'M-36-50-20-40H20L36-50C46-10 40 40 0 58-40 40-46-10-36-50Z', 'M0-60C40-60 44-20 32 0L16 40 6 44 10 62 0 50-10 62-6 44-16 40-32 0C-44-20-40-60 0-60Z', 'M-30-44A14 14 0 1 1-44-24C-56 20-24 54 0 54S56 20 44-24A14 14 0 1 1 30-44C10-56-10-56-30-44Z'];
+const FACES = [Lion, Owl, Snake, Bear];
 function Waechter({ level, seed, state, set, done, reveal }: DeviceProps) {
   const p = useMemo(() => guards(level, seed), [level, seed]), n = p.says.length, w = 540 / n, wrongDoors: number[] = state.wrong ?? [];
   return <div className="rz-waechter"><Frame label="Die Wächter">
     <text x="300" y="78" textAnchor="middle" className="rz-schrift" fontSize="32" fill="#ffc27a">{p.rule}</text>
-    {p.says.map((_, i) => { const x = 30 + (i + .5) * w, open = state.chosen === i, bad = wrongDoors.includes(i); return <g key={i} className="rz-griff" aria-label={`Tür hinter ${GUARDS[i].dat} öffnen`} {...press(() => { if (bad) return; if (i === p.door) set({ ...state, chosen: i }); else { wrong(); set({ ...state, wrong: [...wrongDoors, i] }); } }, done)}>
+    {p.says.map((_, i) => { const x = 30 + (i + .5) * w, open = state.chosen === i, bad = wrongDoors.includes(i), Face = FACES[i], f = Math.min(140, w - 14); return <g key={i} className="rz-griff" aria-label={`Tür hinter ${GUARDS[i].dat} öffnen`} {...press(() => { if (bad) return; if (i === p.door) set({ ...state, chosen: i }); else { wrong(); set({ ...state, wrong: [...wrongDoors, i] }); } }, done)}>
       <path d={`M${x - w * .38} 520V290a${w * .38} ${w * .38} 0 0 1 ${w * .76} 0v230z`} fill={open ? '#ffc27a' : bad ? '#0a0710' : '#5b3c1c'} stroke="url(#rz-bronze)" strokeWidth="8" />{!open && !bad && <path d={`M${x} ${290 - w * .36}V520M${x - w * .36} 350h${w * .72}M${x - w * .36} 460h${w * .72}`} stroke="#2a1808" strokeWidth="5" />}{open && <circle cx={x} cy="400" r={w * .5} fill="url(#rz-licht)" />}
-      <g transform={`translate(${x} 178) scale(${Math.min(1, w / 175)})`}><path d={FACES[i]} fill={reveal && p.liars.includes(i) ? '#7a1d22' : '#8d82a8'} stroke="#120c1c" strokeWidth="5" /><circle cx="-15" cy="-8" r="6" fill={open ? '#ff8a3c' : '#120c1c'} /><circle cx="15" cy="-8" r="6" fill={open ? '#ff8a3c' : '#120c1c'} /><path d={i === 1 ? 'M-8 6H8L0 22Z' : 'M-14 26Q0 34 14 26M0 6v10'} fill={i === 1 ? '#e5bd68' : 'none'} stroke="#120c1c" strokeWidth="4" /></g>
+      <Face x={x - f / 2} y={182 - f / 2} width={f} height={f} color={reveal && p.liars.includes(i) ? '#f0585c' : open ? '#ffc27a' : '#b3a5d6'} />
       <text x={x} y="550" textAnchor="middle" className="rz-schrift" fontSize="28" fill="#f3eada">{GUARDS[i].name}</text></g>; })}
   </Frame><ul>{p.says.map((s, i) => <li key={i}><b>{GUARDS[i].name}</b><span>„{sayText(s, i)}“</span></li>)}</ul></div>;
 }

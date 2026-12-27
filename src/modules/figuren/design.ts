@@ -11,6 +11,8 @@ export interface Design {
   umhang: string; umhangFarbe: string; kopf: string;
   rechts: string; links: string; wappen: string; zubehoer: string[];
   effekt: string; effektFarbe: string; sockel: string; ring: string;
+  /** own picture instead of the drawn figure: asset id, centre 0..1, zoom */
+  bild?: string | null; bildX?: number; bildY?: number; bildZoom?: number;
   /** states of the table, set by withState() */
   verwundet?: boolean; bewusstlos?: boolean; unsichtbar?: boolean; vergroessert?: boolean;
 }
@@ -47,6 +49,8 @@ export const STOFF = ['#7c2230', '#b0442b', '#c98a2b', '#5d7a35', '#2c5a45', '#2
 export const LEDER = ['#5b3a24', '#7d5330', '#3c2a22', '#94713f', '#2a2228', '#6b2f27', '#4e5136'];
 export const METALL = ['#b9c0cc', '#8b93a3', '#d9b25a', '#a8713f', '#4d4f5e', '#e7ecf2', '#7f9a8c'];
 export const LICHT = ['#ff9a3c', '#ffd76b', '#ff5a4a', '#74e0a0', '#6fc8ff', '#a98bff', '#ff8ad4', '#f4f0ff'];
+/** colour that fits an effect, chosen together with it */
+export const EFFEKTFARBE: Record<string, string> = { glut: '#ff9a3c', flammen: '#ff9a3c', frost: '#6fc8ff', runen: '#6fc8ff', heilig: '#ffd76b', schatten: '#a98bff' };
 export const PALETTEN: { name: string; w: Partial<Design> }[] = [
   { name: 'Glut', w: { stoff: '#7c2230', stoff2: '#2f2430', akzent: '#e5a545', umhangFarbe: '#4a1622', leder: '#5b3a24', metall: '#b9c0cc' } },
   { name: 'Wald', w: { stoff: '#4d6b32', stoff2: '#4a3a28', akzent: '#c9a24a', umhangFarbe: '#24402f', leder: '#5b3a24', metall: '#8b93a3' } },
@@ -146,6 +150,11 @@ export function randomDesign(opts: { spezies?: string; klasse?: string; keep?: P
   if (s === 'drachenbluetig') { d.frisur = 'glatze'; d.bart = 'keiner'; if (d.kopf === 'hut' || d.kopf === 'maske') d.kopf = 'nichts'; }
   else { d.frisur = pickFrom(OPTIONS.frisur!.map(([id]) => id).filter((f) => f !== 'kranz' && (f !== 'glatze' || r() < 0.4)), r); d.bart = s === 'zwerg' ? pickFrom(['voll', 'lang', 'geflochten', 'keiner'], r) : s === 'elf' || r() < 0.62 ? 'keiner' : pickFrom(['stoppel', 'schnurr', 'kinn', 'voll'], r); }
   return complete({ ...d, ...opts.keep });
+}
+/** For the generator list: the design plus a name and one line that says what it looks like. */
+export function randomFigure(opts: Parameters<typeof randomDesign>[0] = {}): Design & { name: string; text: string } {
+  const d = randomDesign(opts), l = (k: Key) => labelOf(k, d[k] as string), hands = [d.rechts !== 'nichts' && l('rechts'), d.links !== 'nichts' && l('links')].filter(Boolean).join(' und ');
+  return { ...d, name: `${l('spezies')}, ${l('ausdruck').toLowerCase()}`, text: [`Kleidung: ${l('kleidung')}`, d.umhang !== 'keiner' && `Umhang: ${l('umhang')}`, d.kopf !== 'nichts' && `Kopf: ${l('kopf')}`, `Haare: ${l('frisur')}`, d.narbe !== 'keine' && `Narbe: ${l('narbe')}`, hands && `In den Händen: ${hands}`].filter(Boolean).join('\n') };
 }
 /** New values for some parts only. */
 export function randomPart(d: Design, keys: Key[], seed = Math.random() * 1e6): Design {

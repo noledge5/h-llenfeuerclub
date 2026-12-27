@@ -32,14 +32,17 @@ const apart = (p: Pt[], q: Pt[]) => [p, q].some((m) => m.some((a, i) => { const 
 
 /** Village or walled town: streets first, then houses along them, facing the street. */
 export function ort(seed: number, o: OrtOpts = {}): GenResult {
-  const r = makeRng(seed), town = o.groesse === 'stadt', w = town ? 72 : 46, h = town ? 54 : 34, b = new Build('natur', w, h, r), d = b.doc, c: Pt = [w * r.range(0.46, 0.54), h * r.range(0.46, 0.54)], arms = town ? r.int(5, 6) : r.int(3, 4), turn = r() * 6.283;
-  const RX = w * 0.4, RY = h * 0.4, rim = (a: number, k = 1): Pt => [c[0] + Math.cos(a) * RX * k, c[1] + Math.sin(a) * RY * k], streets: { pts: Pt[]; w: number }[] = [], angles: number[] = [];
+  const r = makeRng(seed), town = o.groesse === 'stadt', w = town ? 72 : 46, h = town ? 54 : 34, b = new Build('natur', w, h, r), d = b.doc, ra = r() < 0.5, moved = town && o.wasser !== false, c: Pt = [w * (moved && ra ? 0.57 : r.range(0.46, 0.54)), h * (moved && !ra ? 0.44 : r.range(0.46, 0.54))], arms = town ? r.int(5, 6) : r.int(3, 4), turn = r() * 6.283;
+  const RX = w * (moved && ra ? 0.37 : 0.4), RY = h * (moved && !ra ? 0.36 : 0.4), rim = (a: number, k = 1): Pt => [c[0] + Math.cos(a) * RX * k, c[1] + Math.sin(a) * RY * k], streets: { pts: Pt[]; w: number }[] = [], angles: number[] = [];
   for (let i = 0; i < arms; i++) { const a = turn + (i / arms) * 6.283 + r.range(-0.15, 0.15); angles.push(a); const e: Pt = [c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * h]; streets.push({ pts: spline([c, rim(a + r.range(-0.1, 0.1), 0.5), rim(a, 1), e], 7), w: town ? 2.4 : 1.9 }); }
   if (town) for (const k of [0.42, 0.72]) { const q: Pt[] = []; for (let i = 0; i <= 14; i++) q.push(rim(turn + (i / 14) * 6.283, k * (1 + (i % 14 ? r.range(-0.05, 0.05) : 0)))); streets.push({ pts: spline(q, 4), w: 1.7 }); }
-  const withRiver = o.wasser !== false, ra = r() < 0.5, river = ra ? spline([[w * 0.14, -1], [w * 0.1, h * 0.4], [w * 0.16, h * 0.7], [w * 0.08, h + 1]], 8) : spline([[-1, h * 0.9], [w * 0.35, h * 0.93], [w * 0.7, h * 0.88], [w + 1, h * 0.94]], 8);
+  const withRiver = o.wasser !== false, river = ra ? spline([[w * 0.14, -1], [w * 0.1, h * 0.4], [w * 0.16, h * 0.7], [w * 0.08, h + 1]], 8) : spline([[-1, h * 0.9], [w * 0.35, h * 0.93], [w * 0.7, h * 0.88], [w + 1, h * 0.94]], 8);
   if (withRiver) d.paths.push({ id: b.id('p'), kind: 'fluss', width: town ? 4 : 3, pts: river });
   for (const s of streets) d.paths.push({ id: b.id('p'), kind: town ? 'strasse' : 'weg', width: s.w, pts: town ? s.pts : s.pts.filter((p) => Math.hypot((p[0] - c[0]) / 3.8, (p[1] - c[1]) / 3.4) > 0.62) });
-  if (withRiver) for (const s of streets) { let hit = -1; s.pts.forEach((p, i) => { if (hit < 0 && i > 2 && nearPoly(p, river, true) < 0.9) hit = i; }); if (hit > 0) { const a = s.pts[hit - 1], z = s.pts[Math.min(s.pts.length - 1, hit + 1)]; b.stamp('bruecke', s.pts[hit][0], s.pts[hit][1], { r: (Math.atan2(z[1] - a[1], z[0] - a[0]) * 180) / Math.PI + 90, s: town ? 1.6 : 1.3 }); } }
+  if (withRiver) for (const s of streets) for (let i = 0; i < s.pts.length - 1; i++) for (let k = 0; k < river.length - 1; k++) {
+    const p = s.pts[i], q = s.pts[i + 1], x = cross(p, q, river[k], river[k + 1]); if (x === null) continue;
+    b.stamp('bruecke', p[0] + (q[0] - p[0]) * x, p[1] + (q[1] - p[1]) * x, { r: (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI + 90, s: town ? 1.6 : 1.3 });
+  }
   b.paint(T.pflaster, (x, y) => Math.hypot((x - c[0]) / (town ? 5.4 : 3.8), (y - c[1]) / (town ? 4.6 : 3.4)) < 1 + (fbm(x, y, seed) - 0.5) * 0.15);
   const wall: Pt[] = []; if (town) for (let i = 0; i < 12; i++) wall.push(rim(turn + ((i + 0.5) / 12) * 6.283, 1 + r.range(-0.03, 0.03)));
   if (town) wall.forEach((p, i) => { const q = wall[(i + 1) % 12]; let cuts = [0, 1]; for (const s of streets.slice(0, arms)) for (let k = 0; k < s.pts.length - 1; k++) { const x = cross(p, q, s.pts[k], s.pts[k + 1]); if (x !== null) cuts = [...cuts, Math.max(0, x - 1.5 / dist(p, q)), Math.min(1, x + 1.5 / dist(p, q))]; } cuts.sort((x, y) => x - y); for (let k = 0; k < cuts.length - 1; k += 1) if (k % 2 === 0) { const a = cuts[k], z = cuts[k + 1]; if (z - a > 0.03) b.wall([p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a], [p[0] + (q[0] - p[0]) * z, p[1] + (q[1] - p[1]) * z]); } b.stamp('rundturm', p[0], p[1], { s: 0.85 }); });

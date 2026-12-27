@@ -2,7 +2,7 @@ import type { MapData, Pt } from '@/core/types';
 import { cave } from './gen/cave';
 import { mapDataOf } from './karte';
 
-/** A mine with rails, first gallery and shaft as finished map data (without the picture, see `bakeMap`). Pure, for examples and other modules. */
+/** A mine with rails, first gallery and shaft as finished map data (without the picture, see `bakeMap` in backen.ts). Pure, for examples and other modules. */
 export function mineMap(seed = 1, groesse: 'klein' | 'mittel' | 'gross' = 'mittel'): { data: MapData; /** free places in the first gallery */ gallery: Pt[]; /** in front of the entrance */ entrance: Pt } {
   const res = cave(seed, { art: 'mine', groesse, gefahr: false }), d = res.doc, pin = (t: string) => d.marks.find((m) => m.name.endsWith(t))!, g = pin('Erster Stollen'), start = pin('Eingang'), gallery: Pt[] = [];
   for (let k = 1; k < 6 && gallery.length < 16; k++) for (let x = -k; x <= k; x++) for (let y = -k; y <= k; y++) {
@@ -11,4 +11,3 @@ export function mineMap(seed = 1, groesse: 'klein' | 'mittel' | 'gross' = 'mitte
   }
   return { data: mapDataOf(res), gallery, entrance: [start.x, start.y + 0.2] };
 }
-export { bakeMap } from './backen';
