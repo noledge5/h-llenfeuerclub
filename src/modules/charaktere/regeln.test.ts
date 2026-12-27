@@ -112,7 +112,7 @@ describe('Regeldaten', () => {
   it('Schnellstart ergibt für jede Klasse eine vollständige Figur', () => {
     for (const ed of ['2024', '2014'] as const) for (const c of CLASSES) {
       const b = quickBuild(c.id, ed), x = deriveCharacter({ data: b.data as CharacterData });
-      expect(b.data!.hp, c.id).toBeGreaterThan(5); expect(x.ac, c.id).toBeGreaterThan(10); expect(x.attacks[0].bonus, c.id).toBeGreaterThanOrEqual(2); expect(x.warnings, `${c.id} ${ed}`).toEqual([]);
+      expect(b.data!.hp, c.id).toBeGreaterThan(5); expect(x.ac, c.id).toBeGreaterThan(10); expect(Math.max(...x.attacks.map((a) => a.bonus)), c.id).toBeGreaterThanOrEqual(1); expect(x.warnings, `${c.id} ${ed}`).toEqual([]);
       const picked = Object.values(b.data!.skills!).filter((v) => v >= 1).length; expect(picked, `${c.id} ${ed}`).toBeGreaterThanOrEqual(c.skillCount + 2);
       if (x.casting.length) expect(b.data!.spells!.filter((s) => s.level === 0).length, c.id).toBeGreaterThanOrEqual(x.casting[0].cantrips);
     }

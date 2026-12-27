@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useCampaign } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref } from '@/core/router';
@@ -41,7 +41,9 @@ function LoreShelf({ all, type }: { all: Entity<any>[]; type: string }) {
 }
 
 export default function WeltView({ id, query }: ModuleViewProps) {
-  const campaign = useCampaign(), all = useWorld();
+  const campaign = useCampaign(), all = useWorld(), bar = useRef<HTMLElement>(null);
+  // on a phone the open tab must be in sight
+  useEffect(() => { const b = bar.current, a = b?.querySelector<HTMLElement>('[aria-current]'); if (b && a) b.scrollLeft = a.offsetLeft - b.offsetLeft - (b.clientWidth - a.offsetWidth) / 2; });
   if (!campaign) return <Page><EmptyState icon={Atlas} title="Welche Welt?" action={<LinkButton variant="haupt" href="#/m/kampagnen">Zu den Kampagnen</LinkButton>}>Das Weltenbuch gehört zu einer Kampagne. Wähle oder lege eine an.</EmptyState></Page>;
   if (!all) return null;
   const e = id ? all.find((x) => x.id === id) : undefined, places = all.filter((x) => x.kind === 'place');
@@ -49,7 +51,7 @@ export default function WeltView({ id, query }: ModuleViewProps) {
   const type = e ? (e.kind === 'note' ? 'notiz' : loreType(e.data.type).id) : query.get('typ') ?? 'gott';
   const lost = !!id && !e;
   return <Page className="welt">
-    <nav className="welt-reiter" aria-label="Weltenbuch">{VIEWS.map(([v, label, I]) => <a key={v} href={v === 'titel' ? '#/m/welt' : viewHref(v)} aria-current={!lost && view === v ? 'page' : undefined}><I aria-hidden />{label}</a>)}</nav>
+    <nav ref={bar} className="welt-reiter" aria-label="Weltenbuch">{VIEWS.map(([v, label, I]) => <a key={v} href={v === 'titel' ? '#/m/welt' : viewHref(v)} aria-current={!lost && view === v ? 'page' : undefined}><I aria-hidden />{label}</a>)}</nav>
     <Suspense fallback={<div className="laden" />}>
       {lost ? <EmptyState icon={Atlas} title="Diese Seite fehlt im Buch" action={<LinkButton href="#/m/welt" variant="haupt">Zur Titelseite</LinkButton>}>Der Eintrag wurde gelöscht oder gehört zu einer anderen Kampagne.</EmptyState>
         : view === 'orte' ? <ListDetail open={!!e} width={320} list={<PlaceTree places={places} active={e?.id} />}>{e ? <Article key={e.id} e={e} all={all} fresh={query.get('neu') === '1'} />

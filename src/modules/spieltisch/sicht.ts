@@ -5,14 +5,14 @@ import { blocksMove, blocksSight } from '@/core/visibility';
 export { blocksMove, blocksSight };
 export const isDoor = (w: Wall) => w.kind === 'tuer' || w.kind === 'geheimtuer';
 
-/** Do the segments a-b and c-d cross? Touching only at the end of a-b does not count. */
+/** Do the segments a-b and c-d cross? Ending exactly on c-d counts, starting there does not: nobody slips through a wall that runs over cell centres. */
 export function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1];
   const den = rx * sy - ry * sx;
   if (Math.abs(den) < 1e-12) return false;
   const qx = c[0] - a[0], qy = c[1] - a[1];
   const t = (qx * sy - qy * sx) / den, u = (qx * ry - qy * rx) / den;
-  return t > 1e-6 && t < 1 - 1e-6 && u >= -1e-9 && u <= 1 + 1e-9;
+  return t > 1e-6 && t < 1 + 1e-6 && u >= -1e-9 && u <= 1 + 1e-9;
 }
 /** Movement from a to b hits a wall or closed door. */
 export const blocked = (walls: Wall[], a: Pt, b: Pt) => walls.some((w) => blocksMove(w) && crosses(a, b, w.a, w.b));

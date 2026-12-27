@@ -53,6 +53,11 @@ export function useShow(host: RefObject<HTMLElement | null>, rolls: RollEvent[] 
     })();
     return clear;
   }, [at, rolls]);
+  // the big table lies there before the first roll
+  useEffect(() => {
+    if (!o.surface || flat) return;
+    void import('./arena').then(({ DiceArena: Arena }) => { if (host.current && !arena.current) arena.current = new Arena(host.current, { surface: true }); }).catch(() => undefined);
+  }, [flat]);
   useEffect(() => () => { run.current++; clear(); arena.current?.dispose(); arena.current = null; }, []);
 
   /** first tap: straight to the result, second tap: away */

@@ -27,7 +27,7 @@ export function Plate({ rolls, rolling, still, blindView }: { rolls: RollEvent[]
   const r = rolls[0];
   if (!r) return null;
   if (blindView && rolls.every((x) => x.blind)) return <div className="wu-tafel verdeckt" role="status"><EyeOff aria-hidden /><b className="wu-titel">Verdeckter Wurf</b><p>Die Spielleitung kennt das Ergebnis.</p></div>;
-  const one = rolls.length === 1, crit = one ? r.crit : undefined, by = who?.name ?? r.by;
+  const one = rolls.length === 1, crit = one ? r.crit : undefined, who1 = who?.name ?? r.by, by = who1 && r.label?.includes(who1) ? undefined : who1;
   return <div className={`wu-tafel${still ? ' liegt' : ''}${crit && !rolling ? ` ${crit}` : ''}${one ? '' : ' mehrere'}`} role="status" aria-live="polite">
     <div className="wu-kopf"><b className="wu-titel">{one ? rollTitle(r) : r.label ?? 'Gruppenwurf'}</b>{one && by && <span>{by}</span>}{r.secret && <span className="wu-geheim"><EyeOff aria-hidden />{r.blind ? 'blind' : 'geheim'}</span>}</div>
     {one ? <>

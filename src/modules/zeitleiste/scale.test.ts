@@ -7,7 +7,7 @@ describe('scale', () => {
   it('turns time into pixels and back', () => { const v = { t0: -5000, mpp: 12 }; expect(tOf(v, xOf(v, 777))).toBeCloseTo(777); });
   it('keeps the moment under the pointer while zooming', () => { const v = { t0: 0, mpp: 100 }; expect(tOf(zoomAt(v, 300, 2.5), 300)).toBeCloseTo(tOf(v, 300)); });
   it('stops at both ends', () => { expect(zoomAt({ t0: 0, mpp: 1 }, 0, 1e9).mpp).toBe(MIN_MPP); expect(zoomAt({ t0: 0, mpp: 1 }, 0, 1e-12).mpp).toBe(MAX_MPP); });
-  it('fits everything', () => { const v = fitView([-3000 * Y, 2 * Y], 1000); expect(xOf(v, -3000 * Y)).toBeGreaterThanOrEqual(80); expect(xOf(v, 2 * Y)).toBeLessThanOrEqual(920); });
+  it('fits everything', () => { const v = fitView([-3000 * Y, 2 * Y], 1000); expect(xOf(v, -3000 * Y)).toBeGreaterThanOrEqual(55); expect(xOf(v, 2 * Y)).toBeLessThanOrEqual(780); });
   it('has readable marks at every zoom, also before year 0', () => {
     for (let mpp = MIN_MPP; mpp < MAX_MPP; mpp *= 1.7) for (const t0 of [-900 * Y, 3 * Y + 77 * DAY]) {
       const v = { t0, mpp }, list = ticks(v, 1200);

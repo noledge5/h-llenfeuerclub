@@ -23,7 +23,7 @@ export function random(seed: number) { let s = seed >>> 0 || 1; return () => { s
 export const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 export function rgb(hex: string): [number, number, number] {
-  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})/i.exec(hex.trim());
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})/i.exec(hex.trim());
   if (!m) return [255, 180, 110];
   const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];

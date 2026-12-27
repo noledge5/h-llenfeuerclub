@@ -65,6 +65,7 @@ export function MapView({ mapId, role, characterId, interactive = true, data, lo
       },
     });
     table.current = t; onReady?.(t);
+    if (import.meta.env.DEV) (window as any).__tisch = t;
     return () => { t.destroy(); table.current = null; onReady?.(null); };
   }, [role, characterId, interactive]);
   useEffect(() => { if (map) table.current?.setData(map); }, [map, role, characterId, interactive]);

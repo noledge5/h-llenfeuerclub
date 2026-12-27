@@ -1,4 +1,5 @@
 import { type CSSProperties, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import Dragon from '~icons/game-icons/dragon-head';
 import DiceIcon from '~icons/game-icons/perspective-dice-six-faces-random';
 import TableIcon from '~icons/game-icons/meeple';
@@ -14,7 +15,7 @@ import Star from '~icons/lucide/star';
 import Text from '~icons/lucide/clipboard-paste';
 import Trash from '~icons/lucide/trash-2';
 import { useAssetUrl } from '@/core/assets';
-import { createEntity, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
+import { createEntity, db, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
@@ -104,8 +105,8 @@ function Welcome({ count, featured, onRandom, onNew, onText }: { count: number; 
 
 function Detail({ id, edit }: { id: string; edit: boolean }) {
   const m = useEntity<'monster'>(id), campaign = useCampaignId(), { pins, toggle } = usePins(campaign), [dialog, setDialog] = useState<'tisch' | 'begegnung' | 'skala' | null>(null);
-  const loaded = useEntities('monster', { scope: 'ueberall', filter: (e) => e.id === id, deps: [id] });
-  if (!m || m.kind !== 'monster' || m.deletedAt) return <div className="best-detail">{loaded && <EmptyState icon={Dragon} title="Dieses Monster gibt es nicht mehr" action={<LinkButton href={moduleHref('bestiarium')}>Zur Liste</LinkButton>}>Vielleicht liegt es im Papierkorb.</EmptyState>}</div>;
+  const missing = useLiveQuery(async () => { const e = await db.entities.get(id); return !e || e.kind !== 'monster' || !!e.deletedAt; }, [id]);
+  if (!m || m.kind !== 'monster' || m.deletedAt) return <div className="best-detail">{missing && <EmptyState icon={Dragon} title="Dieses Monster gibt es nicht mehr" action={<LinkButton href={moduleHref('bestiarium')}>Zur Liste</LinkButton>}>Vielleicht liegt es im Papierkorb.</EmptyState>}</div>;
   const own = !isSrd(m), d = m.data, close = () => setDialog(null);
   const variant = async (t?: (typeof TEMPLATES)[number]) => {
     const data = t ? t.apply(d, m.name) : d;
@@ -120,13 +121,12 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
       <Button icon={Encounter} onClick={() => setDialog('begegnung')}>In Begegnung</Button>
       {own ? <Button icon={Pen} pressed={edit} onClick={() => navigate(moduleHref('bestiarium', id, edit ? undefined : { bearbeiten: '1' }))}>{edit ? 'Fertig' : 'Bearbeiten'}</Button> : <Button icon={Copy} onClick={() => variant()}>Eigene Variante</Button>}
       <Button icon={Scale} onClick={() => setDialog('skala')}>Skalieren</Button>
-      <Select className="best-vorlage" label="Vorlage anwenden" value="" empty="Vorlage …" options={TEMPLATES.map((t) => ({ value: t.id, label: t.name }))} onChange={(v) => { const t = TEMPLATES.find((x) => x.id === v); if (t) void variant(t); }} />
+      <Select className="best-vorlage" label="Vorlage anwenden" value="" empty="Vorlage …" options={[...TEMPLATES.map((t) => ({ value: t.id as string, label: t.name })), ...(own ? [{ value: 'kopie', label: 'Genaue Kopie' }] : [])]} onChange={(v) => { if (v === 'kopie') void variant(); const t = TEMPLATES.find((x) => x.id === v); if (t) void variant(t); }} />
       <span className="rechts">
         <IconButton icon={Pin} label={pins.includes(id) ? 'Vom Spielleiterschirm lösen' : 'An die Monsterkarten im Spielleiterschirm heften'} pressed={pins.includes(id)} onClick={() => toggle(id)} />
         <IconButton icon={Star} label={m.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!m.favorite} onClick={() => void updateEntity(id, { favorite: !m.favorite }, { version: false })} />
-        {own && <IconButton icon={Copy} label="Kopie anlegen" onClick={() => variant()} />}
         <IconButton icon={Download} label="Als JSON speichern" onClick={() => exportMonster(m)} />
-        {own && <ConfirmButton icon={Trash} aria-label="Löschen" onConfirm={() => { void deleteEntity(id); navigate(moduleHref('bestiarium')); toast(`„${m.name}“ liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(id) } }); }}>Löschen</ConfirmButton>}
+        {own && <ConfirmButton icon={Trash} aria-label="Löschen" title="Löschen, zweimal tippen" onConfirm={() => { void deleteEntity(id); navigate(moduleHref('bestiarium')); toast(`„${m.name}“ liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(id) } }); }} />}
       </span>
     </div>
     {edit && own ? <Editor monster={m} /> : <>
@@ -136,7 +136,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
         <Panel title="Verhalten"><div className="stapel">{d.behaviour && <p><b>{BEHAVIOURS[d.behaviour].name}.</b> {BEHAVIOURS[d.behaviour].text}</p>}{d.morale !== undefined && <p><b>Moral {d.morale}.</b> {d.morale >= 100 ? 'Kämpft bis zum Ende.' : `Flieht oder ergibt sich, wenn es schlecht steht. Moralwurf: höchstens ${d.morale} auf W100.`}</p>}<div className="reihe">{d.habitat?.map((h) => <Chip key={h}>{HABITATS[h] ?? h}</Chip>)}{d.family && <Chip color="var(--gold)">{d.family}</Chip>}</div>{d.lootTableId && <p>Beute: <EntityChip id={d.lootTableId} fallback="Tabelle fehlt" /></p>}{m.links.map((l) => <p key={l.to + l.rel}>{l.rel}: <EntityChip id={l.to} fallback="Eintrag fehlt" /></p>)}</div></Panel>
         <Knowledge m={m} />
       </div>
-      {isSrd(m) && <p className="best-quelle">Quelle: System Reference Document 5.1 von Wizards of the Coast LLC, amtliche deutsche Fassung, Lizenz CC BY 4.0. Werte umgerechnet und verlinkt, Lebensraum und Verhalten ergänzt.</p>}
+      {isSrd(m) && <p className="best-quelle">{m.source === 'srd-5.2' ? 'Regeln 2024. This work includes material from the System Reference Document 5.2.1 by Wizards of the Coast LLC, Lizenz CC BY 4.0. Eigene Übersetzung' : 'Regeln 2014. Quelle: System Reference Document 5.1 von Wizards of the Coast LLC, amtliche deutsche Fassung, Lizenz CC BY 4.0'}. Werte aufbereitet, Lebensraum und Verhalten ergänzt.</p>}
     </>}
     {dialog === 'tisch' && <ToTable monster={m} onClose={close} />}{dialog === 'begegnung' && <ToEncounter monster={m} onClose={close} />}{dialog === 'skala' && <ScaleDialog monster={m} own={own} onClose={close} />}
   </div>;

@@ -22,7 +22,7 @@ function Bust({ look, color, mood }: { look: FullLook; color: string; mood: numb
     const small = sp === 'gnom' || sp === 'halbling';
     const top = 50, eyeY = 98;
     const headD = `M${CX - w} 90Q${CX - w - 1} 114 ${CX - jaw} 130L${CX - chinW} ${chinY - 3}Q${CX} ${chinY + 4} ${CX + chinW} ${chinY - 3}L${CX + jaw} 130Q${CX + w + 1} 114 ${CX + w} 90Q${CX + w + 1} ${top} ${CX} ${top - 1}Q${CX - w - 1} ${top} ${CX - w} 90Z`;
-    const c1 = mix(color, pick(['#6b4a2e', '#3d4a66', '#5a3a5e', '#7a6a4a', '#44604a'], r), 0.35 + r() * 0.35), cl = lighten(c1, 0.16), cD = darken(c1, 0.45), trim = pick(['#d8b05a', '#c9ccd8', '#b86f3a', '#e6d8b4'], r);
+    const c1 = mix(color, pick(['#6b4a2e', '#3d4a66', '#5a3a5e', '#8a8068', '#3f6a55', '#7a2f35', '#2f5570'], r), 0.35 + r() * 0.35), cl = lighten(c1, 0.16), cD = darken(c1, 0.45), trim = pick(['#d8b05a', '#c9ccd8', '#b86f3a', '#e6d8b4'], r);
     const S: ReactNode[] = [];
     const put = (d: string, fill: string, extra: Record<string, any> = {}) => { S.push(<path key={S.length} d={d} fill={fill} {...extra} />); };
     const line = (d: string, width = 1.6, o = 1, stroke = LEAD, extra: Record<string, any> = {}) => { S.push(<path key={S.length} d={d} fill="none" stroke={stroke} strokeWidth={width} opacity={o} {...extra} />); };

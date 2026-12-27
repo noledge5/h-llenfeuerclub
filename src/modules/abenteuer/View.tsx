@@ -33,13 +33,13 @@ export default function AbenteuerView({ id, sub, query }: ModuleViewProps) {
   const cid = useCampaignId(), campaign = useCampaign();
   const all = useEntities<any>(['adventure', 'scene'] as any, { scope: 'kampagne' }) as Entity<any>[] | undefined;
   const [last, setLast] = useSetting<Id | null>(`abenteuer:zuletzt:${cid}`, null);
-  const [neu, setNeu] = useState(false), [showTree, setTree] = useState(false), [info, setInfo] = useState(false);
+  const neu = query.has('neu'), setNeu = (on: boolean) => navigate(`/m/abenteuer${id ? `/${id}` : ''}${on ? '?neu=1' : ''}`, !on);
+  const [showTree, setTree] = useState(false), [info, setInfo] = useState(false);
   const here = all?.find((e) => e.id === id), adventure = (here?.kind === 'scene' ? all?.find((e) => e.id === here.data.adventureId) : here) as Adventure | undefined;
   const scenes = useMemo(() => (all ?? []).filter((e) => e.kind === 'scene' && e.data.adventureId === adventure?.id) as Scene[], [all, adventure?.id]);
-  useEffect(() => { if (query.get('neu')) { setNeu(true); navigate('/m/abenteuer', true); } }, [query]);
   useEffect(() => { if (adventure?.data.level === 'abenteuer' && last !== adventure.id) setLast(adventure.id); }, [adventure?.id]);
   // without an id: back to where you were
-  useEffect(() => { if (id || !all || query.get('neu')) return; const a = all.filter((e) => e.kind === 'adventure' && e.data.level === 'abenteuer'), to = a.find((e) => e.id === last) ?? a[0]; if (to) navigate(`/m/abenteuer/${to.id}`, true); }, [id, all, last, query]);
+  useEffect(() => { if (id || !all || neu) return; const a = all.filter((e) => e.kind === 'adventure' && e.data.level === 'abenteuer'), to = a.find((e) => e.id === last) ?? a[0]; if (to) navigate(`/m/abenteuer/${to.id}`, true); }, [id, all, last, query]);
 
   if (!cid || !campaign) return <div className="ab-rahmen"><EmptyState icon={Tower} title="Erst braucht es eine Kampagne" action={<LinkButton href="#/m/kampagnen" variant="haupt">Zu den Kampagnen</LinkButton>}>Abenteuer gehören zu einer Kampagne.</EmptyState></div>;
   if (!all) return <div className="laden" />;
@@ -52,7 +52,7 @@ export default function AbenteuerView({ id, sub, query }: ModuleViewProps) {
     {showTree && <button type="button" className="ab-schleier" aria-label="Aufbau schließen" onClick={() => setTree(false)} />}
     <main className="ab-mitte">
       {adventure?.data.level === 'abenteuer' ? <>
-        <div className="ab-titelzeile"><h1>{adventure.name}</h1><span className="ab-zusammen">{scenes.length} {scenes.length === 1 ? 'Szene' : 'Szenen'}{sumMinutes(scenes) > 0 && `, etwa ${Math.round(sumMinutes(scenes) / 30) / 2} Std.`.replace('.', ',')}</span><Button size="klein" variant="geist" icon={Gear} onClick={() => setInfo(true)}>Angaben</Button><LinkButton size="klein" variant="geist" icon={Printer} href={`#/m/abenteuer/${adventure.id}/drucken`}>Export</LinkButton></div>
+        <div className="ab-titelzeile"><h1>{adventure.name}</h1><span className="ab-zusammen">{scenes.length} {scenes.length === 1 ? 'Szene' : 'Szenen'}{sumMinutes(scenes) > 0 && `, etwa ${String(Math.round(sumMinutes(scenes) / 30) / 2).replace('.', ',')} Std.`}</span><Button size="klein" variant="geist" icon={Gear} onClick={() => setInfo(true)}>Angaben</Button><LinkButton size="klein" variant="geist" icon={Printer} href={`#/m/abenteuer/${adventure.id}/drucken`}>Export</LinkButton></div>
         <Board key={adventure.id} adventure={adventure} scenes={scenes} openId={here?.kind === 'scene' ? here.id : undefined} onOpen={(s) => navigate(`/m/abenteuer/${s}`)} onTree={() => setTree(true)} />
       </> : here?.kind === 'adventure' ? <BranchPage e={here} all={all} onTree={() => setTree(true)} />
         : <EmptyState icon={Star} title={id && !here ? 'Diese Szene gibt es nicht mehr' : 'Wähle links ein Abenteuer'} action={<Button variant="haupt" onClick={() => setNeu(true)}>Neues Abenteuer</Button>}>{id && !here ? 'Sie liegt vielleicht im Papierkorb.' : 'Oder beginne ein neues, leer oder aus einer Vorlage.'}</EmptyState>}

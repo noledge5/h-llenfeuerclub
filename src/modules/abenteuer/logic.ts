@@ -38,14 +38,14 @@ export function backEdges(ids: Id[], edges: GEdge[]): Set<GEdge> {
   return back;
 }
 
-export interface LayoutOptions { gapX?: number; gapY?: number; w?: number; h?: number }
+export interface LayoutOptions { gapX?: number; gapY?: number; w?: number; h?: number; /** neighbouring columns stand this much higher and lower, so the lines cross open sky */ zigzag?: number }
 /**
  * Layered layout from left to right: longest path decides the column, the average
  * position of the neighbours decides the order, then columns pull towards their neighbours.
  * Scenes without any connection go into rows below the story.
  */
 export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): Map<Id, { x: number; y: number }> {
-  const w = o.w ?? NODE_W, h = o.h ?? NODE_H, stepX = w + (o.gapX ?? 110), stepY = h + (o.gapY ?? 46);
+  const w = o.w ?? NODE_W, h = o.h ?? NODE_H, stepX = w + (o.gapX ?? 32), stepY = h + (o.gapY ?? 46);
   const known = new Set(ids), pos = new Map<Id, { x: number; y: number }>();
   const real = edges.filter((e) => known.has(e.from) && known.has(e.to) && e.from !== e.to);
   const linked = new Set(real.flatMap((e) => [e.from, e.to]));
@@ -63,6 +63,9 @@ export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): M
     left.set(t, left.get(t)! - 1);
     if (!left.get(t)) queue.push(t);
   }
+  // side entrances stand right before the scene they lead to, not under the start
+  const roots = queue.filter((i) => !pre.get(i)!.length);
+  for (const i of roots.slice(1)) { const near = Math.min(...post.get(i)!.map((t) => layer.get(t)!)); if (Number.isFinite(near)) layer.set(i, Math.max(0, near - 1)); }
   const columns: Id[][] = [];
   for (const i of queue) (columns[layer.get(i)!] ??= []).push(i);
 
@@ -88,12 +91,49 @@ export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): M
       c.forEach((i, n) => y.set(i, got[n] + shift));
     }
   }
-  const top = Math.min(0, ...y.values());
+  // a long, flat story fills the board: every second column stands lower
+  const tall = Math.max(0, ...columns.map((c) => c.length)) * stepY, zigzag = o.zigzag ?? Math.max(110, Math.min(330, columns.length * stepX * 0.55 - tall));
+  if (columns.length > 2) columns.forEach((c, n) => c.forEach((i) => y.set(i, y.get(i)! + (n % 2 ? zigzag : 0))));
+  const top = Math.min(...(y.size ? y.values() : [0]));
   let bottom = 0;
   columns.forEach((c, n) => c.forEach((i) => { const at = { x: n * stepX, y: Math.round(y.get(i)! - top) }; pos.set(i, at); bottom = Math.max(bottom, at.y + stepY); }));
   const perRow = Math.max(3, columns.length || Math.ceil(Math.sqrt(alone.length)));
   alone.forEach((i, n) => pos.set(i, { x: (n % perRow) * stepX, y: bottom + (main.length ? 40 : 0) + Math.floor(n / perRow) * stepY }));
   return pos;
+}
+
+// ------------------------------------------------------------------ lines and labels
+
+export const EMBLEM = 96;
+const RIM = EMBLEM / 2 + 8;
+export interface P { x: number; y: number }
+export const centreOf = (n: P): P => ({ x: n.x + NODE_W / 2, y: n.y + EMBLEM / 2 });
+/** Curved line from rim to rim. Way and way back bend to opposite sides, long lines bend more. */
+export function curve(a: P, b: P) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, k = Math.min(60, len * 0.12) + Math.max(0, Math.min(150, (len - 420) * 0.4));
+  const c = { x: (a.x + b.x) / 2 - (dy / len) * k, y: (a.y + b.y) / 2 + (dx / len) * k };
+  const cut = (p: P, r: number) => { const l = Math.hypot(c.x - p.x, c.y - p.y) || 1; return { x: p.x + ((c.x - p.x) / l) * r, y: p.y + ((c.y - p.y) / l) * r }; };
+  const s = cut(a, Math.min(RIM, len / 3)), e = cut(b, Math.min(RIM + 10, len / 3));
+  const at = (t: number): P => ({ x: (1 - t) ** 2 * s.x + 2 * t * (1 - t) * c.x + t * t * e.x, y: (1 - t) ** 2 * s.y + 2 * t * (1 - t) * c.y + t * t * e.y });
+  return { d: `M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}`, at, end: e, turn: (Math.atan2(e.y - c.y, e.x - c.x) * 180) / Math.PI };
+}
+interface Box { x: number; y: number; w: number; h: number }
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/** Where on its line (0 … 1) does each label cover the least of scenes and other labels? */
+export function placeLabels(scenes: Scene[]): Map<Id, number> {
+  const at = new Map(scenes.map((s) => [s.id, { x: s.data.x, y: s.data.y }])), taken: Box[] = [...at.values()].map((p) => ({ x: p.x + 8, y: p.y - 6, w: NODE_W - 16, h: NODE_H + 12 })), out = new Map<Id, number>();
+  for (const s of scenes) for (const n of s.data.next ?? []) {
+    const text = n.label || (n.condition ? 'Weiter' : ''), goal = at.get(n.to);
+    if (!text || !goal || n.to === s.id) continue;
+    const chars = Math.max(text.length, 0), w = Math.min(176, chars * 10 + 24), lines = Math.ceil((chars * 10) / 150) + (n.condition ? Math.ceil(((n.condition.length + 10) * 9) / 150) : 0), h = lines * 23 + 8, line = curve(centreOf(at.get(s.id)!), centreOf(goal));
+    let best = 0.5, cost = Infinity, box: Box | undefined;
+    for (const t of [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74]) {
+      const p = line.at(t), b = { x: p.x - w / 2, y: p.y - h / 2, w, h }, c = taken.reduce((sum, o) => sum + overlap(b, o), 0) + Math.abs(t - 0.5) * 200;
+      if (c < cost) { cost = c; best = t; box = b; }
+    }
+    out.set(n.id, best); taken.push(box!);
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ check
@@ -233,12 +273,12 @@ export function teaser(text: string | undefined, max = 180): string {
 /** Story order: breadth first from the start, then what is left from left to right. */
 export function storyOrder(scenes: Scene[], chosen?: Id | null): Scene[] {
   const byId = new Map(scenes.map((s) => [s.id, s])), out: Scene[] = [], seen = new Set<Id>();
-  const queue = [startScene(scenes, chosen), ...[...scenes].sort((a, b) => a.data.x - b.data.x || a.data.y - b.data.y)].filter(Boolean) as Scene[];
-  while (queue.length) {
+  const rest = [startScene(scenes, chosen), ...[...scenes].sort((a, b) => a.data.x - b.data.x || a.data.y - b.data.y)].filter(Boolean) as Scene[];
+  for (const first of rest) for (const queue = [first]; queue.length; ) {
     const s = queue.shift()!;
     if (seen.has(s.id)) continue;
     seen.add(s.id); out.push(s);
-    queue.unshift(...(s.data.next ?? []).map((n) => byId.get(n.to)).filter((x): x is Scene => !!x && !seen.has(x.id)));
+    queue.push(...(s.data.next ?? []).map((n) => byId.get(n.to)).filter((x): x is Scene => !!x));
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '@/core/db';
 import { useCampaignId, useSetting } from '@/core/hooks';
+import { moduleById } from '@/core/registry';
 import { moduleHref } from '@/core/router';
 import { Button, ConfirmButton, EmptyState, IconButton } from '@/ui';
 import BoardIcon from '~icons/game-icons/tabletop-players';
@@ -14,7 +15,7 @@ import OpenIcon from '~icons/lucide/chevron-right';
 import Reset from '~icons/lucide/rotate-ccw';
 import Tidy from '~icons/lucide/layout-grid';
 import { REPEATABLE } from './instance';
-import { type Box, clampBox, COLS, compact, firstFree, GAP, pack, place, ROW, rowsOf } from './layout';
+import { type Box, clampBox, COLS, compact, firstFree, GAP, pack, place, ROW, rowsOf, widen } from './layout';
 import { widgetById, WidgetHost } from './WidgetHost';
 import { WidgetPicker } from './WidgetPicker';
 import './board.css';
@@ -40,7 +41,7 @@ function useNarrow() {
 /** Boxes from ids: known positions stay, the rest is packed behind them. */
 export function boxesFrom(defaults: (string | BoardDefault)[]): Box[] {
   const list = defaults.map((d) => (typeof d === 'string' ? { widget: d } : d) as BoardDefault).flatMap((d, i) => { const def = widgetById(d.widget); return def ? [{ key: `${d.widget}-${i}`, widget: d.widget, w: Math.min(COLS, d.w ?? def.w), h: d.h ?? def.h, x: d.x, y: d.y }] : []; });
-  if (list.every((b) => b.x === undefined)) return pack(list);
+  if (list.every((b) => b.x === undefined)) return widen(pack(list));
   const out: Box[] = [];
   for (const b of list) out.push(b.x !== undefined && b.y !== undefined ? (b as Box) : { ...b, ...firstFree(out, b.w, b.h) });
   return compact(out);
@@ -53,7 +54,7 @@ export function WidgetBoard({ boardId, where = 'zentrale', defaults, editing = f
   const fallback = useMemo(() => boxesFrom(defaults), [JSON.stringify(defaults)]);
   const all = saved ?? fallback;
   // boxes of modules that are missing stay stored but are not drawn
-  const stored = useMemo(() => all.filter((b) => widgetById(b.widget)), [all]);
+  const stored = useMemo(() => compact(all.filter((b) => widgetById(b.widget))), [all]);
   const hidden = useMemo(() => all.filter((b) => !widgetById(b.widget)), [all]);
   const [draft, setDraft] = useState<Box[] | null>(null), [active, setActive] = useState<string | null>(null), [ghost, setGhost] = useState<CSSProperties | null>(null), [adding, setAdding] = useState(false);
   const board = useRef<HTMLDivElement>(null);
@@ -100,7 +101,7 @@ export function WidgetBoard({ boardId, where = 'zentrale', defaults, editing = f
       : <div ref={board} className="brett-raster" style={{ '--reihen': rowsOf(list) + (active ? 1 : 0) } as CSSProperties}>
         {list.map((b, i) => {
           const def = widgetById(b.widget)!, on = active === b.key;
-          return <section key={b.key} className={`brett-karte${on ? ' zieht' : ''}`} aria-label={def.title} style={{ '--x': b.x + 1, '--y': b.y + 1, '--w': b.w, '--h': b.h, '--wm': b.w <= 6 ? 6 : 12, ...(on && ghost ? ghost : {}) } as CSSProperties}>
+          return <section key={b.key} data-bereich={moduleById(def.moduleId)?.area} className={`brett-karte${on ? ' zieht' : ''}`} aria-label={def.title} style={{ '--x': b.x + 1, '--y': b.y + 1, '--w': b.w, '--h': b.h, '--wm': b.w <= 6 ? 6 : 12, ...(on && ghost ? ghost : {}) } as CSSProperties}>
             <header className="brett-griff" onPointerDown={begin(b, 'move')}>
               {editing && !narrow && <button type="button" className="brett-anfasser" aria-label={`${def.title} verschieben: Pfeiltasten, mit Umschalt Größe ändern`} onKeyDown={keys(b)}><Grip aria-hidden /></button>}
               <def.icon aria-hidden /><h3>{def.title}</h3>

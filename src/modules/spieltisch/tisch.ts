@@ -133,7 +133,8 @@ export class Tisch {
     }
     if (this.drag?.k !== 'tokens') this.live.clear();
     for (const id of [...this.selection]) if (!m.tokens.some((t) => t.id === id)) this.selection.delete(id);
-    const back = `${m.background?.assetId ?? ''}|${m.w}|${m.h}`, plain = `${m.background?.color}|${m.type}|${key}`;
+    const solid = JSON.stringify(m.walls.filter((w) => w.kind === 'wand' || w.kind === 'geheimtuer').map((w) => [w.a, w.b]));
+    const back = `${m.background?.assetId ?? ''}|${m.w}|${m.h}`, plain = `${m.background?.color}|${m.type}|${solid}`;
     if (m.background?.assetId) { if (back !== this.backKey) { this.backKey = back; this.back = undefined; void this.picture(m.background.assetId).then((i) => { if (this.backKey === back) { this.back = i ?? ground(m); this.markAll(); } }); } }
     else if (this.backKey !== back + plain) { this.backKey = back + plain; this.back = ground(m); }
     if (!old || old.w !== m.w || old.h !== m.h) { this.sizeWorld(); if (this.autoFit || !old) this.fit(false); }
@@ -424,7 +425,7 @@ export class Tisch {
       case 'tokens': {
         if (!d.moved) { if (this.selection.size > 1 && !e.shiftKey && !e.ctrlKey && !d.lead.groupId) this.pick([d.lead.id]); break; }
         const to = new Map(this.live), lead = to.get(d.lead.id);
-        if (!lead || (lead[0] === d.lead.x && lead[1] === d.lead.y)) { this.live.clear(); break; }
+        if (!lead || d.bad || (lead[0] === d.lead.x && lead[1] === d.lead.y)) { this.live.clear(); break; }
         const path = d.path;
         this.ev.change(d.ids.length > 1 ? `${d.ids.length} Figuren bewegt` : `${d.lead.name} bewegt`, (m) => { for (const t of m.tokens) { const q = to.get(t.id); if (q) { t.x = round(q[0]); t.y = round(q[1]); } } });
         this.ev.moved?.({ ...d.lead, x: lead[0], y: lead[1] }, path);
@@ -496,7 +497,7 @@ export class Tisch {
     if (dm) { c.save(); c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 34; c.shadowOffsetY = 10; c.fillStyle = '#130f1e'; c.fillRect(0, 0, m.w, m.h); c.restore(); }
     if (this.back) { c.imageSmoothingQuality = 'high'; c.drawImage(this.back, 0, 0, m.w, m.h); }
     for (const q of m.zones ?? []) this.drawZone(c, q.points, q.type, q.hidden ? 0.5 : 1);
-    if (m.grid.visible && m.grid.type !== 'keins' && z > 9) { const [x0, y0] = this.world(0, 0), [x1, y1] = this.world(this.W, this.H); c.globalAlpha = Math.min(1, (z - 9) / 20); c.strokeStyle = m.grid.color ?? 'rgba(12,6,18,.42)'; c.lineWidth = 1.4 / z; gridPath(c, m, x0, y0, x1, y1); c.stroke(); if (!m.grid.color) { c.strokeStyle = 'rgba(255,240,214,.13)'; c.lineWidth = 0.7 / z; c.translate(0.8 / z, 0.8 / z); c.stroke(); c.translate(-0.8 / z, -0.8 / z); } c.globalAlpha = 1; }
+    if (m.grid.visible && m.grid.type !== 'keins' && z > 9) { const [x0, y0] = this.world(0, 0), [x1, y1] = this.world(this.W, this.H); c.globalAlpha = Math.min(1, (z - 9) / 20); c.strokeStyle = m.grid.color ?? 'rgba(12,6,18,.42)'; c.lineWidth = 1.4 / z; c.save(); c.beginPath(); c.rect(0, 0, m.w, m.h); c.clip(); gridPath(c, m, x0, y0, x1, y1); c.stroke(); if (!m.grid.color) { c.strokeStyle = 'rgba(255,240,214,.13)'; c.lineWidth = 0.7 / z; c.translate(0.8 / z, 0.8 / z); c.stroke(); c.translate(-0.8 / z, -0.8 / z); } c.restore(); }
     for (const d of m.drawings ?? []) this.drawLine(c, d.points, d.color, d.width, d.temporary ? 0.85 : 1);
     for (const w of m.walls) if ((w.kind === 'tuer' || (w.kind === 'geheimtuer' && (dm || w.open))) && (dm || !m.vision || this.near(w))) drawDoor(c, w, dm);
     if (dm) { c.strokeStyle = 'rgba(229,189,104,.55)'; c.lineWidth = 2 / z; c.strokeRect(0, 0, m.w, m.h); }

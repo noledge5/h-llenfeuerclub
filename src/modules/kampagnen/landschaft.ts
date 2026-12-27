@@ -86,8 +86,9 @@ export function landscape(scenery: Scenery, seedText: string): string {
     body += mist(560, 0.5) + rock(790, 150, c3, 0.1, 110).s + rock(890, 110, c4, 0.06, 90).s;
     for (let i = 0; i < 90; i++) body += `<circle cx="${n(r() * W)}" cy="${n(120 + r() * 740)}" r="${n(0.9 + r() * 2.6)}" fill="#ffb45e" opacity="${n(0.3 + r() * 0.7)}"/>`;
   } else if (scenery === 'frost') {
+    body += '<g filter="url(#weich)">';
     for (let b = 0; b < 4; b++) { const pts: [number, number][] = []; let y = 130 + b * 52; for (let x = -40; x <= W + 40; x += 80) { y += (r() - 0.5) * 46; pts.push([x, y]); } for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], h = 130 + r() * 150; body += `<path d="M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}V${n(y2 - h)}L${n(x1)} ${n(y1 - h)}Z" fill="url(#polar${b % 2})" opacity="${n(0.3 + r() * 0.35)}"/>`; } }
-    body += sun(true) + rock(600, 330, c1, 0.5, 230).s + mist(470, 0.55) + rock(690, 300, c2, 0.5, 210).s + mist(600, 0.5);
+    body += '</g>' + sun(true) + rock(600, 330, c1, 0.5, 230).s + mist(470, 0.55) + rock(690, 300, c2, 0.5, 210).s + mist(600, 0.5);
     const near = rock(800, 190, c3, 0.3, 120); body += near.s + trees(r, near.p, 80, 74, '#0d2438') + `<path d="M0 806Q400 782 820 806T1600 796V900H0Z" fill="#7fb9cc" opacity=".55"/>`;
     for (let i = 0; i < 26; i++) { const x = r() * W, y = 815 + r() * 76; body += `<path d="M${n(x)} ${n(y)}h${n(40 + r() * 190)}" stroke="#eafcff" stroke-width="${n(1 + r() * 2)}" opacity="${n(0.15 + r() * 0.4)}"/>`; }
     const front = ridge(r, 900, 90, 0.5); body += land(front, c4) + trees(r, front, 34, 170, c4, [420, 1150]);
@@ -128,7 +129,7 @@ export function landscape(scenery: Scenery, seedText: string): string {
 <linearGradient id="strahl" x1="1" x2="0"><stop stop-color="#ffeebf" stop-opacity=".6"/><stop offset="1" stop-color="#ffeebf" stop-opacity="0"/></linearGradient>
 <linearGradient id="see" x2="0" y2="1"><stop stop-color="#c98f78"/><stop offset=".14" stop-color="#4d7088"/><stop offset=".6" stop-color="#0d2638"/></linearGradient>
 <linearGradient id="polar0" x2="0" y2="1"><stop stop-color="#5affc4" stop-opacity="0"/><stop offset="1" stop-color="#5affc4" stop-opacity=".75"/></linearGradient><linearGradient id="polar1" x2="0" y2="1"><stop stop-color="#8a9bff" stop-opacity="0"/><stop offset="1" stop-color="#6ae0ff" stop-opacity=".6"/></linearGradient>
-</defs><rect width="${W}" height="${H}" fill="url(#himmel)"/><g fill="#fff">${stars}</g>${body}</svg>`;
+<filter id="weich" x="-5%" width="110%" y="-20%" height="140%"><feGaussianBlur stdDeviation="26 9"/></filter></defs><rect width="${W}" height="${H}" fill="url(#himmel)"/><g fill="#fff">${stars}</g>${body}</svg>`;
   const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   if (cache.size > 40) cache.delete(cache.keys().next().value!);
   cache.set(key, url);

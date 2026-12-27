@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { draftEntity } from '@/core/db';
 import type { SceneData } from '@/core/types';
-import { applyPatch, backEdges, buildTree, canDrop, checkStory, diffEntity, dueScenes, History, hitChance, layoutGraph, moveInTree, NODE_H, startScene, storyOrder, teaser, toMarkdown, type Scene } from './logic';
+import { applyPatch, backEdges, buildTree, canDrop, checkStory, diffEntity, dueScenes, History, hitChance, layoutGraph, moveInTree, NODE_H, placeLabels, startScene, storyOrder, teaser, toMarkdown, type Scene } from './logic';
 
 const to = (...ids: string[]) => ids.map((id, i) => ({ id: `e${i}${id}`, to: id }));
 const scene = (id: string, next: string[] = [], data: Partial<SceneData> = {}): Scene => draftEntity('scene', { id, name: `Szene ${id}`, data: { adventureId: 'a', next: to(...next), ...data } });
@@ -29,6 +29,11 @@ describe('layout', () => {
     expect(p.get('x')!.y).toBeGreaterThan(p.get('a')!.y);
     expect(p.get('x')).not.toEqual(p.get('y'));
   });
+  it('moves a label away from a scene that stands on the line', () => {
+    const named = (id: string, x: number, y: number, next: string[] = []) => { const s = scene(id, next, { x, y }); s.data.next.forEach((n) => { n.label = 'Weiter so'; }); return s; };
+    expect(placeLabels([named('a', 0, 0, ['b']), named('b', 900, 0)]).get('e0b')).toBe(0.5);
+    expect(placeLabels([named('a', 0, 0, ['b']), named('b', 900, 0), named('c', 450, 100)]).get('e0b')).not.toBe(0.5);
+  });
   it('is empty for an empty adventure', () => expect(layoutGraph([], []).size).toBe(0));
 });
 
@@ -47,6 +52,7 @@ describe('check', () => {
   });
   it('takes the start chosen by hand', () => expect(startScene([scene('a', ['b']), scene('b')], 'b')?.id).toBe('b'));
   it('reads the story in order, circles included', () => expect(storyOrder([scene('c', ['a'], { x: 3 }), scene('b', ['c'], { x: 2 }), scene('a', ['b'], { x: 1 })], 'a').map((s) => s.id)).toEqual(['a', 'b', 'c']));
+  it('numbers both ways of a fork before what follows', () => expect(storyOrder([scene('a', ['b', 'c']), scene('b', ['d'], { x: 1 }), scene('c', ['d'], { x: 1 }), scene('d', [], { x: 2 })]).map((s) => s.id)).toEqual(['a', 'b', 'c', 'd']));
 });
 
 describe('history', () => {

@@ -3,7 +3,7 @@ import { campaignCalendar, formatDate } from '@/core/clock';
 import { linkEntities, unlinkEntities, updateEntity } from '@/core/db';
 import { useBacklinks, useCampaign } from '@/core/hooks';
 import { moduleById } from '@/core/registry';
-import { moduleHref } from '@/core/router';
+import { moduleHref, openEntity } from '@/core/router';
 import { peekEntity } from '@/core/store';
 import type { Entity, Id, Kind } from '@/core/types';
 import { useAssetUrl } from '@/core/assets';
@@ -121,6 +121,7 @@ export function Article({ e, all, fresh }: { e: Entity<any>; all: Entity<any>[];
         <div className="feld"><span>Beschreibung</span><MarkdownEditor key={e.id} value={e.body} rows={10} label="Beschreibung" onChange={(v) => updateEntity(e.id, { body: v })} /></div>
         <div className="feld welt-geheimfeld"><span>Nur für Dich</span><MarkdownEditor key={`${e.id}s`} value={e.secret} rows={5} label="Geheimes" placeholder="Was die Gruppe nicht wissen darf." onChange={(v) => updateEntity(e.id, { secret: v })} /></div>
         <div className="feld"><span>Schlagwörter</span><TagsInput value={e.tags} onChange={(tags) => updateEntity(e.id, { tags })} /></div>
+        {e.kind === 'note' && <div className="feld"><span>Notiz umwandeln in</span><div className="reihe">{([['place', 'Ort', { type: 'dorf' }], ['lore', 'Wissen', { type: 'legende' }], ['npc', 'Person', { attitude: 0, status: 'lebt', relations: [], memories: [], schedule: [] }]] as const).map(([kind, label, data]) => <Button key={kind} size="klein" icon={kindInfo(kind).icon} onClick={async () => { await updateEntity(e.id, { kind, data: data as any }); void openEntity(e.id); }}>{label}</Button>)}</div></div>}
         <div className="reihe"><ConfirmButton icon={Trash} onConfirm={() => removeEntry(e, isPlace ? 'm/welt?ansicht=orte' : 'm/welt?ansicht=wissen')}>Löschen</ConfirmButton></div>
       </section> : <>
         {e.summary && <p className="welt-vorspann">{e.summary}</p>}

@@ -52,6 +52,12 @@ export function pack(list: Omit<Box, 'x' | 'y'>[], cols = COLS): Box[] {
   for (const b of list) { const w = Math.min(cols, b.w); out.push({ ...b, w, ...firstFree(out, w, b.h, cols) }); }
   return out;
 }
+/** Widens boxes into free columns on their right, so that a fresh board has no holes at the edge. */
+export function widen(list: Box[], cols = COLS): Box[] {
+  const out = list.map((b) => ({ ...b }));
+  for (const b of out) while (b.x + b.w < cols && !hits(out, { ...b, w: b.w + 1 })) b.w++;
+  return out;
+}
 export const rowsOf = (list: Rect[]) => Math.max(0, ...list.map((b) => b.y + b.h));
 
 // ------------------------------------------------------------------ free screen, pixels

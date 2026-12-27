@@ -1,7 +1,9 @@
 export default async ({ open, ok }) => {
+  await brett({ open, ok });
   const t = await open('#/m/schirm'); const p = t.page;
   await p.locator('.fenster').first().waitFor(); await p.waitForTimeout(1500);
   ok((await p.locator('.fenster').count()) >= 5, 'Erkundung steht voll'); await t.shot('schirm-erkundung');
+  const tab = (o) => p.getByRole('tablist', { name: 'Anordnungen' }).getByRole('tab', o);
   const box = async (l) => l.boundingBox();
   const w = p.locator('.fenster', { hasText: 'Das sehen alle' }).first(), before = await box(w);
   await p.mouse.move(before.x + 60, before.y + 20); await p.mouse.down(); await p.mouse.move(before.x + 200, before.y + 160, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500);
@@ -15,14 +17,29 @@ export default async ({ open, ok }) => {
   await p.getByRole('button', { name: 'Schirm einrichten' }).click(); await p.getByRole('button', { name: 'Zurücksetzen' }).click(); await p.getByRole('button', { name: 'Wieder wie am Anfang?' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   ok(Math.abs((await box(w)).x - before.x) < 3, 'Zurücksetzen');
   await p.evaluate(async () => { (await import('/src/core/bus.ts')).emit('combat.started', { combatId: 'e2e' }); }); await p.waitForTimeout(1500);
-  ok((await p.getByRole('tab', { name: 'Kampf' }).getAttribute('aria-selected')) === 'true', 'Kampfbeginn wechselt die Anordnung'); await t.shot('schirm-kampf');
+  ok((await tab({ name: 'Kampf' }).getAttribute('aria-selected')) === 'true', 'Kampfbeginn wechselt die Anordnung'); await t.shot('schirm-kampf');
   await p.evaluate(async () => { (await import('/src/core/bus.ts')).emit('combat.ended', { combatId: 'e2e', rounds: 2 }); }); await p.waitForTimeout(400);
-  ok((await p.getByRole('tab', { name: 'Erkundung' }).getAttribute('aria-selected')) === 'true', 'Danach zurück');
-  for (const [n, f] of [['Gespräch', 'gespraech'], ['Reise', 'reise']]) { await p.getByRole('tab', { name: n }).click(); await p.waitForTimeout(1100); await t.shot(`schirm-${f}`); }
-  await p.getByRole('tab', { name: 'Gespräch' }).click();
+  ok((await tab({ name: 'Erkundung' }).getAttribute('aria-selected')) === 'true', 'Danach zurück');
+  for (const [n, f] of [['Gespräch', 'gespraech'], ['Reise', 'reise']]) { await tab({ name: n }).click(); await p.waitForTimeout(1100); await t.shot(`schirm-${f}`); }
+  await tab({ name: 'Gespräch' }).click(); await p.waitForTimeout(700);
   const note = p.getByRole('textbox', { name: 'Notizzettel' }); await note.fill('Der Wirt schuldet uns 5 Gold'); await p.waitForTimeout(800); await p.reload(); await note.waitFor();
   await p.waitForTimeout(500); ok((await note.inputValue()).includes('5 Gold'), 'Notizzettel bleibt');
   await p.getByRole('button', { name: 'Fenster', exact: true }).click(); await p.waitForTimeout(300); await t.shot('schirm-auswahl'); await p.keyboard.press('Escape');
   await p.setViewportSize({ width: 400, height: 800 }); await p.waitForTimeout(700); await t.shot('schirm-handy');
   ok((await p.locator('.schirm-punkte button').count()) >= 5, 'Am Handy ein Stapel zum Wischen');
+};
+const brett = async ({ open, ok }) => {
+  const t = await open('#/'); const p = t.page, cards = p.locator('.brett-karte');
+  await cards.first().waitFor({ timeout: 10000 }); const n = await cards.count(); await cards.first().scrollIntoViewIfNeeded(); await p.waitForTimeout(1200); await t.shot('brett');
+  await p.getByRole('button', { name: 'Anordnen' }).click(); await p.getByRole('button', { name: 'Hinzufügen' }).click();
+  await p.locator('.auswahl-karte', { hasText: 'Stoppuhr' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok((await cards.count()) === n + 1, 'Brett: Karte hinzugefügt');
+  const card = p.locator('.brett-karte', { hasText: 'Stoppuhr' }).last(); await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  const a = await card.boundingBox(), grid = await p.locator('.brett-raster').boundingBox();
+  await p.mouse.move(a.x + 90, a.y + 20); await p.mouse.down(); await p.mouse.move(grid.x + (a.x - grid.x > 300 ? 100 : 700), a.y - 60, { steps: 8 }); await t.shot('brett-ziehen'); await p.mouse.up(); await p.waitForTimeout(500);
+  const all = await cards.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  ok(Math.abs((await card.boundingBox()).x - a.x) > 100, 'Brett: Karte verschoben');
+  ok(all.every((r, i) => all.every((s, j) => i >= j || r[2] <= s[0] + 1 || s[2] <= r[0] + 1 || r[3] <= s[1] + 1 || s[3] <= r[1] + 1)), 'Brett: nichts überlappt');
+  await card.getByRole('button', { name: 'Stoppuhr entfernen' }).click(); await p.waitForTimeout(400); ok((await cards.count()) === n, 'Brett: Karte entfernt');
+  await p.getByRole('button', { name: 'Fertig' }).click(); await p.setViewportSize({ width: 400, height: 800 }); await p.waitForTimeout(500); await cards.first().scrollIntoViewIfNeeded(); await t.shot('brett-handy');
 };

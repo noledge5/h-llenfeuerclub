@@ -44,6 +44,12 @@ describe('Raster', () => {
     expect(alt.find((c) => c.x === 14.5 && c.y === 14.5)?.cost).toBe(6);
     expect(alt.find((c) => c.x === 15.5 && c.y === 15.5)).toBeUndefined();
   });
+  it('Sechsecke auf der Wandlinie sind kein Schlupfloch', () => {
+    const walls = [wall([12, 0], [12, 20])];
+    const r = reachable('hex', hexCenter(9, 7), 6, 30, 20, (a, b) => blocked(walls, a, b));
+    expect(r.length).toBeGreaterThan(30);
+    expect(Math.max(...r.map((c) => c.x))).toBeLessThan(12);
+  });
   it('schreibt Meter mit Komma', () => { expect(metres(3)).toBe('4,5 m'); expect(metres(6)).toBe('9 m'); });
 });
 

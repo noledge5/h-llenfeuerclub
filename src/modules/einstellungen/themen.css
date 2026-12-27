@@ -1,0 +1,37 @@
+/* ---- Zwei weitere Aussehen: gleiche Variablen wie ui/tokens.css ---- */
+[data-theme='tiefenwald'] {
+  --nacht-0: #06110d; --nacht-1: #0b1a14; --nacht-2: #12261e; --nacht-3: #1b372b; --nacht-4: #2a4f3e;
+  --linie: rgba(205, 178, 110, .17); --linie-stark: rgba(205, 178, 110, .42);
+  --text: #f0eedb; --text-2: #c3d0bd; --text-3: #9cb09d;
+  --glut: #ffa24a; --glut-hell: #ffd08a; --blut: #ff7468; --gold: #dcc070; --gut: #8bdc7d; --arkan: #8ecbe8; --amethyst: #cdb0f0; --gruenspan: #5fd6ae;
+}
+[data-theme='hochkontrast'] {
+  --nacht-0: #000; --nacht-1: #000; --nacht-2: #0a0a0a; --nacht-3: #1c1c1c; --nacht-4: #333;
+  --linie: rgba(255, 255, 255, .5); --linie-stark: #fff;
+  --text: #fff; --text-2: #f1f1f1; --text-3: #d9d9d9;
+  --glut: #ffa033; --glut-hell: #ffe08a; --blut: #ff8a8a; --gold: #ffd84d; --gut: #7dff9a; --arkan: #9ccbff; --amethyst: #dcc4ff; --gruenspan: #6dffd4;
+  --auf-bereich: #000; --pergament: #fff; --tinte: #000; --schatten: 0 0 0 2px #fff;
+}
+[data-theme='hochkontrast'] :focus-visible { outline-width: 4px; }
+[data-theme='hochkontrast'] :is(.tafel, .knopf, .eingabe, .dialog) { border-width: 2px; }
+
+/* ---- Farbensicht: Blau und Orange statt Rot und Grün, dazu Muster und Zeichen ---- */
+[data-farben='sicher'] { --gut: #5cb8ff; --gruenspan: #8fd6ff; --blut: #ff8f3f; --glut: #ffc23d; --gold: #f2e06b; --arkan: #9aa8ff; --amethyst: #d6b8f5; }
+[data-farben='sicher'][data-theme='pergament'] { --gut: #0a4f8f; --gruenspan: #0b5c77; --blut: #9a3b00; --glut: #7a4a00; --gold: #655200; --arkan: #33389c; --amethyst: #6a2f86; }
+[data-farben='sicher'] .balken > i { background-image: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(0, 0, 0, .38) 5px 8px); }
+[data-farben='sicher'] :is(.knopf.gefahr) { border-style: dashed; border-width: 2px; }
+[data-farben='sicher'] .schalter i::before { content: '0'; position: absolute; right: 7px; top: 0; font: 700 14px/22px var(--schrift); }
+[data-farben='sicher'] .schalter input:checked + i::before { content: 'I'; right: auto; left: 8px; }
+[data-farben='sicher'] .meldung.gut::before { content: '✓'; font-weight: 800; } [data-farben='sicher'] .meldung:is(.warnung, .gefahr)::before { content: '!'; font-weight: 800; }
+[data-farben='sicher'] .marke[style*='--m'] { border-width: 2px; border-left-width: 6px; }
+
+/* ---- Schriftgröße: Inhalte wachsen, Tisch und Editoren behalten ihre Fläche ---- */
+[data-schrift] { font-size: calc(100% * var(--schrift-faktor)); }
+[data-schrift] :is(.seite, .dialog > .inhalt, .dialog > footer, .schublade > .inhalt, .meldungen) { zoom: var(--schrift-faktor); }
+[data-schrift] .zweispaltig > .liste { max-height: calc((100dvh - var(--kopf-h) - 32px) / var(--schrift-faktor)); }
+
+/* ---- Bewegung und Leistung ---- */
+[data-bewegung='ruhig'] *, [data-bewegung='ruhig'] *::before, [data-bewegung='ruhig'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+[data-leistung='niedrig'] :is(.tafel, .knopf, .dialog, .schublade, .kampagnen-held) { box-shadow: none; }
+[data-leistung='niedrig'] * { backdrop-filter: none !important; transition: none !important; }
+[data-leistung='niedrig'] .seitenkopf > svg { filter: none; }

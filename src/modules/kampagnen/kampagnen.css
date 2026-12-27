@@ -1,0 +1,55 @@
+.kampagnen-bild { position: relative; overflow: hidden; background: var(--nacht-0); }
+.kampagnen-bild > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Schrift steht immer auf dunklem Bild, auch im hellen Aussehen */
+.kampagnen-held, .kampagnen-karte-text { --text: #f6eedf; --text-2: #dccfd8; --text-3: #c2b6c6; --linie-stark: rgba(240, 210, 150, .45); --nacht-1: #130f1e; --nacht-2: #1b162a; --nacht-3: #2a2240; --nacht-4: #3d325c; --gold: #e5bd68; --gut: #74d39a; --blut: #ff7c7f; --bereich: #e5bd68; --auf-bereich: #1a0f07; color: var(--text); }
+.kampagnen-held { position: relative; isolation: isolate; border: 1px solid var(--linie-stark); border-radius: 18px; corner-shape: bevel; overflow: hidden; min-height: min(62vh, 520px); display: flex; align-items: flex-end; box-shadow: var(--schatten); }
+.kampagnen-held > .kampagnen-bild { position: absolute; inset: 0; z-index: -1; }
+.kampagnen-held > .kampagnen-bild::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 5, 16, .9), rgba(8, 5, 16, .62) 42%, transparent 74%), linear-gradient(0deg, rgba(8, 5, 16, .75), transparent 45%); }
+.kampagnen-held-text { padding: clamp(18px, 3vw, 40px); display: flex; flex-direction: column; gap: 14px; width: min(100%, 720px); }
+.kampagnen-held h2 { font-size: clamp(34px, 4.6vw, 60px); text-shadow: 0 2px 18px rgba(0, 0, 0, .7); }
+.kampagnen-held h2 a { color: inherit; text-decoration: none; } .kampagnen-held h2 a:hover { color: var(--gold); }
+.kampagnen-unter { font-family: var(--schrift-lesen); font-size: 20px; font-style: italic; color: var(--text-2); }
+.kampagnen-held.kopf-klein { min-height: 340px; }
+.kampagnen-titel { font-size: inherit; }
+.kampagnen-held .eingabe { background: transparent; border-color: transparent; padding-inline: 6px; margin-inline: -7px; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
+.kampagnen-held .eingabe:hover { border-color: var(--linie-stark); } .kampagnen-held .eingabe:focus { background: rgba(8, 5, 16, .7); border-color: var(--gold); }
+.kampagnen-titel .eingabe { font-family: var(--schrift-titel); font-size: clamp(30px, 4.2vw, 54px); font-weight: 560; line-height: 1.1; text-overflow: ellipsis; }
+.kampagnen-zurueck { color: var(--text-2); text-decoration: none; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; } .kampagnen-zurueck:hover { color: var(--gold); }
+.kampagnen-zweig a { color: var(--gold); }
+.kampagnen-knoepfe { display: inline-flex; gap: 2px; } .kampagnen-knoepfe .knopf { color: var(--text-2); }
+.kampagnen-gruppe { display: flex; align-items: center; } .kampagnen-gruppe > span { margin-right: -9px; border-radius: 50%; box-shadow: 0 0 0 2px #130f1e; } .kampagnen-gruppe .bild { border-radius: 50%; }
+.kampagnen-gruppe i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(160deg, #5a4785, #2a2240); border: 1px solid #e5bd68; font: 700 15px var(--schrift); color: #f6eedf; } .kampagnen-gruppe em { margin-left: 16px; font-style: normal; }
+.kampagnen-fortschritt { display: flex; align-items: center; gap: 12px; max-width: 420px; } .kampagnen-fortschritt > .balken { flex: 1; } .kampagnen-fortschritt > span { font-weight: 700; white-space: nowrap; }
+.kampagnen-regal { --spalte: 340px; }
+.kampagnen-karte { border: 1px solid var(--linie); border-radius: 14px; corner-shape: bevel; overflow: hidden; background: var(--nacht-2); transition: border-color .2s, transform .2s; } .kampagnen-karte:hover { border-color: var(--gold); transform: translateY(-3px); }
+.kampagnen-karte .kampagnen-bild { height: 270px; } .kampagnen-karte .kampagnen-bild > img { transition: transform .8s; } .kampagnen-karte:hover .kampagnen-bild > img { transform: scale(1.04); }
+.kampagnen-karte > a { color: inherit; text-decoration: none; display: block; }
+.kampagnen-karte-text { position: absolute; inset: auto 0 0; padding: 60px 18px 14px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(0deg, rgba(8, 5, 16, .94) 30%, transparent); }
+.kampagnen-karte-text h3 { font-family: var(--schrift-titel); font-size: 28px; font-weight: 560; } .kampagnen-karte-text p { color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kampagnen-karte footer { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; }
+.kampagnen-regal.alt img { filter: grayscale(.75) brightness(.8); }
+.kampagnen-hinweis { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 10px; corner-shape: bevel; background: color-mix(in srgb, var(--gold) 9%, var(--nacht-1)); } .kampagnen-hinweis svg { color: var(--gold); width: 24px; height: 24px; flex: none; } .kampagnen-hinweis p { flex: 1 1 260px; }
+.kampagnen-name { font-family: var(--schrift-titel); font-size: 26px; min-height: 54px; }
+.kampagnen-wahl { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .kampagnen-wahl legend { font-size: 15px; font-weight: 600; color: var(--text-2); padding: 0 0 6px; }
+.kampagnen-wahl label { cursor: pointer; border: 2px solid var(--linie); border-radius: 10px; corner-shape: bevel; overflow: hidden; display: flex; flex-direction: column; background: var(--nacht-1); padding-bottom: 8px; } .kampagnen-wahl input { position: absolute; opacity: 0; }
+.kampagnen-wahl img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 6px; } .kampagnen-wahl b, .kampagnen-wahl small { padding-inline: 10px; } .kampagnen-wahl small { color: var(--text-2); font-size: 14px; }
+.kampagnen-wahl label:hover { border-color: var(--linie-stark); } .kampagnen-wahl label:has(:checked) { border-color: var(--bereich, var(--gold)); background: color-mix(in srgb, var(--gold) 14%, var(--nacht-1)); } .kampagnen-wahl label:has(:focus-visible) { outline: 2px solid var(--glut-hell); outline-offset: 2px; }
+.kampagnen-zeile { display: flex; gap: 24px; flex-wrap: wrap; }
+.kampagnen-spalten { display: grid; gap: var(--a4); grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; } .kampagnen-spalten.gleich { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.kampagnen-hintergrund { position: fixed; inset: 0; z-index: -1; background: center/cover; opacity: .22; }
+.kampagnen-stand { margin: 0; display: grid; gap: 4px; } .kampagnen-stand dt { color: var(--text-3); font-size: 15px; margin-top: 8px; } .kampagnen-stand dt:first-child { margin-top: 0; } .kampagnen-stand dd { margin: 0; font-weight: 600; } .kampagnen-stand small { display: block; font-weight: 400; color: var(--text-2); font-size: 15px; }
+.kampagnen-inhalt { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; } .kampagnen-inhalt span { display: flex; align-items: center; gap: 8px; } .kampagnen-inhalt svg { width: 22px; height: 22px; color: var(--bereich); flex: none; } .kampagnen-inhalt b { font-family: var(--schrift-titel); font-size: 23px; font-weight: 560; }
+.kampagnen-tp { width: 110px; flex: none; } .kampagnen-tp small { font-size: 14px !important; }
+.kampagnen-entfernen summary { cursor: pointer; color: var(--text-2); padding: 6px 0; }
+.kampagnen-eingabe { display: flex; gap: 8px; } .kampagnen-eingabe .eingabe { flex: 1; }
+.kampagnen-zeitstrahl { list-style: none; margin: 0; padding: 0 0 0 20px; border-left: 2px solid var(--linie-stark); display: grid; gap: 16px; }
+.kampagnen-zeitstrahl li { position: relative; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .kampagnen-zeitstrahl li::before { content: ''; position: absolute; left: -28px; top: 5px; width: 14px; height: 14px; rotate: 45deg; background: var(--nacht-2); border: 2px solid var(--gold); } .kampagnen-zeitstrahl li[data-art='hand']::before { background: var(--gold); }
+.kampagnen-zeitstrahl li > div { flex: 1 1 240px; } .kampagnen-zeitstrahl small { display: block; color: var(--text-2); font-size: 15px; }
+.kampagnen-aeste { list-style: none; margin: 0; padding: 0; } .kampagnen-aeste .kampagnen-bild { flex: 0 0 96px; height: 54px; border-radius: 6px; }
+.kampagnen-widget { position: relative; display: block; height: 100%; min-height: 120px; color: #f6eedf; text-decoration: none; overflow: hidden; border-radius: 8px; } .kampagnen-widget .kampagnen-bild { position: absolute; inset: 0; } .kampagnen-widget > div:last-child { position: absolute; inset: auto 0 0; padding: 40px 14px 12px; display: grid; gap: 6px; background: linear-gradient(0deg, rgba(8, 5, 16, .92), transparent); } .kampagnen-widget b { font-family: var(--schrift-titel); font-size: 24px; font-weight: 560; } .kampagnen-widget .verweis { color: #f6eedf; }
+.aenderung { border-bottom: 1px solid var(--linie); } .aenderung summary { display: flex; align-items: center; gap: 9px; padding: 9px 4px; cursor: pointer; } .aenderung summary::after { content: '+'; margin-left: auto; font-size: 20px; color: var(--text-3); } .aenderung[open] summary::after { content: '−'; } .aenderung summary:hover { background: var(--nacht-3); } .aenderung svg, .aenderung-namen svg { width: 18px; height: 18px; color: var(--bereich, var(--gold)); flex: none; } .aenderung small, .aenderung-namen small { color: var(--text-3); font-size: 14.5px; }
+h3.geaendert { color: var(--gold); } h3.neu { color: var(--gut); } h3.weg { color: var(--blut); }
+.aenderung-namen { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; } .aenderung-namen li { display: inline-flex; align-items: center; gap: 7px; }
+.aenderung-felder { margin: 0; padding: 4px 0 14px 28px; display: grid; gap: 12px; } .aenderung-felder dt { font-weight: 700; color: var(--text-2); } .aenderung-felder dd { margin: 3px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .aenderung-felder del, .aenderung-felder ins { text-decoration: none; padding: 6px 10px; border-radius: 6px; overflow-wrap: anywhere; white-space: pre-wrap; } .aenderung-felder del { background: color-mix(in srgb, var(--blut) 16%, var(--nacht-1)); } .aenderung-felder del::before { content: 'Vorher: '; font-weight: 700; } .aenderung-felder ins { background: color-mix(in srgb, var(--gut) 15%, var(--nacht-1)); } .aenderung-felder ins::before { content: 'Jetzt: '; font-weight: 700; }
+@media (max-width: 900px) { .kampagnen-spalten, .kampagnen-spalten.gleich { grid-template-columns: minmax(0, 1fr); } .kampagnen-held > .kampagnen-bild::after { background: linear-gradient(0deg, rgba(8, 5, 16, .93) 45%, rgba(8, 5, 16, .15)); } }
+@media (max-width: 560px) { .kampagnen-wahl { grid-template-columns: repeat(2, 1fr); } .kampagnen-eingabe { flex-direction: column; } .aenderung-felder dd { grid-template-columns: 1fr; } .kampagnen-tp { width: 78px; } }

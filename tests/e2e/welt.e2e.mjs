@@ -57,10 +57,12 @@ export default async ({ open, ok }) => {
   ok(await page.locator('.welt-gruppe').isVisible(), 'party marker on the map');
   await go('#/m/welt?ansicht=netz', 1500); await t.shot('netz');
   ok(/mit \d\d Einträgen/.test(await page.locator('.welt-netz canvas').getAttribute('aria-label')), 'network has nodes');
+  ok(await page.evaluate(() => { const c = document.querySelector('.welt-netz canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i]) n++; return n > 300; }), 'network is painted');
   await go(`#/m/welt?ansicht=netz&fokus=${id.f}`, 1000); await t.shot('netz-fokus');
   await go(`#/m/welt?ansicht=stamm&fokus=${id.lene}`); await t.shot('stammbaum');
   ok((await page.locator('.welt-ahne').count()) === 5, 'family tree shows three generations');
   await go('#/m/welt?ansicht=wissen&typ=gott'); await t.shot('wissen');
+  await go('#/m/zentrale'); await go('#/', 1200); await t.shot('start');
   await page.setViewportSize({ width: 400, height: 800 });
   for (const [n, h] of [['titel', '#/m/welt'], ['artikel', `#/m/welt/${id.dorf}`], ['orte', '#/m/welt?ansicht=orte'], ['karte', '#/m/welt?ansicht=karte'], ['netz', '#/m/welt?ansicht=netz'], ['kodex', '#/m/welt?ansicht=kodex']]) { await go(h, 900); await t.shot(`klein-${n}`); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no sideways scrolling at 400 px: ${n}`); }
 };

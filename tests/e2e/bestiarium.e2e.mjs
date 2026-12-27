@@ -1,0 +1,70 @@
+// Main path: find a monster, roll, make a variant, edit, scale, random, import, put on a map.
+export default async ({ open, ok }) => {
+  const t = await open('#/m/bestiarium'), p = t.page;
+  const db = (f, arg) => p.evaluate(async ([src, a]) => { const { db } = await import('/src/core/db.ts'); return (0, eval)(`(${src})`)(db, a); }, [f.toString(), arg]);
+  await p.getByText(/3\d\d Monster/).first().waitFor({ timeout: 15000 });
+  ok(await db((d) => d.entities.where('kind').equals('monster').count()) >= 317, 'mindestens 317 Monster in der Bibliothek');
+  ok(await p.locator('.best-zeile').count() < 60, 'Liste zeigt nur sichtbare Zeilen');
+  await t.shot('start');
+  await p.getByPlaceholder('Name, Art oder Familie').fill('roter drache');
+  await p.locator('.best-zeile', { hasText: 'Ausgewachsener roter Drache' }).click();
+  await p.getByRole('heading', { name: 'Ausgewachsener roter Drache' }).waitFor();
+  await p.locator('.best-spalten').waitFor();
+  await t.shot('drache');
+  const log = () => p.evaluate(async () => (await (await import('/src/core/db.ts')).db.log.where('type').equals('dice.rolled').toArray()).map((x) => x.payload));
+  await p.locator('.best-eintrag', { hasText: 'Biss' }).getByRole('button', { name: /Angriff/ }).first().click();
+  await p.waitForTimeout(300);
+  ok((await log()).some((r) => r.expr === '1d20+14' && /Biss/.test(r.label)), 'Klick auf den Angriff würfelt 1W20+14');
+  await p.getByRole('button', { name: 'Skalieren' }).click();
+  await p.getByRole('dialog').getByRole('slider').fill('12');
+  await p.getByRole('dialog').getByRole('button', { name: 'Als neue Variante' }).click();
+  await p.getByRole('heading', { name: /roter Drache \(HG 9\)/ }).waitFor();
+  ok(await db((d) => d.entities.filter((e) => e.kind === 'monster' && e.source === 'eigen' && e.data.cr === 9 && e.data.actions.some((a) => a.attack && a.text.includes(`+${a.attack.bonus} auf Treffer`))).count()) === 1, 'skalierte Variante: Text und Zahlen stimmen überein');
+  // editor
+  await p.getByRole('button', { name: 'Bearbeiten' }).click();
+  await p.getByLabel('Name', { exact: true }).first().fill('Glutfürst');
+  await p.getByRole('tab', { name: 'Aktionen' }).click();
+  await p.locator('summary', { hasText: 'Biss' }).first().click();
+  await p.waitForTimeout(500);
+  await t.shot('editor');
+  await p.getByRole('heading', { name: 'Glutfürst' }).first().waitFor();
+  ok(true, 'Name im Editor geändert');
+  await p.getByRole('button', { name: 'Fertig' }).click();
+  // table
+  const map = await p.evaluate(async () => { const { createEntity } = await import('/src/core/db.ts'); const { campaignId } = await import('/src/core/store.ts'); return (await createEntity('map', { name: 'Testhöhle', campaignId: campaignId() })).id; });
+  await p.getByRole('button', { name: 'Auf den Spieltisch' }).click();
+  await p.getByRole('dialog').getByPlaceholder('Karte wählen').fill('Testh');
+  await p.getByRole('dialog').getByRole('button', { name: /Testhöhle/ }).first().click();
+  await p.getByRole('button', { name: 'Anzahl erhöhen' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Aufstellen' }).click();
+  await p.waitForTimeout(400);
+  const tokens = await db(async (d, id) => (await d.entities.get(id)).data.tokens, map);
+  ok(tokens.length === 2 && tokens.every((x) => x.hidden && x.side === 'gegner' && x.size === 3) && (tokens[0].x !== tokens[1].x || tokens[0].y !== tokens[1].y), 'zwei verdeckte Figuren auf der Karte, nicht übereinander');
+  // random and import
+  await p.getByRole('button', { name: 'Zufallsmonster' }).first().click();
+  await p.getByRole('dialog').locator('.best-block').waitFor();
+  await p.getByRole('dialog').getByRole('button', { name: 'Neu würfeln' }).click();
+  await t.shot('zufall');
+  await p.getByRole('dialog').getByRole('button', { name: 'Behalten' }).click();
+  await p.waitForTimeout(400);
+  ok(await db((d) => d.entities.filter((e) => e.kind === 'monster' && e.tags.includes('Zufall')).count()) === 1, 'Zufallsmonster behalten');
+  await p.getByRole('button', { name: 'Statblock einlesen' }).first().click();
+  await p.getByRole('dialog').locator('textarea').fill('Sumpfratte\nKleines Tier, gesinnungslos\nRüstungsklasse 12\nTrefferpunkte 7 (2W6)\nBewegungsrate 9 m\nSTR 7 GES 15 KON 11 INT 2 WEI 10 CHA 4\nHerausforderungsgrad 1/8 (25 EP)\nAktionen\nBiss. Nahkampfwaffenangriff: +4 auf Treffer, Reichweite 1,5 m, ein Ziel. Treffer: 4 (1W4+2) Stichschaden.');
+  await p.getByRole('dialog').getByText(/Erkannt: .*Aktionen/).waitFor();
+  await p.getByRole('dialog').getByRole('button', { name: 'Übernehmen' }).click();
+  await p.getByRole('heading', { name: 'Sumpfratte' }).first().waitFor();
+  ok(true, 'Statblock aus Text übernommen');
+  // pinned card on the DM screen widget, encounter
+  await p.getByRole('button', { name: /An die Monsterkarten/ }).click();
+  await p.getByRole('button', { name: 'In Begegnung' }).click();
+  await p.getByRole('dialog').getByPlaceholder('Begegnung suchen').fill('Überfall im Moor');
+  await p.getByRole('dialog').getByRole('button', { name: /neu anlegen/ }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
+  await p.waitForTimeout(400);
+  ok(await db((d) => d.entities.filter((e) => e.kind === 'encounter' && e.data.foes.length === 1).count()) === 1, 'Monster steht in der neuen Begegnung');
+  ok(await db((d) => d.kv.filter((k) => k.key.startsWith('bestiarium.karten:') && k.value.length === 1).count()) === 1, 'an die Monsterkarten geheftet');
+  const m = await open('#/m/bestiarium/srd-monster-goblin', { width: 400, height: 800 });
+  await m.page.locator('.best-block').waitFor({ timeout: 15000 });
+  ok(await m.page.evaluate(() => document.documentElement.scrollWidth <= 400), 'keine Querbewegung bei 400 px');
+  await m.shot('goblin-400');
+};

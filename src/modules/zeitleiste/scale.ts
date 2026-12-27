@@ -8,10 +8,10 @@ export const xOf = (v: View, t: number) => (t - v.t0) / v.mpp;
 export const tOf = (v: View, x: number) => v.t0 + x * v.mpp;
 /** Zoom so that the moment under the pointer stays under the pointer. */
 export function zoomAt(v: View, x: number, factor: number): View { const mpp = Math.max(MIN_MPP, Math.min(MAX_MPP, v.mpp / factor)); return { mpp, t0: tOf(v, x) - x * mpp }; }
-export function fitView(times: number[], width: number, pad = 90): View {
+export function fitView(times: number[], width: number, pad = 60, padRight = Math.min(230, width * 0.24)): View {
   if (!times.length) return { t0: -15 * DAY, mpp: (30 * DAY) / width };
-  const a = Math.min(...times), b = Math.max(...times), span = Math.max(b - a, 4 * DAY), room = Math.max(60, width - pad * 2), mpp = Math.max(MIN_MPP, Math.min(MAX_MPP, span / room));
-  return { mpp, t0: (a + b) / 2 - (width / 2) * mpp };
+  const a = Math.min(...times), b = Math.max(...times), span = Math.max(b - a, 4 * DAY), room = Math.max(60, width - pad - padRight), mpp = Math.max(MIN_MPP, Math.min(MAX_MPP, span / room));
+  return { mpp, t0: (a + b) / 2 - (pad + room / 2) * mpp };
 }
 
 export interface Tick { t: number; label: string; major: boolean }

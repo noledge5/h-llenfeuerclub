@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, compact, COLS, firstFree, overlaps, pack, place, snapMove, snapResize } from './layout';
+import { type Box, compact, COLS, firstFree, overlaps, pack, place, snapMove, snapResize, widen } from './layout';
 
 const box = (key: string, x: number, y: number, w: number, h: number): Box => ({ key, widget: key, x, y, w, h });
 const clean = (list: Box[]) => list.every((a, i) => a.x >= 0 && a.y >= 0 && a.x + a.w <= COLS && list.every((b, j) => i === j || !overlaps(a, b)));
@@ -31,6 +31,10 @@ describe('grid board', () => {
     const next = place([box('a', 0, 0, 6, 3), box('b', 0, 3, 6, 3)], box('a', 0, 3, 6, 3));
     expect(next.find((b) => b.key === 'b')!.y).toBe(0);
     expect(next.find((b) => b.key === 'a')!.y).toBe(3);
+  });
+  it('widens boxes to the edge without overlaps', () => {
+    const p = widen(pack([5, 5, 4, 4, 4].map((w, i) => ({ key: `k${i}`, widget: 'x', w, h: 3 }))));
+    expect(clean(p)).toBe(true); expect(p[1].x + p[1].w).toBe(12);
   });
   it('closes gaps after removing one', () => {
     expect(compact([box('b', 0, 5, 4, 2)])[0].y).toBe(0);

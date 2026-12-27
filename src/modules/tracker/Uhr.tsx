@@ -5,7 +5,7 @@ import './tracker.css';
 
 const P = (r: number, turn: number) => { const a = turn * Math.PI * 2 - Math.PI / 2; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)].map((n) => n.toFixed(2)).join(' '); };
 const ring = (r0: number, r1: number, from: number, to: number) => { const big = to - from > .5 ? 1 : 0; return to - from > .9999 ? `M${P(r1, 0)}A${r1} ${r1} 0 1 1 ${P(r1, .5)}A${r1} ${r1} 0 1 1 ${P(r1, 0)}M${P(r0, 0)}A${r0} ${r0} 0 1 0 ${P(r0, .5)}A${r0} ${r0} 0 1 0 ${P(r0, 0)}Z` : `M${P(r1, from)}A${r1} ${r1} 0 ${big} 1 ${P(r1, to)}L${P(r0, to)}A${r0} ${r0} 0 ${big} 0 ${P(r0, from)}Z`; };
-const STAR = [0, 2, 4, 1, 3].map((i, n) => `${n ? 'L' : 'M'}${P(47, i / 5)}`).join('') + 'Z';
+const STAR = [0, 3, 6, 2, 5, 1, 4].map((i, n) => `${n ? 'L' : 'M'}${P(49, i / 7)}`).join('') + 'Z';
 /** embers of the finale: fixed directions, so that nothing jumps on re-render */
 const FUNKEN = Array.from({ length: 26 }, (_, i) => ({ a: (i * 137.5) % 360, d: 90 + ((i * 53) % 70), t: ((i * 29) % 40) / 100 }));
 

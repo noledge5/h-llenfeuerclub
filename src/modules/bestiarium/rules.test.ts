@@ -15,6 +15,14 @@ describe('damage per round', () => {
   it('averages dice', () => { expect(avgDice('2d6+3')).toBe(10); expect(avgDice('2W10 + 8')).toBe(19); expect(avgDice('1')).toBe(1); });
 });
 
+describe('library content', () => {
+  it('has unique ids, German texts and complete numbers', () => {
+    expect(all.length).toBeGreaterThanOrEqual(336); expect(new Set(all.map((m) => m.id)).size).toBe(all.length); expect(new Set(all.map((m) => m.name)).size).toBe(all.length);
+    for (const m of all) { expect(m.data.hp, m.name).toBeGreaterThan(0); expect(m.data.xp, m.name).toBeGreaterThanOrEqual(0); expect(m.data.speed.gehen, m.name).toBeDefined(); expect([...(m.data.actions ?? []), ...(m.data.traits ?? [])].map((a) => a.text).join(' '), m.name).not.toMatch(/\bthe\b|\bfeet\b|saving throw/i); }
+  });
+  it('separates bite and poison', () => { const b = by('giant-spider').actions!.find((a) => a.name === 'Biss')!; expect(b.damage).toHaveLength(1); expect(b.save?.ability).toBe('con'); expect(b.saveDamage?.[0].type).toBe('gift'); });
+});
+
 describe('CR estimate', () => {
   it('is close to the SRD for most monsters without spells', () => {
     const plain = all.filter((m) => !(m.data.traits ?? []).some((t) => /Zauberwirken/.test(t.name)));

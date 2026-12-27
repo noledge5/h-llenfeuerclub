@@ -56,6 +56,9 @@ function Board({ openId }: { openId?: string }) {
   useEffect(() => setLocal(null), [entity?.updatedAt, active]);
   const windows = (local ?? stored).filter((w) => widgetById(w.widget));
 
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => { tabs.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [active, phone]);
+
   const save = async (next: Win[]) => {
     setLocal(next);
     if (entity) await updateEntity<'layout'>(entity.id, { data: { windows: next } }, { version: false });
@@ -78,7 +81,7 @@ function Board({ openId }: { openId?: string }) {
   return <div className={`schirm schrift-${size}`}>
     <Fittings />
     <div className="schirm-kopf">
-      <div className="schirm-reiter" role="tablist" aria-label="Anordnungen">
+      <div ref={tabs} className="schirm-reiter" role="tablist" aria-label="Anordnungen">
         {PRESETS.map((p) => <button key={p.id} type="button" role="tab" aria-selected={active === p.id} onClick={() => choose(p.id)}><p.icon aria-hidden /><span>{p.name}</span></button>)}
         {own.map((l) => <button key={l.id} type="button" role="tab" aria-selected={active === l.id} onClick={() => choose(l.id)}><OwnIcon aria-hidden /><span>{l.name}</span></button>)}
         <button type="button" className="schirm-neu" aria-label="Neue Anordnung" title="Neue Anordnung" onClick={() => void blank()}><Add aria-hidden /></button>

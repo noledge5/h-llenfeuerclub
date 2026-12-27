@@ -70,7 +70,7 @@ function Stage({ campaign, all, log, cal, id }: { campaign: Entity<'campaign'>; 
     ...events.map((e): Mark => { const t = typeInfo(e), planned = e.data.type === 'geplant'; return { key: e.id, time: e.data.time, end: e.data.endTime, name: e.name, sub: formatDate(e.data.time, cal), color: t.color, icon: t.icon, planned, due: planned && e.data.time <= now, party: e.data.type === 'gruppe', open: () => open(e.id), on: e.id === id }; }),
     ...(showParty ? history.map((h): Mark => ({ key: h.key, time: h.time, name: h.name, sub: h.what, color: 'var(--gruenspan)', icon: Camp, party: true, open: () => { if (h.entityId) peekEntity(h.entityId); } })) : []),
   ].filter((m) => { const x = xOf(v, m.time); return x > -260 && x < width + 60 || (m.end != null && xOf(v, m.end) > 0 && x < width); });
-  const wide = (m: Mark) => Math.min(210, Math.max(118, 50 + m.name.length * 7.6));
+  const wide = (m: Mark) => Math.min(236, Math.max(156, 58 + m.name.length * 8.3));
   const place = (list: Mark[], lanes: number) => { const l = packLanes(list.map((m) => ({ x: xOf(v, m.time) - 14, w: wide(m) })), lanes); return list.map((m, i) => ({ m, lane: l[i] })); };
   const upper = place(marks.filter((m) => !m.party), UP), lower = place(marks.filter((m) => m.party), DOWN);
   const eraBox = eras.map((e) => { const a = xOf(v, e.data.time), b = xOf(v, e.data.endTime ?? e.data.time); return { e, a: Math.max(-20, a), b: Math.min(width + 20, b) }; }).filter((x) => x.b > 0 && x.a < width && x.b - x.a > 1), eraLane = packLanes(eraBox.map((x) => ({ x: x.a, w: x.b - x.a })), 2, 0);

@@ -18,7 +18,7 @@ export default function WidgetOrt(_: WidgetProps) {
   const [pick, setPick] = useState(false);
   if (!campaign) return null;
   if (!place || place.deletedAt || pick) return <div className="welt-w-wahl"><p>{place && !place.deletedAt ? 'Wohin geht die Gruppe?' : 'Wo ist die Gruppe gerade?'}</p><EntityPicker kind="place" value={null} placeholder="Ort suchen oder anlegen" onChange={(_id, e) => { if (e) void moveParty(campaign, e); setPick(false); }} />{pick && <button type="button" className="knopf geist klein" onClick={() => setPick(false)}>Abbrechen</button>}</div>;
-  const I = iconOf(place), st = stateInfo(place.data.state), above = ancestors(places, place.id).slice(-2).map((p) => p.name).join(', ');
+  const I = iconOf(place), st = stateInfo(place.data.state), above = ancestors(places, place.id).slice(-2).reverse().map((p) => p.name).join(', ');
   return <div className="welt-w-ort">{url ? <img src={url} alt="" /> : <I aria-hidden className="welt-w-gross" />}
     <div className="welt-w-text"><a href={moduleHref('welt', place.id)}><small>{placeType(place.data.type).one}{above ? ` in ${above}` : ''}</small><b>{place.name}</b></a>
       {st && <span className="welt-w-stand" style={{ '--m': st.color } as any}>{st.name}</span>}

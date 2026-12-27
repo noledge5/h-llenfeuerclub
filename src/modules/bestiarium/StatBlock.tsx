@@ -60,17 +60,8 @@ export function StatBlock({ monster, compact, head = true }: { monster: Pick<Ent
   const s = d.senses, senses = [s?.dunkelsicht && `Dunkelsicht ${metres(s.dunkelsicht)} m`, s?.blindsicht && `Blindsicht ${metres(s.blindsicht)} m`, s?.wahrsicht && `Wahrsicht ${metres(s.wahrsicht)} m`, s?.erschuetterungssinn && `Erschütterungssinn ${metres(s.erschuetterungssinn)} m`, `passive Wahrnehmung ${s?.passiv ?? 10 + mod(d.abilities.wis)}`].filter(Boolean).join(', ');
   const dmg = (l?: MonsterData['resistances']) => l?.map(damageName).join(', ');
   const check = (label: string, bonus: number) => onRoll(`1d20${plus(bonus)}`, `${name}: ${label}`, { d20: true });
-  return <article className={`best-block${compact ? ' knapp' : ''}`} aria-label={`Statblock ${name}`}>
-    {head && <header><h2>{name}</h2><p>{typeLine(d)}{d.alignment && `, ${d.alignment}`}</p></header>}
-    <div className="best-modus"><Segmented label="Art des Wurfs" value={mode} onChange={setMode} options={[{ value: 'normal', label: 'Normal' }, { value: 'vorteil', label: 'Vorteil' }, { value: 'nachteil', label: 'Nachteil' }]} /><Toggle checked={secret} onChange={setSecret}>Verdeckt würfeln</Toggle></div>
-    <div className="best-kern">
-      <div><b>{d.ac}</b><span>Rüstungsklasse</span>{d.acNote && !compact && <small>{d.acNote}</small>}</div>
-      <button type="button" disabled={!d.hitDice} title="Trefferpunkte auswürfeln" onClick={() => onRoll(d.hitDice!, `${name}: Trefferpunkte`)}><b>{num(d.hp)}</b><span>Trefferpunkte</span>{d.hitDice && <small>{showDice(d.hitDice)}</small>}</button>
-      <button type="button" title="Initiative würfeln" onClick={() => check('Initiative', mod(d.abilities.dex))}><b>{signed(mod(d.abilities.dex))}</b><span>Initiative</span></button>
-    </div>
-    <div className="best-attribute">{ABILITIES.map((a) => { const save = d.saves?.[a.id]; return <div key={a.id}><button type="button" title={`${a.name} würfeln`} onClick={() => check(a.name, mod(d.abilities[a.id]))}><span>{a.short}</span><b>{signed(mod(d.abilities[a.id]))}</b><small>{d.abilities[a.id]}</small></button><button type="button" className={save !== undefined ? 'rw geuebt' : 'rw'} title={`Rettungswurf ${a.name}`} onClick={() => check(`Rettungswurf ${a.name}`, save ?? mod(d.abilities[a.id]))}>RW {signed(save ?? mod(d.abilities[a.id]))}</button></div>; })}</div>
-    <div className="best-spalten">
-      <dl>
+  // at the table the attacks come first
+  const facts = <dl>
         <Row k="Bewegung">{speed}</Row>
         {!!Object.keys(d.skills ?? {}).length && <Row k="Fertigkeiten">{Object.entries(d.skills!).map(([k, v], i) => { const n = SKILLS.find((x) => x.id === k)?.name ?? k; return <Fragment key={k}>{i > 0 && ', '}<button type="button" className="best-wurf" onClick={() => check(n, v)}>{n} {signed(v)}</button></Fragment>; })}</Row>}
         {d.vulnerabilities?.length ? <Row k="Anfällig">{dmg(d.vulnerabilities)}</Row> : null}
@@ -81,14 +72,27 @@ export function StatBlock({ monster, compact, head = true }: { monster: Pick<Ent
         <Row k="Sinne">{senses}</Row>
         <Row k="Sprachen">{d.languages || 'keine'}</Row>
         <Row k="Herausforderung">{crLabel(d.cr)} ({num(d.xp)} EP, Übungsbonus {signed(d.pb)})</Row>
-      </dl>
-      <Group title="Merkmale" items={d.traits} {...g} />
+      </dl>;
+  const traits = <Group title="Merkmale" items={d.traits} {...g} />;
+  return <article className={`best-block${compact ? ' knapp' : ''}`} aria-label={`Statblock ${name}`}>
+    {head && <header><h2>{name}</h2><p>{typeLine(d)}{d.alignment && `, ${d.alignment}`}</p></header>}
+    <div className="best-modus"><Segmented label="Art des Wurfs" value={mode} onChange={setMode} options={[{ value: 'normal', label: 'Normal' }, { value: 'vorteil', label: 'Vorteil' }, { value: 'nachteil', label: 'Nachteil' }]} /><Toggle checked={secret} onChange={setSecret}>Verdeckt würfeln</Toggle></div>
+    <div className="best-kern">
+      <div><b>{d.ac}</b><span>Rüstungsklasse</span>{d.acNote && !compact && <small>{d.acNote}</small>}</div>
+      <button type="button" disabled={!d.hitDice} title="Trefferpunkte auswürfeln" onClick={() => onRoll(d.hitDice!, `${name}: Trefferpunkte`)}><b>{num(d.hp)}</b><span>Trefferpunkte</span>{d.hitDice && <small>{showDice(d.hitDice)}</small>}</button>
+      <button type="button" title="Initiative würfeln" onClick={() => check('Initiative', mod(d.abilities.dex))}><b>{signed(mod(d.abilities.dex))}</b><span>Initiative</span></button>
+    </div>
+    <div className="best-attribute">{ABILITIES.map((a) => { const save = d.saves?.[a.id]; return <div key={a.id}><button type="button" title={`${a.name} würfeln`} onClick={() => check(a.name, mod(d.abilities[a.id]))}><span>{a.short}</span><b>{signed(mod(d.abilities[a.id]))}</b><small>{d.abilities[a.id]}</small></button><button type="button" className={save !== undefined ? 'rw geuebt' : 'rw'} title={`Rettungswurf ${a.name}`} onClick={() => check(`Rettungswurf ${a.name}`, save ?? mod(d.abilities[a.id]))}>RW {signed(save ?? mod(d.abilities[a.id]))}</button></div>; })}</div>
+    <div className="best-spalten">
+      {!compact && facts}
+      {!compact && traits}
       <Group title="Aktionen" items={d.actions} {...g} />
       <Group title="Bonusaktionen" items={d.bonusActions} {...g} />
       <Group title="Reaktionen" items={d.reactions} {...g} />
       <Group title={`Legendäre Aktionen (${d.legendary?.count ?? 3} je Runde)`} items={d.legendary?.actions} intro={d.legendary?.text} {...g} />
       <Group title="Hortaktionen" items={d.lair} {...g} />
       {!!d.phases?.length && <section><h3>Phasen</h3>{d.phases.map((p, i) => <div className="best-eintrag" key={i}><h4>{p.name} <small>(ab {p.atHpPercent} % Trefferpunkten)</small></h4><div className="best-text"><RuleText text={p.text} /></div></div>)}</section>}
+      {compact && <>{traits}<h3>Werte</h3>{facts}</>}
     </div>
   </article>;
 }

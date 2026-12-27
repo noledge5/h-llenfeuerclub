@@ -64,7 +64,7 @@ export default function Network({ all, focus }: { all: Entity<any>[]; focus?: Id
     };
     const run = () => { raf.current = 0; if (heat.current > 0.02) { step(graph, heat.current); heat.current *= 0.965; } paint.current(); if (heat.current > 0.02) raf.current = requestAnimationFrame(run); };
     const wake = (h = 0) => { heat.current = Math.max(heat.current, h); if (!raf.current) raf.current = requestAnimationFrame(run); };
-    fit.current = () => { const b = bounds(graph.nodes, 80), { w, h } = size.current, k = Math.min(1.5, w / b.w, h / b.h); view.current = { k, x: w / 2 - (b.x + b.w / 2) * k, y: h / 2 - (b.y + b.h / 2) * k }; wake(); };
+    fit.current = () => { const b = bounds(graph.nodes, 46), { w } = size.current, top = w < 700 ? 150 : 56, h = Math.max(120, size.current.h - top), k = Math.max(0.12, Math.min(1.5, w / b.w, h / b.h)); view.current = { k, x: w / 2 - (b.x + b.w / 2) * k, y: top + h / 2 - (b.y + b.h / 2) * k }; wake(); };
     const measure = () => { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; size.current = { w: r.width, h: r.height }; cv.width = r.width * d; cv.height = r.height * d; };
     const ro = new ResizeObserver(() => { measure(); fit.current(); }); ro.observe(cv); measure(); fit.current();
 

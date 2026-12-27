@@ -18,6 +18,7 @@ export default {
     { id: 'monster-zufall', label: 'Zufallsmonster erschaffen', icon: Dragon, run: () => navigate('m/bestiarium?neu=zufall') },
     { id: 'monster-einlesen', label: 'Statblock einfügen', icon: Tome, run: () => navigate('m/bestiarium?neu=text') },
   ],
-  seeds: [{ id: 'bestiarium-srd', version: 1, load: () => import('./seed').then((m) => m.srdMonsters()) }],
+  seeds: [{ id: 'bestiarium-srd', version: 2, load: () => import('./seed').then((m) => m.srdMonsters()) }],
+  fullscreen: true,
   boot: () => registerGenerator({ id: 'monster', title: 'Monster', group: 'Kreaturen', run: async (o) => (await import('./generator')).generateMonster(o) }),
 } satisfies ModuleManifest;

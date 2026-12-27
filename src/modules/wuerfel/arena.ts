@@ -37,7 +37,7 @@ function material(id: SolidId, skin: Skin, key: string, label: (slot: number) =>
   const k = `${id}/${skin.id}/${key}`, had = materials.get(k);
   if (had) { materials.delete(k); materials.set(k, had); return had.mat; }
   const tex = dieTextures(id, skin, label);
-  const mat = new THREE.MeshPhysicalMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: 3.5, metalness: skin.metal, roughness: skin.rough, clearcoat: skin.coat, clearcoatRoughness: 0.12, envMapIntensity: skin.metal > 0.5 ? 1.25 : 0.85 });
+  const mat = new THREE.MeshPhysicalMaterial({ map: tex.map, bumpMap: tex.bump, bumpScale: 1.6, metalness: skin.metal, roughness: skin.rough, clearcoat: skin.coat, clearcoatRoughness: 0.12, envMapIntensity: skin.metal > 0.5 ? 1.2 : 1.15 });
   if (tex.glow) { mat.emissive = new THREE.Color('#fff'); mat.emissiveMap = tex.glow; mat.emissiveIntensity = skin.glowPower ?? 1; }
   else if (skin.inner) { mat.emissive = new THREE.Color('#fff'); mat.emissiveMap = tex.map; mat.emissiveIntensity = skin.inner; }
   materials.set(k, { mat, tex });
@@ -61,7 +61,7 @@ function model(d: ShownDie, skin: Skin): Model {
 function lights(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const room = new THREE.Scene(), box = new THREE.BoxGeometry();
   const add = (color: string, power: number, p: V3, s: V3, side: THREE.Side = THREE.FrontSide) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side })); m.position.set(...p); m.scale.set(...s); room.add(m); };
-  add('#2a2140', 0.75, [0, 0, 0], [20, 12, 20], THREE.BackSide);
+  add('#2a2140', 0.75, [0, 0, 0], [20, 12, 20], THREE.BackSide); add('#cdbcff', 1.1, [0, 5.7, 0], [18, 0.1, 18]);
   add('#ffe2b8', 9, [-3, 5.6, 3], [5, 0.2, 3]); add('#ffffff', 5, [4, 5.6, -3], [3, 0.2, 2]); add('#ff8a3c', 5, [9.6, 1.5, 2], [0.2, 3, 6]); add('#7f8dff', 4, [-9.6, 1.5, -2], [0.2, 3, 6]); add('#ffd9a0', 3, [0, 2, 9.6], [7, 2, 0.2]);
   const p = new THREE.PMREMGenerator(renderer), env = p.fromScene(room, 0.03); scene.environment = env.texture; p.dispose(); box.dispose();
   const key = new THREE.DirectionalLight('#ffe6c4', 2.6); key.position.set(-5, 13, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
@@ -70,17 +70,17 @@ function lights(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
 }
 function makeRenderer(alpha = true) {
   const r = new THREE.WebGLRenderer({ alpha, antialias: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0);
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.setClearColor(0, 0);
   return r;
 }
 
 // ------------------------------------------------------------------ physics, computed before anybody sees it
-interface Rect { x0: number; x1: number; z0: number; z1: number }
-interface Flight { frames: Float32Array; count: number; steps: number; hits: { t: number; v: number }[]; ok: boolean }
+export interface Rect { x0: number; x1: number; z0: number; z1: number }
+export interface Flight { frames: Float32Array; count: number; steps: number; hits: { t: number; v: number }[]; ok: boolean }
 const STEP = 1 / 120, KEEP = 2, FPS = 1 / (STEP * KEEP);
 const shapes = new Map<SolidId, ConvexPolyhedron>();
 const shapeOf = (id: SolidId) => { let s = shapes.get(id); if (!s) { const q = SOLIDS[id]; s = new ConvexPolyhedron({ vertices: q.verts.map((v) => new Vec3(...v)), faces: q.faces.map((f) => [...f]) }); shapes.set(id, s); } return s; };
-const UP = new Vec3(0, 1, 0);
+const UP = new Vec3(0, 1, 0), PUSH = 1.5;
 /** Which face is up (d4: which corner) and how flat the die lies. */
 function upper(id: SolidId, q: Body['quaternion']): { index: number; flat: number } {
   const s = SOLIDS[id], up = q.inverse().vmult(UP), u: V3 = [up.x, up.y, up.z];
@@ -89,21 +89,21 @@ function upper(id: SolidId, q: Body['quaternion']): { index: number; flat: numbe
   s.normals.forEach((n, i) => { const d = dot(n, u); if (d > best) { best = d; index = i; } });
   return { index, flat: best };
 }
-function simulate(solids: SolidId[], area: Rect): Flight {
+export function simulate(solids: SolidId[], area: Rect): Flight {
   const world = new World({ gravity: new Vec3(0, -46, 0) }), dieStuff = new Stuff(), floorStuff = new Stuff();
   (world.solver as any).iterations = 12;
-  world.addContactMaterial(new ContactMaterial(dieStuff, floorStuff, { friction: 0.22, restitution: 0.38 })); world.addContactMaterial(new ContactMaterial(dieStuff, dieStuff, { friction: 0.08, restitution: 0.4 }));
+  world.addContactMaterial(new ContactMaterial(dieStuff, floorStuff, { friction: 0.6, restitution: 0.38 })); world.addContactMaterial(new ContactMaterial(dieStuff, dieStuff, { friction: 0.08, restitution: 0.4 }));
   const wall = (x: number, y: number, z: number, rx: number, ry: number) => { const b = new Body({ mass: 0, material: floorStuff, shape: new Plane() }); b.position.set(x, y, z); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); };
   const side = Math.random() < 0.5 ? 1 : -1, out = 7 + solids.length * 0.5;
   wall(0, 0, 0, -Math.PI / 2, 0); wall(0, 0, area.z0, 0, 0); wall(0, 0, area.z1, 0, Math.PI);
   wall(area.x0 - (side < 0 ? out : 0), 0, 0, 0, Math.PI / 2); wall(area.x1 + (side > 0 ? out : 0), 0, 0, 0, -Math.PI / 2);
   const w = area.x1 - area.x0, d = area.z1 - area.z0, r = () => Math.random() - 0.5, lanes = Math.max(1, Math.min(Math.floor(d / 1.9), 3)), aim = solids.length === 1 ? 0.16 : 0.5;
   const bodies = solids.map((id, i) => {
-    const b = new Body({ mass: 1, material: dieStuff, shape: shapeOf(id), linearDamping: 0.12, angularDamping: 0.12 }), lane = i % lanes, row = Math.floor(i / lanes);
+    const b = new Body({ mass: 1, material: dieStuff, shape: shapeOf(id), linearDamping: 0.3, angularDamping: 0.55 }), lane = i % lanes, row = Math.floor(i / lanes);
     const x = side > 0 ? area.x1 + 1.3 + row * 1.85 : area.x0 - 1.3 - row * 1.85, z = (area.z0 + area.z1) / 2 + (lanes > 1 ? (lane - (lanes - 1) / 2) * 1.85 : r() * Math.min(1.5, d - 2));
     b.position.set(x, 1.4 + Math.random() * 1.4, z); b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     const tx = (area.x0 + area.x1) / 2 + r() * w * aim, tz = (area.z0 + area.z1) / 2 + r() * d * aim;
-    b.velocity.set((tx - x) * (1.75 + Math.random() * 0.4), 1 + Math.random() * 2.5, (tz - z) * 1.5); b.angularVelocity.set(r() * 22, r() * 16, -Math.sign(tx - x) * (9 + Math.random() * 14));
+    b.velocity.set((tx - x) * (PUSH + Math.random() * 0.3), 1 + Math.random() * 2.5, (tz - z) * 1.2); b.angularVelocity.set(r() * 22, r() * 16, -Math.sign(tx - x) * (9 + Math.random() * 14));
     world.addBody(b); return b;
   });
   const hits: Flight['hits'] = []; let now = 0, lastHit = -1;
@@ -126,7 +126,7 @@ export interface ThrowOptions { crit?: 'treffer' | 'patzer'; /** first contact w
 /** One stage with dice: transparent over the app, or with its own leather as the big table (`surface`). */
 export class DiceArena {
   gone = false;
-  private renderer = makeRenderer(); private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(28, 1, 1, 100);
+  private renderer = makeRenderer(); private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(20, 1, 1, 100);
   private key: THREE.DirectionalLight; private env: THREE.WebGLRenderTarget; private floor: THREE.Mesh; private group = new THREE.Group(); private fxGroup = new THREE.Group();
   private flight: Flight | null = null; private meshes: THREE.Group[] = []; private models: Model[] = []; private shown: ShownDie[] = [];
   private raf = 0; private start = 0; private speed = 1; private hitDone = false; private opts: ThrowOptions = {}; private resolve: (() => void) | null = null; private fx: Fx[] = []; private last = 0; private turn = 0;
@@ -145,7 +145,7 @@ export class DiceArena {
     const w = Math.max(50, this.host.clientWidth), h = Math.max(50, this.host.clientHeight), short = Math.min(w, h);
     this.renderer.setSize(w, h); this.camera.aspect = w / h;
     // pixels per unit; a d20 is about 1.7 units wide
-    const px = this.o.surface ? Math.max(38, Math.min(88, short / 6.4)) : Math.max(42, Math.min(82, short / 9)), far = h / 2 / px / Math.tan((this.camera.fov * Math.PI) / 360), tilt = 0.24;
+    const px = this.o.surface ? Math.max(38, Math.min(88, short / 6.4)) : Math.max(42, Math.min(82, short / 9)), far = h / 2 / px / Math.tan((this.camera.fov * Math.PI) / 360), tilt = 0.09;
     this.camera.position.set(0, far * Math.cos(tilt), far * Math.sin(tilt)); this.camera.lookAt(0, 0, 0); this.camera.near = far * 0.3; this.camera.far = far * 1.8; this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     const at = (x: number, y: number) => { const v = new THREE.Vector3(x, y, 0.5).unproject(this.camera).sub(this.camera.position); return v.multiplyScalar(-this.camera.position.y / v.y).add(this.camera.position); };
     // in the overlay the lower third belongs to the result

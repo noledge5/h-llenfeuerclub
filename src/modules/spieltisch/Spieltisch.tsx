@@ -7,7 +7,7 @@ import type { ModuleViewProps } from '@/core/registry';
 import { navigate } from '@/core/router';
 import { openPlayerWindow, setStage, useStage } from '@/core/stage';
 import { toast } from '@/core/store';
-import type { Entity, Id, MapObject, Pt, Token, WeatherKind } from '@/core/types';
+import type { Entity, Id, MapData, MapObject, Pt, Token, WeatherKind } from '@/core/types';
 import { Button, EmptyState, IconButton, LinkButton, Modal, Segmented, Select, Slider, Toggle } from '@/ui';
 import BoardIcon from '~icons/game-icons/checkered-diamond';
 import SwordsIcon from '~icons/game-icons/crossed-swords';
@@ -38,7 +38,7 @@ import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
 import { createExampleMap } from './beispiel';
 import { SHAPES } from './flaechen';
 import { LeftBar } from './Links';
-import { MapView, sendPing } from './MapView';
+import { MapView } from './MapView';
 import { explore } from './nebel';
 import { ActionBar, RightBar, type Pick } from './Rechts';
 import { visibleFor } from './sicht';
@@ -121,6 +121,7 @@ function Table({ map }: { map: Entity<'map'> }) {
     moved: (t, path) => {
       emit('map.entered', { mapId: id, tokenId: t.id, name: t.name, x: t.x, y: t.y });
       if (t.side !== 'held') return;
+      void change(id, '', (d) => { const text = exploreWay(d, t.id, path); if (text) d.fog = { ...d.fog, explored: text }; }, { undo: false });
       void db.entities.get(id).then((e) => { const trap = (e?.data.objects as MapObject[] | undefined)?.find((o) => o.type === 'falle' && (o.state ?? 'scharf') === 'scharf' && onWay(path, o)); if (trap) toast(`${t.name} betritt: ${trap.name}`, { tone: 'gefahr', action: { label: 'Auslösen', run: () => { void change(id, 'Falle ausgelöst', (d) => { const o = d.objects?.find((k) => k.id === trap.id); if (o) { o.state = 'ausgelöst'; o.hidden = false; } }); emit('map.object', { mapId: id, objectId: trap.id, name: trap.name, state: 'ausgelöst' }); setPick({ k: 'objekt', id: trap.id }); setRight(true); } } }); });
     },
   }), [id, table]);
@@ -167,8 +168,8 @@ function Table({ map }: { map: Entity<'map'> }) {
   const crop = () => { if (!table) return; const [x, y] = table.centre(); void setStage({ camera: { x, y, zoom: table.W / table.cam.zoom } }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
   const pickTool = (t: Tool) => { setTool(t); if (t !== 'licht') { if (pick?.k === 'licht') setPick(null); if (table) table.picked = null; } };
 
-  return <div className={`st${left ? ' links' : ''}${right ? ' rechts' : ''}`}>
-    {left && <LeftBar map={map} campaign={campaign} onPut={(e) => { put(e); if (!wide()) setLeft(false); }} onClose={() => setLeft(false)} />}
+  return <div className={`st${left && !preview ? ' links' : ''}${right && !preview ? ' rechts' : ''}`}>
+    {left && !preview && <LeftBar map={map} campaign={campaign} onPut={(e) => { put(e); if (!wide()) setLeft(false); }} onClose={() => setLeft(false)} />}
     <div className="st-mitte" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
       {preview ? <MapView key="s" mapId={id} role="spieler" camera={null} /> : <MapView key="d" mapId={id} role="dm" events={events} onReady={setTable} />}
       {preview ? <div className="st-bedienung st-vorschau"><EyeIcon aria-hidden /><b>So sieht es die Gruppe</b><Button size="klein" onClick={() => setPreview(false)}>Zurück zur Leitung</Button></div> : <>
@@ -198,7 +199,16 @@ function Table({ map }: { map: Entity<'map'> }) {
     {help && <Modal title="Tastenkürzel am Tisch" onClose={() => setHelp(false)} width={560}><dl className="st-tasten">{KEYS.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl></Modal>}
   </div>;
 }
-void sendPing;
+/** What a hero sees on the way, not only at its end. */
+function exploreWay(d: MapData, tokenId: Id, path: Pt[]): string | undefined {
+  if (!d.vision) return undefined;
+  let text: string | undefined;
+  for (let i = 1; i < path.length; i++) for (const n = Math.max(1, Math.ceil(Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) / 2)), [a, b] = [path[i - 1], path[i]], s = { k: 1 }; s.k <= n; s.k++) {
+    const x = a[0] + ((b[0] - a[0]) * s.k) / n, y = a[1] + ((b[1] - a[1]) * s.k) / n, m = { ...d, tokens: d.tokens.map((t) => (t.id === tokenId ? { ...t, x, y } : t)) }, v = viewersOf(m), l = shinesOf(m);
+    text = explore(text ?? d.fog.explored, d.w, d.h, (px, py) => visibleFor(v, l, d.ambient, px, py)) ?? text;
+  }
+  return text;
+}
 export const onWay = (path: Pt[], o: { x: number; y: number }) => path.some((a, i) => { const b = path[i + 1] ?? a, dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((o.x - a[0]) * dx + (o.y - a[1]) * dy) / l)) : 0; return Math.hypot(o.x - a[0] - t * dx, o.y - a[1] - t * dy) < 0.5; });
 export function nextName(name: string, all: Token[]) { const base = name.replace(/ \d+$/, ''), n = Math.max(1, ...all.map((t) => (t.name.startsWith(base) ? Number(/ (\d+)$/.exec(t.name)?.[1] ?? 1) : 0))); return `${base} ${n + 1}`; }
 

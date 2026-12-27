@@ -25,11 +25,10 @@ import Flag from '~icons/game-icons/position-marker';
 import Star from '~icons/game-icons/star-swirl';
 import { addScene, arrange, connect, copyScenes, dropDue, DUE_KEY, type Due, editEdge, hasClip, historyOf, moveScenes, pasteScenes, playHref, redo, removeParts, setType, undo } from './data';
 import { Emblem, STATE_NAMES, TYPE_LIST, TYPES } from './Emblem';
-import { type Adventure, checkStory, NODE_W, type Scene, sceneState, type SceneState } from './logic';
+import { type Adventure, centreOf, checkStory, curve, EMBLEM, NODE_W, type P, placeLabels, type Scene, sceneState, type SceneState } from './logic';
 
 type SNode = Node<{ scene: Scene; state: SceneState; start: boolean; hit?: boolean; warn?: string }, 'szene'>;
-type SEdge = Edge<{ label?: string; condition?: string; walked: boolean; pick: () => void }, 'weg'>;
-const EMBLEM = 96, R = 56;
+type SEdge = Edge<{ label?: string; condition?: string; t: number; walked: boolean; pick: () => void }, 'weg'>;
 
 const SceneNode = memo(function SceneNode({ data, selected }: NodeProps<SNode>) {
   const s = data.scene;
@@ -45,20 +44,11 @@ const SceneNode = memo(function SceneNode({ data, selected }: NodeProps<SNode>) 
   </div>;
 });
 
-const centre = (n: InternalNode) => ({ x: n.internals.positionAbsolute.x + (n.measured.width ?? NODE_W) / 2, y: n.internals.positionAbsolute.y + EMBLEM / 2 });
-type P = { x: number; y: number };
-/** Curved line from rim to rim, like the lines of a star map. */
-function curve(a: P, b: P, bend: number, trimEnd = R + 10) {
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, k = Math.min(70, len * 0.13) * bend;
-  const c = { x: (a.x + b.x) / 2 - (dy / len) * k, y: (a.y + b.y) / 2 + (dx / len) * k };
-  const cut = (p: P, r: number) => { const l = Math.hypot(c.x - p.x, c.y - p.y) || 1; return { x: p.x + ((c.x - p.x) / l) * r, y: p.y + ((c.y - p.y) / l) * r }; };
-  const s = cut(a, Math.min(R, len / 3)), e = cut(b, Math.min(trimEnd, len / 3));
-  return { d: `M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}`, mid: { x: s.x / 4 + c.x / 2 + e.x / 4, y: s.y / 4 + c.y / 2 + e.y / 4 }, end: e, turn: (Math.atan2(e.y - c.y, e.x - c.x) * 180) / Math.PI };
-}
+const centre = (n: InternalNode) => centreOf(n.internals.positionAbsolute);
 const StoryEdge = memo(function StoryEdge({ source, target, data, selected }: EdgeProps<SEdge>) {
   const a = useInternalNode(source), b = useInternalNode(target);
   if (!a || !b) return null;
-  const { d, mid, end, turn } = curve(centre(a), centre(b), 1), text = data?.label || (data?.condition ? 'Weiter' : '');
+  const { d, at, end, turn } = curve(centre(a), centre(b)), mid = at(data?.t ?? 0.5), text = data?.label || (data?.condition ? 'Weiter' : '');
   return <g className="ab-weg" data-gegangen={data?.walked || undefined} data-gewaehlt={selected || undefined}>
     <path d={d} className="ab-griff" /><path d={d} className="ab-schein" /><path d={d} className="ab-linie react-flow__edge-path" />
     <path d="M-9 -7L5 0L-9 7L-5 0Z" className="ab-spitze" transform={`translate(${end.x} ${end.y}) rotate(${turn})`} />
@@ -69,8 +59,9 @@ const nodeTypes = { szene: SceneNode }, edgeTypes = { weg: StoryEdge };
 
 /** Two layers of stars that move slower than the board, and an old astrolabe. */
 function Sky() {
-  const { x, y, zoom } = useViewport();
-  return <div className="ab-himmel" aria-hidden style={{ '--hx': `${x}px`, '--hy': `${y}px`, '--zoom': zoom } as React.CSSProperties}>
+  const { x, y, zoom } = useViewport(), ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.closest<HTMLElement>('.ab-brett')?.style.setProperty('--zoom', String(zoom)); }, [zoom]);
+  return <div ref={ref} className="ab-himmel" aria-hidden style={{ '--hx': `${x}px`, '--hy': `${y}px`} as React.CSSProperties}>
     <svg viewBox="-500 -500 1000 1000">{[470, 452, 340, 332, 210].map((r) => <circle key={r} r={r} />)}{Array.from({ length: 72 }, (_, i) => <path key={i} d={`M0 ${i % 6 ? -458 : -470}V-446`} transform={`rotate(${i * 5})`} />)}{Array.from({ length: 12 }, (_, i) => <path key={`l${i}`} d="M0 -332V-210" transform={`rotate(${i * 30})`} />)}<path d="M0 -340L294 170L-294 170ZM0 340L294 -170L-294 -170Z" /></svg>
   </div>;
 }
@@ -113,7 +104,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
   useEffect(() => () => { cancelAnimationFrame(frame.current); clearTimeout(pending.current); }, []);
 
   const [chosenEdge, setChosenEdge] = useState<Id | null>(null);
-  const edges = useMemo<SEdge[]>(() => { const ids = new Set(scenes.map((s) => s.id)); return scenes.flatMap((s) => s.data.next.filter((n) => ids.has(n.to)).map((n) => ({ id: n.id, type: 'weg' as const, source: s.id, target: n.to, selected: n.id === chosenEdge, data: { label: n.label, condition: n.condition, walked: !!s.data.done && s.data.chosen === n.id, pick: () => setChosenEdge(n.id) } }))); }, [scenes, chosenEdge]);
+  const edges = useMemo<SEdge[]>(() => { const ids = new Set(scenes.map((s) => s.id)), t = placeLabels(scenes); return scenes.flatMap((s) => s.data.next.filter((n) => ids.has(n.to)).map((n) => ({ id: n.id, type: 'weg' as const, source: s.id, target: n.to, selected: n.id === chosenEdge, data: { t: t.get(n.id) ?? 0.5, label: n.label, condition: n.condition, walked: !!s.data.done && s.data.chosen === n.id, pick: () => setChosenEdge(n.id) } }))); }, [scenes, chosenEdge]);
   const edge = edges.find((e) => e.id === chosenEdge);
 
   const persist = useCallback(() => {
@@ -173,11 +164,11 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
       onEdgesChange={(c) => { for (const x of c) { if (x.type === 'select') setChosenEdge((c) => (x.selected ? x.id : c === x.id ? null : c)); } }}
       onConnect={(c) => { if (c.source !== c.target) void connect(a.id, c.source, c.target); }} onConnectEnd={onConnectEnd} isValidConnection={(c) => c.source !== c.target}
       onNodeDoubleClick={(_, n) => onOpen(n.id)} onPaneClick={() => setChosenEdge(null)} onNodeClick={() => setChosenEdge(null)}
-      connectionRadius={86} deleteKeyCode={null} selectionMode={SelectionMode.Partial} panOnDrag={!boxMode} selectionOnDrag={boxMode} zoomOnDoubleClick={false} minZoom={0.2} maxZoom={1.6} fitView fitViewOptions={{ padding: 0.16, maxZoom: 1 }} forceColorMode="dark" proOptions={{ hideAttribution: false }}
+      connectionRadius={86} deleteKeyCode={null} selectionMode={SelectionMode.Partial} panOnDrag={!boxMode} selectionOnDrag={boxMode} zoomOnDoubleClick={false} minZoom={0.2} maxZoom={1.6} fitView={innerWidth > 760} onInit={() => { if (innerWidth <= 760) { const s = scenes.find((x) => x.id === (openId ?? running)) ?? check.start; if (s) void rf.setCenter(s.data.x + NODE_W, s.data.y + 150, { zoom: 0.72 }); } }} fitViewOptions={{ padding: { top: '96px', bottom: '126px', x: '40px' }, maxZoom: 1 }} forceColorMode="dark" attributionPosition="top-right"
       connectionLineStyle={{ stroke: 'var(--glut)', strokeWidth: 3, strokeDasharray: '2 9', strokeLinecap: 'round' }}>
       <Sky />
       <Background variant={BackgroundVariant.Dots} gap={46} size={1.4} color="rgba(229,189,104,.13)" bgColor="transparent" />
-      <MiniMap<SNode> className="ab-karte" pannable zoomable ariaLabel="Übersicht" position="bottom-right" nodeBorderRadius={60} nodeColor={(n) => TYPES[n.data.scene.data.type]?.color} maskColor="rgba(8,5,16,.66)" maskStrokeColor="var(--gold)" bgColor="var(--nacht-1)" width={190} height={120} />
+      <MiniMap<SNode> className="ab-karte" pannable zoomable ariaLabel="Übersicht" position="bottom-left" nodeBorderRadius={60} nodeColor={(n) => TYPES[n.data.scene.data.type]?.color} maskColor="rgba(8,5,16,.66)" maskStrokeColor="var(--gold)" bgColor="var(--nacht-1)" width={190} height={120} />
       {one && !openId && <NodeToolbar nodeId={one.id} isVisible position={Position.Bottom} offset={8} className="ab-leiste">
         <Button size="klein" variant="haupt" icon={Pencil} onClick={() => onOpen(one.id)}>Bearbeiten</Button>
         <Button size="klein" icon={Play} onClick={() => navigate(playHref(one.id))}>Spielen</Button>
@@ -188,7 +179,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
       <Corner position="top-left" className="ab-oben">
         <Button className="ab-nur-klein" size="klein" onClick={onTree}>Aufbau</Button>
         <div className="ab-gruppe"><IconButton size="klein" icon={Undo} label={hist.past.length ? `Rückgängig: ${hist.past.at(-1)!.label} (Strg Z)` : 'Rückgängig (Strg Z)'} disabled={!hist.past.length} onClick={() => void undo(a.id)} /><IconButton size="klein" icon={Redo} label={hist.future.length ? `Wiederholen: ${hist.future.at(-1)!.label} (Strg Y)` : 'Wiederholen (Strg Y)'} disabled={!hist.future.length} onClick={() => void redo(a.id)} /></div>
-        <div className="ab-gruppe"><IconButton size="klein" icon={Fit} label="Alles zeigen" onClick={() => void rf.fitView({ padding: 0.16, maxZoom: 1, duration: calm() ? 0 : 400 })} /><IconButton size="klein" icon={Order} label="Automatisch anordnen" disabled={scenes.length < 2} onClick={() => void arrange(a.id).then(() => setTimeout(() => void rf.fitView({ padding: 0.16, maxZoom: 1, duration: calm() ? 0 : 400 }), 460))} /><IconButton size="klein" icon={Box} pressed={boxMode} label="Mehrere mit Rahmen auswählen (Umschalt ziehen)" onClick={() => setBox(!boxMode)} />{hasClip() && <IconButton size="klein" icon={Paste} label="Einfügen (Strg V)" onClick={() => void paste()} />}</div>
+        <div className="ab-gruppe"><IconButton size="klein" icon={Fit} label="Alles zeigen" onClick={() => void rf.fitView({ padding: { top: '96px', bottom: '126px', x: '40px' }, maxZoom: 1, duration: calm() ? 0 : 400 })} /><IconButton size="klein" icon={Order} label="Automatisch anordnen" disabled={scenes.length < 2} onClick={() => void arrange(a.id).then(() => setTimeout(() => void rf.fitView({ padding: { top: '96px', bottom: '126px', x: '40px' }, maxZoom: 1, duration: calm() ? 0 : 400 }), 460))} /><IconButton size="klein" icon={Box} pressed={boxMode} label="Mehrere mit Rahmen auswählen (Umschalt ziehen)" onClick={() => setBox(!boxMode)} />{hasClip() && <IconButton size="klein" icon={Paste} label="Einfügen (Strg V)" onClick={() => void paste()} />}</div>
         <div className="ab-suche" onKeyDown={(e) => { if (e.key === 'Enter') nextHit(); }}><SearchInput value={q} onChange={(v) => { jump.current = 0; setQ(v); }} placeholder="Szene suchen" /></div>
         <Button size="klein" className={problems ? 'ab-warnt' : ''} icon={Lens} pressed={showCheck} onClick={() => setCheck(!showCheck)}>{problems ? `${problems} ${problems === 1 ? 'Hinweis' : 'Hinweise'}` : 'Alles verbunden'}</Button>
       </Corner>

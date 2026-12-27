@@ -11,6 +11,7 @@ export default async ({ open, ok }) => {
   ok(await page.getByRole('heading', { name: 'Rabenau in Not' }).isVisible(), 'Platzhalter sind gefüllt');
   ok(await page.getByRole('button', { name: 'Alles verbunden' }).isVisible(), 'Prüfung meldet keine Lücken');
   await t.shot('sternenkarte');
+
   const board = page.url();
 
   // drag a scene, undo, redo
@@ -51,7 +52,7 @@ export default async ({ open, ok }) => {
   await page.goto(board); await page.waitForSelector('.ab-knoten'); await page.waitForTimeout(500);
   await page.locator('.react-flow__node', { hasText: 'Ankunft in Rabenau' }).click(); await page.locator('.ab-leiste').getByRole('button', { name: 'Spielen' }).click();
   await page.getByRole('button', { name: 'Szene starten' }).click(); await page.waitForTimeout(400);
-  await page.locator('.ab-checkliste input').first().check(); await t.shot('spielen');
+  await page.locator('.ab-checkliste input').first().click(); await t.shot('spielen');
   ok(await page.getByRole('button', { name: 'Szene abschließen' }).isVisible(), 'Szene läuft');
   await page.getByRole('button', { name: /Selbst umsehen/ }).click(); await page.waitForTimeout(500);
   ok(await page.getByRole('heading', { name: 'Spuren am Brunnen', level: 1 }).isVisible(), 'Wahl führt zur nächsten Szene');
@@ -66,4 +67,12 @@ export default async ({ open, ok }) => {
   await page.getByRole('link', { name: 'Export' }).click(); await page.waitForSelector('.ab-papier'); await t.shot('druck');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Markdown sichern' }).click()]);
   ok(file.suggestedFilename() === 'Rabenau in Not.md', `Markdown-Datei heißt ${file.suggestedFilename()}`);
+
+  // phone: board, structure, play mode, no sideways scrolling
+  await page.setViewportSize({ width: 400, height: 800 });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await page.goto(board); await page.waitForSelector('.ab-knoten'); await page.waitForTimeout(700); await t.shot('handy-karte'); ok(await fits(), 'Sternenkarte passt aufs Handy');
+  await page.getByRole('button', { name: 'Aufbau' }).click(); await page.waitForTimeout(400); await t.shot('handy-aufbau');
+  await page.locator('.ab-name', { hasText: 'Kampf gegen' }).click(); await page.waitForSelector('.schublade'); await page.waitForTimeout(500); await t.shot('handy-editor');
+  await page.getByRole('button', { name: 'Am Tisch spielen' }).click(); await page.waitForTimeout(500); await t.shot('handy-spielen'); ok(await fits(), 'Spielmodus passt aufs Handy');
 };

@@ -127,7 +127,7 @@ function from51(file) {
 
 const out = readdirSync(EN).filter((f) => f.endsWith('.md')).map(from51).filter(Boolean);
 const extra = new URL('./monster52.mjs', import.meta.url);
-if (existsSync(extra) && existsSync(join(root, 'p52'))) { const { from52 } = await import(extra); out.push(...from52(root, out)); }
+if (existsSync(extra) && existsSync(join(root, 'p52'))) { const { from52 } = await import(extra); out.push(...from52(root, out, { family, habitat, nature, summary })); }
 const clean = (o) => { if (Array.isArray(o)) return o.map(clean); if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(typeof v === 'number' && Number.isNaN(v))).map(([k, v]) => [k, clean(v)])); return o; };
 const file = new URL('../../src/modules/bestiarium/srd.json', import.meta.url);
 writeFileSync(file, `[\n${out.map((e) => JSON.stringify(clean(e))).join(',\n')}\n]\n`);

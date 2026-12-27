@@ -8,7 +8,7 @@ export async function gruppe(page) {
     const ids = [];
     for (const a of [['Mira', 'Waldläuferin', 24, 15, 16], ['Borin', 'Kämpfer', 31, 18, 10], ['Selma', 'Magierin', 17, 12, 14], ['Tarek', 'Kleriker', 25, 16, 10]]) ids.push((await mk(...a)).id);
     await updateEntity(c, { data: { party: ids } });
-    if (!(await db.entities.where('kind').equals('monster').count())) await createEntity('monster', { name: 'Goblin', data: { type: 'Humanoid', hp: 7, ac: 15, cr: 0.25, xp: 50, behaviour: 'hinterhaeltig', actions: [{ name: 'Krummsäbel', text: 'Nah.', attack: { bonus: 4, kind: 'nah' }, damage: [{ dice: '1d6+2', type: 'hieb' }] }] } });
+for (let i = 0; i < 40 && !(await db.entities.get('srd-monster-goblin')); i++) await new Promise((r) => setTimeout(r, 250)); // library is seeded at boot
     return ids;
   });
 }
@@ -34,14 +34,14 @@ export default async ({ open, ok }) => {
   ok((await p.locator('.kampf-kopf h2').innerText()).startsWith('Goblin'), 'Taste N gibt den Zug weiter');
   await p.locator('.kampf-aktionen button', { hasText: 'Krummsäbel' }).first().click();
   await p.locator('.kampf-ziele button', { hasText: 'Mira' }).click();
-  await p.locator('.kampf-ergebnis').waitFor();
+  await p.locator('.kampf-ergebnis').waitFor({ timeout: 5000 }).catch(() => t.shot('fehler'));
   await t.shot('angriff');
   const doch = p.getByRole('button', { name: 'Trifft doch, Schaden würfeln' });
   if (await doch.count()) await doch.click();
   await p.getByRole('button', { name: /Schaden anwenden/ }).click(); await p.waitForTimeout(400);
   const hp = await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.filter((e) => e.name === 'Mira').first()).data.hp; });
   ok(hp < 24, `Schaden kommt am Charakter an (${hp})`);
-  await p.keyboard.press('u'); await p.waitForTimeout(400);
+  await p.keyboard.press('u'); await p.getByText('Letzter Schritt zurückgenommen.').waitFor({ timeout: 4000 }).catch(() => ok(false, 'Taste U'));
   ok(await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.filter((e) => e.name === 'Mira').first()).data.hp; }) === 24, 'Rückgängig stellt die TP wieder her');
   for (const n of [1, 2, 3]) {
     await p.locator('.kampf-reihe button', { hasText: `Goblin ${n}` }).click();

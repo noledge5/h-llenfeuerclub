@@ -30,7 +30,7 @@ const SINGULAR: Record<string, string> = { Runden: 'Runde', Tage: 'Tag', Stunden
 export const mitEinheit = (n: number, unit?: string) => (unit ? `${n} ${n === 1 ? SINGULAR[unit] ?? unit : unit}` : String(n));
 export function stand(d: TrackerData): string {
   if (d.style === 'countdown') return rest(d) ? `noch ${mitEinheit(rest(d), d.unit)}` : 'abgelaufen';
-  if (d.style === 'prozent') return `${Math.round(anteil(d) * 100)} %`;
+  if (d.style === 'prozent' || (d.unit === '%' && d.max === 100)) return `${Math.round(anteil(d) * 100)} %`;
   return `${d.value}/${d.max}${d.unit ? ` ${d.unit}` : ''}`;
 }
 
