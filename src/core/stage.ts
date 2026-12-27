@@ -1,7 +1,8 @@
 import { emit } from './bus';
 import { getSetting, setSetting } from './db';
 import { useSetting } from './hooks';
-import type { Id } from './types';
+import type { Entity, Id, WeatherKind } from './types';
+import type { PublicCombat, PublicRoll } from './visibility';
 
 /** What the players' screen (second window, beamer, player devices) shows. The game master changes it, everybody else only reads. */
 export interface StageState {
@@ -29,4 +30,45 @@ export async function setStage(patch: Partial<StageState>) {
 /** Second window for the beamer. Same data, own route. Must run inside a click. */
 export function openPlayerWindow(): Window | null {
   return window.open(`${location.href.split('#')[0]}#/spieler`, 'hfc-spieler', 'popup,width=1280,height=720');
+}
+
+/** Everything the players' screen may know. Beamer, miniature and player devices draw only this. */
+export interface StageView {
+  mode: StageState['mode'];
+  campaign: { name: string; subtitle?: string; image?: Id | null; scenery?: string; weather?: WeatherKind };
+  title?: string;
+  text?: string;
+  mapId?: Id | null;
+  /** picture of the modes `bild`, `titel` and the portrait of `dialog` */
+  image?: Id | null;
+  /** second line of a dialogue */
+  role?: string;
+  handout?: { style: string; text: string; font?: string; seal?: string };
+  camera?: StageState['camera'];
+  combat: PublicCombat | null;
+  roll: PublicRoll | null;
+  at: number;
+}
+/** Pure. Putting something on the stage reveals exactly what the mode shows, nothing else of the entity. */
+export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; entity?: Entity<any>; combat?: PublicCombat | null; roll?: PublicRoll | null }): StageView {
+  const c = ctx.campaign, e = ctx.entity?.deletedAt ? undefined : ctx.entity;
+  const view: StageView = {
+    mode: s.mode, at: s.at, camera: s.camera ?? null, combat: s.showInitiative && s.mode !== 'schwarz' && s.mode !== 'pause' ? ctx.combat ?? null : null, roll: s.showDice && s.mode !== 'schwarz' ? ctx.roll ?? null : null,
+    campaign: { name: c?.name ?? 'Höllenfeuerclub', subtitle: c?.data?.subtitle, image: c?.image, scenery: c?.data?.scenery, weather: c?.data?.weather?.kind },
+  };
+  // the real name of a person or thing stays at home when the game master typed another title
+  const name = s.title ?? (e && e.kind !== 'scene' && e.kind !== 'map' && e.kind !== 'encounter' ? e.name : undefined);
+  switch (s.mode) {
+    case 'titel': return { ...view, title: s.title ?? view.campaign.name, text: s.text ?? view.campaign.subtitle, image: s.assetId ?? c?.image };
+    case 'karte': return { ...view, mapId: s.mapId ?? null, title: s.title };
+    case 'bild': return { ...view, image: s.assetId ?? e?.image, title: s.title, text: s.text };
+    case 'handout': {
+      if (e?.kind === 'handout') return { ...view, title: name, image: s.assetId ?? e.image, handout: { style: e.data.style ?? 'pergament', text: s.text ?? e.data.text ?? '', font: e.data.font, seal: e.data.seal } };
+      // a scene shows only its text to read aloud
+      return { ...view, title: name, image: s.assetId ?? e?.image, handout: { style: 'pergament', text: s.text ?? (e?.kind === 'scene' ? e.data.readAloud ?? '' : '') } };
+    }
+    case 'dialog': return { ...view, title: name, text: s.text, image: s.assetId ?? e?.image, role: !s.title && e?.kind === 'npc' ? e.data.job : undefined };
+    case 'pause': return { ...view, title: s.title, text: s.text };
+    default: return view;
+  }
 }

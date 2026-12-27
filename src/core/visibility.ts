@@ -1,37 +1,231 @@
-import type { Entity, Id, MapData } from './types';
+import type { CombatState, ConditionId, Entity, FogOp, Id, InventoryEntry, Kind, MapData, MapObject, Pt, Token, Wall } from './types';
 
 /**
  * The only door between the game master's data and the players.
  * Player window and server sync show what this returns, never the entity itself.
+ *
+ * Rule of this file: every projection is built field by field (allow list). A field that nobody listed here stays
+ * with the game master, also when a module invents it tomorrow.
  */
 export const mayKnow = (e: Entity, characterId?: Id | null) => !e.deletedAt && (e.visibility === 'players' || (!!characterId && !!e.knownBy?.includes(characterId)));
 
-const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status'];
-const pick = (o: Record<string, any>, keys: string[]) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+/** Working material of the game master. Never leaves the device, whatever its visibility says. */
+const DM_ONLY: ReadonlySet<Kind> = new Set<Kind>(['scene', 'adventure', 'encounter', 'trap', 'todo', 'layout', 'automation', 'proposal', 'template', 'table', 'combat', 'playlist', 'sound', 'dicepreset', 'effect', 'dialogue']);
+/** Kinds whose one-line summary is written for the table. For persons, places and monsters it is usually a note to self. */
+const PUBLIC_SUMMARY: ReadonlySet<Kind> = new Set<Kind>(['handout', 'lore', 'rule', 'spell', 'quest', 'event', 'species', 'class', 'background', 'feat', 'condition', 'feature', 'calendar']);
 
-export function forPlayers(e: Entity<any>, characterId?: Id | null): Entity<any> | null {
-  if (e.kind === 'map') return { ...e, secret: undefined, body: undefined, links: [], data: mapForPlayers(e.data) };
-  if (e.kind === 'character') return { ...e, secret: undefined };
-  if (!mayKnow(e, characterId)) return null;
-  const base = { ...e, secret: undefined, links: [], knownBy: undefined };
+const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status'];
+const pick = (o: Record<string, any> | undefined, keys: string[]) => Object.fromEntries(keys.filter((k) => o && k in o && o[k] !== undefined).map((k) => [k, o![k]]));
+
+/** The shell of an entity without anything the game master wrote for themselves. */
+function shell(e: Entity<any>, data: Record<string, any>): Entity<any> {
+  return {
+    id: e.id, kind: e.kind, campaignId: e.campaignId, name: e.name, summary: PUBLIC_SUMMARY.has(e.kind) ? e.summary : undefined, image: e.image,
+    tags: [], visibility: 'players', body: e.body, data, links: [], source: e.source, createdAt: e.createdAt, updatedAt: e.updatedAt, deletedAt: null,
+  };
+}
+
+/** What everybody at the table knows about a hero of the group. */
+function heroForOthers(e: Entity<any>): Entity<any> {
+  const d = e.data ?? {};
+  return {
+    ...shell(e, {
+      player: d.player, species: d.species, classes: (d.classes ?? []).map((c: any) => pick(c, ['id', 'name', 'level', 'subclass'])),
+      hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp, conditions: (d.conditions ?? []).map((c: any) => ({ id: c.id })), figureId: d.figureId,
+      derived: d.derived ? { level: d.derived.level } : undefined,
+    }),
+    body: undefined,
+  };
+}
+/** An unidentified thing keeps its real name with the game master. */
+export function inventoryForPlayers(list: InventoryEntry[] | undefined, itemOf?: (id: Id) => Entity<any> | undefined): InventoryEntry[] {
+  return (list ?? []).map((i) => {
+    const item = i.itemId ? itemOf?.(i.itemId) : undefined;
+    const base = pick(i, ['id', 'qty', 'equipped', 'attuned', 'parentId', 'slot', 'weight', 'chargesUsed']) as InventoryEntry;
+    const veiled = i.unidentified || (!!item?.data?.unidentified && i.unidentified !== false);
+    if (!veiled) return { ...base, name: i.name, itemId: i.itemId, note: i.note };
+    return { ...base, name: item?.data?.unidentified?.name || 'Unbekannter Gegenstand', unidentified: true };
+  });
+}
+const SHEET = ['player', 'rules', 'species', 'background', 'classes', 'xp', 'abilities', 'skills', 'saves', 'languages', 'proficiencies', 'feats', 'features', 'hp', 'maxHp', 'tempHp', 'hitDiceUsed', 'deathSaves', 'exhaustion', 'inspiration', 'concentration', 'slotsUsed', 'resources', 'spells', 'spellAbility', 'coins', 'speed', 'derived', 'appearance', 'traits', 'figureId'];
+/** The whole sheet, for the person who plays this hero. */
+function heroForOwner(e: Entity<any>, itemOf?: (id: Id) => Entity<any> | undefined): Entity<any> {
+  const d = e.data ?? {};
+  return shell(e, { ...pick(d, SHEET), conditions: (d.conditions ?? []).map((c: any) => pick(c, ['id', 'rounds'])), inventory: inventoryForPlayers(d.inventory, itemOf) });
+}
+
+export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id: Id) => Entity<any> | undefined): Entity<any> | null {
+  if (!e || e.deletedAt) return null;
+  // a map has no visibility of its own: the game master shows it by putting it on the stage. Its name can be a spoiler.
+  if (e.kind === 'map') return { ...shell(e, mapForPlayers(e.data)), name: mayKnow(e) ? e.name : 'Karte', body: undefined };
+  if (e.kind === 'character') return characterId === e.id ? heroForOwner(e, itemOf) : heroForOthers(e);
+  if (DM_ONLY.has(e.kind) || !mayKnow(e, characterId)) return null;
+  const d = e.data ?? {};
   switch (e.kind) {
-    case 'npc': return { ...base, data: pick(e.data, NPC_PUBLIC) };
-    case 'quest': return { ...base, data: { ...pick(e.data, ['type', 'status', 'reward', 'deadline']), goals: (e.data.goals ?? []).filter((g: any) => !g.hidden) } };
-    case 'place': return { ...base, data: pick(e.data, ['type', 'parentId', 'climate', 'state', 'discovered']) };
-    case 'faction': return { ...base, data: pick(e.data, ['type', 'reputation']) };
-    case 'handout': case 'lore': case 'event': case 'rule': case 'item': case 'spell': case 'tracker': return base;
-    case 'monster': return { ...base, data: { ...pick(e.data, ['size', 'type']), lore: (e.data.lore ?? []).filter((l: any) => l.known) } };
-    default: return { ...base, data: {} };
+    case 'npc': return shell(e, pick(d, NPC_PUBLIC));
+    case 'quest': return shell(e, { ...pick(d, ['type', 'status', 'deadline']), reward: pick(d.reward, ['xp', 'gold', 'text']), goals: (d.goals ?? []).filter((g: any) => !g.hidden).map((g: any) => pick(g, ['id', 'text', 'done', 'optional'])) });
+    case 'place': return shell(e, pick(d, ['type', 'parentId', 'climate', 'state', 'discovered']));
+    case 'faction': return shell(e, pick(d, ['type', 'reputation']));
+    case 'handout': return shell(e, pick(d, ['style', 'text', 'font', 'seal']));
+    case 'lore': return shell(e, pick(d, ['type', 'domain', 'symbol', 'speakers', 'script']));
+    case 'event': return shell(e, pick(d, ['time', 'endTime', 'type', 'placeId']));
+    case 'tracker': return shell(e, pick(d, ['value', 'max', 'unit', 'style', 'color', 'category', 'dueTime']));
+    case 'session': return shell(e, { ...pick(d, ['number', 'date', 'status', 'recap']) });
+    case 'item': {
+      if (d.unidentified) return { ...shell(e, { category: d.category, weight: d.weight, slot: d.slot }), name: d.unidentified.name || 'Unbekannter Gegenstand', body: d.unidentified.text, source: undefined };
+      return shell(e, pick(d, ['category', 'weight', 'price', 'rarity', 'attunement', 'charges', 'weapon', 'armor', 'slot', 'bonus', 'capacity', 'consumable', 'effect']));
+    }
+    case 'spell': return shell(e, pick(d, ['level', 'school', 'castingTime', 'range', 'rangeM', 'components', 'duration', 'concentration', 'ritual', 'classes', 'attack', 'save', 'halfOnSave', 'damage', 'heal', 'area', 'higher']));
+    case 'monster': return shell(e, { ...pick(d, ['size', 'type']), lore: (d.lore ?? []).filter((l: any) => l.known).map((l: any) => ({ text: l.text, known: true })) });
+    case 'calendar': return shell(e, pick(d, ['months', 'weekdays', 'moons', 'holidays', 'yearName', 'sun']));
+    case 'rule': case 'condition': return shell(e, pick(d, ['category', 'chapter']));
+    default: return shell(e, {});
   }
 }
+
+// ------------------------------------------------------------------ map geometry
+
+const cross = (ax: number, ay: number, bx: number, by: number) => ax * by - ay * bx;
+/** Do the segments a-b and c-d touch? */
+export function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = cross(rx, ry, sx, sy);
+  if (Math.abs(den) < 1e-9) return false;
+  const t = cross(c[0] - a[0], c[1] - a[1], sx, sy) / den, u = cross(c[0] - a[0], c[1] - a[1], rx, ry) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+export const blocksSight = (w: Wall) => w.kind === 'wand' || ((w.kind === 'tuer' || w.kind === 'geheimtuer') && !w.open);
+export const blocksMove = (w: Wall) => blocksSight(w) || w.kind === 'fenster';
+export const clearLine = (walls: Wall[], a: Pt, b: Pt, blocks: (w: Wall) => boolean = blocksSight) => !walls.some((w) => blocks(w) && crosses(a, b, w.a, w.b));
+
+const inside = (p: Pt, poly: Pt[]) => {
+  let on = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if ((poly[i][1] > p[1]) !== (poly[j][1] > p[1]) && p[0] < ((poly[j][0] - poly[i][0]) * (p[1] - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) on = !on;
+  return on;
+};
+const segDist = (p: Pt, a: Pt, b: Pt) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+};
+const hits = (op: FogOp, p: Pt) => {
+  switch (op.k) {
+    case 'alles': return true;
+    case 'rechteck': return p[0] >= Math.min(op.a[0], op.b[0]) && p[0] <= Math.max(op.a[0], op.b[0]) && p[1] >= Math.min(op.a[1], op.b[1]) && p[1] <= Math.max(op.a[1], op.b[1]);
+    case 'pinsel': return op.points.length === 1 ? Math.hypot(p[0] - op.points[0][0], p[1] - op.points[0][1]) <= op.r : op.points.some((q, i) => i > 0 && segDist(p, op.points[i - 1], q) <= op.r);
+    case 'flaeche': return inside(p, op.points);
+  }
+};
+/** Fog of war: `v: true` uncovers, `v: false` covers again. An enabled fog without operations covers the whole map. */
+export function isUncovered(fog: MapData['fog'] | undefined, p: Pt): boolean {
+  if (!fog?.enabled) return true;
+  let open = false;
+  for (const op of fog.ops ?? []) if (op.v !== open && hits(op, p)) open = op.v;
+  return open;
+}
+/** Can the group see a spot right now? Fog first, then the line of sight of the heroes when the map uses sight. */
+export function groupSees(m: MapData, p: Pt, size = 1): boolean {
+  const r = size * 0.38, spots: Pt[] = [p, [p[0] - r, p[1] - r], [p[0] + r, p[1] - r], [p[0] - r, p[1] + r], [p[0] + r, p[1] + r]];
+  if (!spots.some((s) => isUncovered(m.fog, s))) return false;
+  if (!m.vision) return true;
+  const eyes = (m.tokens ?? []).filter((t) => t.side === 'held' && !t.dead);
+  if (!eyes.length) return false;
+  const lights = (m.lights ?? []).filter((l) => l.on);
+  return eyes.some((e) => {
+    const far = Math.hypot(e.x - p[0], e.y - p[1]) - size / 2;
+    const lit = m.ambient > 0.25 || far <= (e.vision?.dark ?? 0) + 1 || far <= 1.5 || lights.some((l) => Math.hypot(l.x - p[0], l.y - p[1]) <= Math.max(l.dim, l.bright) + 1);
+    return lit && spots.some((s) => clearLine(m.walls ?? [], [e.x, e.y], s));
+  });
+}
+
+// ------------------------------------------------------------------ map projection
+
+const THING: Record<MapObject['type'], string> = { truhe: 'Truhe', falle: 'Falle', portal: 'Portal', hebel: 'Hebel', schild: 'Schild', pin: 'Markierung', treppe: 'Treppe', gegenstand: 'Gegenstand' };
+const OPEN_STATE = /^(offen|zu|geschlossen|geoeffnet|geöffnet|an|aus|aktiv|inaktiv|ausgeloest|ausgelöst|entschaerft|entschärft|entdeckt|leer|benutzt)$/i;
+const plainToken = (t: Token): Token => ({
+  id: t.id, x: t.x, y: t.y, size: t.size, name: t.name, image: t.image, figureId: t.figureId, entityId: t.entityId, color: t.color, side: t.side,
+  rotation: t.rotation, elevation: t.elevation, conditions: t.conditions, dead: t.dead, aura: t.aura,
+});
+/** `hurt` 0 … 1 instead of numbers for everybody who is not a hero. Applying it twice changes nothing. */
+const tokenForPlayers = (t: Token): Token => (t.side === 'held' ? { ...plainToken(t), hp: t.hp, maxHp: t.maxHp, vision: t.vision } : { ...plainToken(t), hurt: t.maxHp ? Math.max(0, Math.min(1, Math.round(((t.hp ?? 0) / t.maxHp) * 4) / 4)) : t.hurt });
+const wallForPlayers = (w: Wall, i: number): Wall => {
+  // a secret door looks like any other wall until it is opened: no id, no lock, no "open: false" that would give it away
+  if (w.kind === 'geheimtuer') return w.open ? { id: w.id, a: w.a, b: w.b, kind: 'tuer', open: true } : { id: `w${i}`, a: w.a, b: w.b, kind: 'wand' };
+  return w.kind === 'tuer' ? { id: w.id, a: w.a, b: w.b, kind: 'tuer', open: !!w.open } : { id: w.kind === 'wand' ? `w${i}` : w.id, a: w.a, b: w.b, kind: w.kind };
+};
+/** A trap is a secret until the game master uncovers it on purpose (`hidden: false`). */
+const objectVisible = (o: MapObject) => (o.type === 'falle' ? o.hidden === false : !o.hidden);
+
 export function mapForPlayers(m: MapData): MapData {
+  const tokens = (m.tokens ?? []).filter((t) => !t.hidden && (t.side === 'held' || groupSees(m, [t.x, t.y], t.size)));
+  const shown = new Set(tokens.map((t) => t.id));
   return {
-    ...m, editor: undefined,
-    tokens: m.tokens.filter((t) => !t.hidden).map((t) => (t.side === 'held' ? t : { ...t, hp: undefined, maxHp: undefined, hurt: t.maxHp ? (t.hp ?? 0) / t.maxHp : undefined })),
-    objects: (m.objects ?? []).filter((o) => !o.hidden).map((o) => ({ ...o, text: undefined })),
-    zones: (m.zones ?? []).filter((z) => !z.hidden),
-    drawings: (m.drawings ?? []).filter((d) => !d.dm),
-    // a secret door looks like a wall until it is opened
-    walls: m.walls.map((w) => (w.kind === 'geheimtuer' && !w.open ? { ...w, kind: 'wand' as const } : w)),
+    type: m.type, w: m.w, h: m.h, cell: m.cell, grid: m.grid, background: m.background ? { assetId: m.background.assetId, color: m.background.color } : undefined,
+    walls: (m.walls ?? []).map(wallForPlayers),
+    lights: (m.lights ?? []).filter((l) => l.on && (!l.tokenId || shown.has(l.tokenId))).map((l) => ({ id: l.id, x: l.x, y: l.y, bright: l.bright, dim: l.dim, color: l.color, flicker: l.flicker, on: true, tokenId: l.tokenId })),
+    tokens: tokens.map(tokenForPlayers),
+    objects: (m.objects ?? []).filter((o) => objectVisible(o) && isUncovered(m.fog, [o.x, o.y])).map((o) => ({ id: o.id, x: o.x, y: o.y, type: o.type, name: o.type === 'schild' || o.type === 'pin' ? o.name : THING[o.type] ?? 'Gegenstand', hidden: false, state: o.state && OPEN_STATE.test(o.state) ? o.state : undefined })),
+    zones: (m.zones ?? []).filter((z) => !z.hidden).map((z) => ({ id: z.id, points: z.points, type: z.type })),
+    drawings: (m.drawings ?? []).filter((d) => !d.dm).map((d) => ({ id: d.id, points: d.points, color: d.color, width: d.width, temporary: d.temporary })),
+    templates: (m.templates ?? []).filter((t: any) => !t.dm && !t.hidden).map((t) => ({ id: t.id, shape: t.shape, x: t.x, y: t.y, angle: t.angle, size: t.size, width: t.width, color: t.color, label: t.label })),
+    fog: { enabled: !!m.fog?.enabled, ops: m.fog?.ops ?? [], explored: m.fog?.explored },
+    ambient: m.ambient, vision: m.vision, weather: m.weather,
   };
+}
+/**
+ * For a device that is not the game master's: also walls, lights, zones and drawings under the fog stay at home, and nothing
+ * points at library entries (a "Fremder" whose entityId is the vampire would tell everything).
+ */
+export function mapForDevice(m: MapData): MapData {
+  const p = mapForPlayers(m), open = (q: Pt) => isUncovered(m.fog, q);
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const near = (a: Pt, b: Pt) => {
+    // a wall counts as seen when something next to it is uncovered
+    const c = mid(a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (-(b[1] - a[1]) / l) * 0.45, ny = ((b[0] - a[0]) / l) * 0.45;
+    return [a, b, c].some((q) => open(q) || open([q[0] + nx, q[1] + ny]) || open([q[0] - nx, q[1] - ny]));
+  };
+  return {
+    ...p, background: { color: p.background?.color },
+    walls: p.walls.filter((w) => near(w.a, w.b)),
+    lights: p.lights.filter((l) => open([l.x, l.y])),
+    zones: p.zones?.filter((z) => z.points.some(open)),
+    drawings: p.drawings?.filter((d) => d.points.some(open)),
+    tokens: p.tokens.map((t) => (t.side === 'held' ? t : { ...t, entityId: undefined, figureId: undefined })),
+    fog: { enabled: false, ops: [] }, vision: false,
+  };
+}
+
+// ------------------------------------------------------------------ combat
+
+export type HealthWord = 'unverletzt' | 'verletzt' | 'angeschlagen' | 'schwer verletzt' | 'besiegt';
+/** Players hear how a creature looks, never its hit points. */
+export function healthWord(hp: number, max: number): HealthWord {
+  if (hp <= 0) return 'besiegt';
+  const p = max > 0 ? hp / max : 1;
+  return p >= 1 ? 'unverletzt' : p > 0.6 ? 'verletzt' : p > 0.3 ? 'angeschlagen' : 'schwer verletzt';
+}
+export interface PublicCombatant { id: Id; name: string; side: Token['side']; hero: boolean; /** heroes only */ entityId?: Id | null; tokenId?: Id | null; state: HealthWord; hp?: number; maxHp?: number; conditions: ConditionId[]; active: boolean; image?: Id | null }
+export interface PublicCombat { id: Id; round: number; paused: boolean; order: PublicCombatant[]; /** null while somebody hidden acts */ activeId: Id | null }
+
+export const initiativeOrder = (c: CombatState) => c.combatants.map((x, i) => ({ x, i })).sort((a, b) => (b.x.initiative ?? -999) - (a.x.initiative ?? -999) || a.i - b.i).map((r) => r.x);
+
+export function combatForPlayers(e: Entity<'combat'> | undefined | null): PublicCombat | null {
+  if (!e || e.deletedAt || (e.data.status !== 'laeuft' && e.data.status !== 'pause')) return null;
+  const all = initiativeOrder(e.data), now = all[e.data.turn];
+  const order = all.filter((c) => !c.hidden && c.initiative !== null).map((c): PublicCombatant => {
+    const hero = c.side === 'held' || c.kind === 'character';
+    return {
+      id: c.id, name: c.name, side: c.side, hero, entityId: hero ? c.entityId : undefined, tokenId: c.tokenId,
+      state: c.dead ? 'besiegt' : healthWord(c.hp, c.maxHp), hp: hero ? c.hp : undefined, maxHp: hero ? c.maxHp : undefined,
+      conditions: c.conditions.map((x) => x.id), active: !!now && !now.hidden && now.id === c.id,
+    };
+  });
+  return { id: e.id, round: e.data.round, paused: e.data.status === 'pause', order, activeId: now && !now.hidden ? now.id : null };
+}
+
+// ------------------------------------------------------------------ dice
+
+export interface PublicRoll { id: string; expr: string; total: number; label?: string; by?: string; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id; at: number }
+/** null for a secret roll. */
+export function rollForPlayers(r: { id: string; expr: string; total: number; label?: string; by?: string; secret?: boolean; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id }, at = Date.now()): PublicRoll | null {
+  if (r.secret) return null;
+  return { id: r.id, expr: r.expr, total: r.total, label: r.label, by: r.by, crit: r.crit, dice: r.dice.slice(0, 40).map((d) => ({ sides: d.sides, value: d.value, dropped: d.dropped })), characterId: r.characterId, at };
 }

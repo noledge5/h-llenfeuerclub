@@ -8,7 +8,7 @@ import type { Id } from './types';
 export interface BusEvents {
   'entity.created': { id: Id; kind: string; name: string };
   'entity.deleted': { id: Id; kind: string; name: string };
-  'dice.rolled': { id: string; expr: string; total: number; label?: string; by?: string; secret?: boolean; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id };
+  'dice.rolled': { id: string; expr: string; total: number; label?: string; by?: string; secret?: boolean; /** players see only that a roll happened; always comes with secret */ blind?: boolean; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id };
   'scene.started': { sceneId: Id; name: string };
   'scene.completed': { sceneId: Id; name: string };
   'combat.started': { combatId: Id; encounterId?: Id | null; mapId?: Id | null; boss?: boolean };
