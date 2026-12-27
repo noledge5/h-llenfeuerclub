@@ -44,7 +44,7 @@ const HEADS: Record<string, (ctx: Ctx, r: number, c: string, c2: string, t: numb
 };
 const ctxAngle = (ctx: Ctx) => { const m = ctx.getTransform?.(); return m ? Math.atan2(m.b, m.a) : 0; };
 const TRAIL: Record<string, Partial<Particle>> = {
-  kugel: { shape: 'hot', s1: 0.02, life: 520, turb: 1.2 }, stern: { shape: 'star', s1: 0.01, life: 420, turb: 0.7 }, splitter: { shape: 'shard', s1: 0.01, life: 460, add: false, vr: 6 }, tropfen: { shape: 'drop', s1: 0.02, life: 420, add: false }, schaedel: { shape: 'puff', s1: 0.5, life: 650, a: 0.55 }, pfeil: { shape: 'glow', s1: 0.01, life: 200, a: 0.25 },
+  kugel: { shape: 'hot', s1: 0.02, life: 520, turb: 1.2 }, stern: { shape: 'star', s0: 0.15, s1: 0.01, life: 380, turb: 0.7, a: 0.7 }, splitter: { shape: 'shard', s1: 0.01, life: 460, add: false, vr: 6 }, tropfen: { shape: 'drop', s1: 0.02, life: 420, add: false }, schaedel: { shape: 'puff', s1: 0.5, life: 650, a: 0.55 }, pfeil: { shape: 'glow', s1: 0.01, life: 200, a: 0.25 },
 };
 /** Point on the way, t = 0…1. */
 export function flightPoint(from: Vec, to: Vec, path: Step['path'], t: number, spread = 0, phase = 0): Vec {
@@ -118,12 +118,12 @@ const kette: StepRunner = (e) => {
 
 // ------------------------------------------------------------------ impact
 const explosion: StepRunner = (e) => {
-  const { engine, at, r, dur, c, c2, n, speed, rnd } = e, dark = mix(c, '#1a0b08', 0.8);
-  engine.actor({ life: 240, layer: 2, draw: (ctx, k) => { glow(ctx, at[0], at[1], r * lerp(0.9, 1.9, ease.out(k)), c2, (1 - k) ** 1.5, 'hot'); } });
+  const { engine, at, r, dur, c, c2, n, speed, rnd } = e, dark = mix(c, '#1a0b08', 0.8), fill = engine.quality === 'hoch' ? 1 : 1.3;
+  engine.actor({ life: 240, layer: 2, draw: (ctx, k) => { glow(ctx, at[0], at[1], r * lerp(0.9, 1.9, ease.out(k)), mix(c, c2, 0.5), 0.7 * (1 - k) ** 1.5, 'hot'); } });
   engine.actor({ life: dur * 1.25, layer: 2, draw: (ctx, k) => glow(ctx, at[0], at[1], r * 2.2, c, 0.5 * (1 - k) ** 2) });
   for (let i = 0; i < n; i++) {
-    const a = rnd() * TAU, q = Math.sqrt(rnd()), drag = 4.6, v = r * drag * q * speed * 0.98, hot = rnd();
-    engine.pool.spawn({ x: at[0], y: at[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.35 * r * rnd(), drag, life: dur * lerp(0.5, 1.15, rnd()), s0: r * lerp(0.2, 0.42, rnd()), s1: r * 0.07, c0: hot > 0.45 ? c2 : mix(c, c2, 0.5), c1: hot > 0.2 ? c : mix(c, '#5a1206', 0.6), shape: 'hot', a: 0.62, turb: 0.5 * r, seed: rnd() });
+    const a = rnd() * TAU, q = rnd() ** 0.66, drag = 4.6, v = r * drag * q * speed * 0.98, hot = rnd();
+    engine.pool.spawn({ x: at[0] + Math.cos(a) * q * r * 0.4, y: at[1] + Math.sin(a) * q * r * 0.4, vx: Math.cos(a) * v * 0.62, vy: Math.sin(a) * v * 0.62, vz: 0.35 * r * rnd(), drag, life: dur * lerp(0.5, 1.15, rnd()), s0: r * lerp(0.24, 0.5, rnd()) * fill, s1: r * 0.1, c0: hot > 0.45 ? c2 : mix(c, c2, 0.5), c1: hot > 0.2 ? c : mix(c, '#5a1206', 0.6), shape: 'hot', a: 0.4, turb: 0.5 * r, seed: rnd() });
   }
   for (let i = 0; i < n * 0.4; i++) {
     const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.85;
@@ -228,7 +228,7 @@ const boden: StepRunner = ({ engine, step, at, r, dur, c, c2, rnd }) => {
 const flammen: StepRunner = (e) => {
   const { engine, step, at, r, dur, c, c2, rnd } = e;
   engine.actor({ life: dur, layer: 2, draw: (ctx, k, age) => glow(ctx, at[0], at[1], r * 1.7, c, 0.34 * ease.hump(k, 0.15, 0.3) * (0.85 + 0.15 * Math.sin(age * 0.023) * Math.sin(age * 0.041))) });
-  engine.emitter(dur, (step.count ?? 30) * 1.6, (k) => { const p = inside(e, at, r * 0.95), edge = 1 - dist(p, at) / (r * 1.4), big = lerp(0.35, 1, rnd()) * (0.45 + edge) * Math.min(1.5, 0.55 + r * 0.22) * ease.hump(k, 0.1, 0.25); engine.pool.spawn({ x: p[0], y: p[1], vz: engine.between(0.7, 1.9) * e.speed, vx: (rnd() - 0.5) * 0.4, life: engine.between(420, 900), s0: 0.52 * big, s1: 0.12 * big, c0: c2, c1: c, shape: 'flame', turb: 0.35, a: 0.85, seed: rnd() }); });
+  engine.emitter(dur, (step.count ?? 30) * 2.6, (k) => { const p = inside(e, at, r * 0.95), edge = 1 - dist(p, at) / (r * 1.4), big = lerp(0.35, 1, rnd()) * (0.45 + edge) * Math.min(1.5, 0.55 + r * 0.22) * ease.hump(k, 0.1, 0.25); engine.pool.spawn({ x: p[0], y: p[1], vz: engine.between(0.7, 1.9) * e.speed, vx: (rnd() - 0.5) * 0.4, life: engine.between(420, 900), s0: 0.85 * big, s1: 0.2 * big, c0: c2, c1: c, shape: 'flame', turb: 0.35, a: 0.6, seed: rnd() }); });
 };
 const kristalle: StepRunner = (e) => {
   const { engine, step, at, r, dur, c, c2, rnd } = e, n = Math.max(3, Math.min(40, Math.round(step.count ?? 14)));

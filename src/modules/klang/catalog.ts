@@ -60,11 +60,11 @@ export const EFFECTS: EffectDef[] = [
   { id: 'bruellen', name: 'Gebrüll', words: ['bruell', 'roar', 'monster', 'drache', 'knurr', 'growl', 'dragon'] },
   { id: 'herzschlag', name: 'Herzschlag', words: ['herz', 'heart', 'puls'] },
   { id: 'glocke', name: 'Glocke', words: ['glocke', 'bell', 'gong', 'laeut'] },
-  { id: 'fanfare', name: 'Fanfare', words: ['fanfare', 'trompet', 'sieg', 'victory', 'triumph', 'horn', 'levelup', 'aufstieg'] },
+  { id: 'fanfare', name: 'Fanfare', words: ['fanfare', 'trompet', 'sieg', 'victory', 'triumph', 'horn', 'levelup', 'aufstieg', 'erfolg'] },
   { id: 'donner', name: 'Donner', words: ['donner', 'thunder', 'schall'] },
   { id: 'schritte', name: 'Schritte', words: ['schritt', 'steps', 'footstep', 'lauf'] },
-  { id: 'magie', name: 'Magie', words: ['magie', 'zauber', 'magic', 'spell', 'arkan', 'energie', 'psychisch', 'sparkle', 'glitzer', 'rune'] },
-  { id: 'falle', name: 'Falle', words: ['falle', 'trap', 'stachel', 'knack', 'snap', 'saeure', 'gift'] },
+  { id: 'magie', name: 'Magie', words: ['magie', 'zauber', 'magic', 'spell', 'arkan', 'energie', 'psychisch', 'sparkle', 'glitzer', 'rune', 'saeure', 'gift'] },
+  { id: 'falle', name: 'Falle', words: ['falle', 'trap', 'stachel', 'knack', 'snap'] },
 ];
 export const effectById = (id: string) => EFFECTS.find((e) => e.id === id);
 

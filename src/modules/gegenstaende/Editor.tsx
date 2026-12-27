@@ -1,0 +1,49 @@
+import Plus from '~icons/lucide/plus';
+import X from '~icons/lucide/x';
+import { isDice } from '@/core/dice';
+import { updateEntity } from '@/core/db';
+import { DAMAGE_TYPES } from '@/core/rules';
+import type { Entity, ItemData } from '@/core/types';
+import { Button, Field, IconButton, ImagePicker, MarkdownEditor, NumberInput, Panel, Select, TextArea, TextInput, Toggle } from '@/ui';
+import { BONUSES, CATEGORIES, PROPERTIES, RARITIES, SLOTS, summaryOf, unknownName } from './logic';
+
+const opt = (l: [string, string][]) => l.map(([value, label]) => ({ value, label })), types = DAMAGE_TYPES.map((t) => ({ value: t.id, label: t.name }));
+const clean = (s: string) => s.trim().replace(/[wW](?=\d)/g, 'd').replace(/−/g, '-').replace(/\s+/g, '');
+function Dice({ value, onChange, label }: { value?: string; onChange: (v: string) => void; label: string }) { return <TextInput aria-label={label} placeholder="z. B. 1W8" value={(value ?? '').replace(/d(?=\d)/g, 'W')} onChange={(v) => { const x = clean(v); if (!x || isDice(x)) onChange(x); }} />; }
+const WEAPON: NonNullable<ItemData['weapon']> = { damage: '1d8', type: 'hieb', properties: [], group: 'krieg' };
+/** What a category needs to work on the sheet. */
+export function forCategory(c: ItemData['category'], d: ItemData): Partial<ItemData> {
+  return { category: c, weapon: c === 'waffe' ? d.weapon ?? WEAPON : undefined,
+    armor: c === 'ruestung' ? (d.armor && d.armor.kind !== 'schild' ? d.armor : { base: 14, kind: 'mittel', maxDex: 2 }) : c === 'schild' ? (d.armor?.kind === 'schild' ? d.armor : { base: 2, kind: 'schild' }) : undefined,
+    slot: c === 'waffe' ? 'haupthand' : c === 'ruestung' ? 'koerper' : c === 'schild' ? 'nebenhand' : d.category === c ? d.slot : undefined,
+    consumable: c === 'trank' || c === 'schriftrolle' || undefined, capacity: c === 'behaelter' ? d.capacity ?? 15 : c === 'reittier' ? d.capacity : undefined };
+}
+/** The forge. Everything saves itself, the card beside it shows the result. */
+export default function Editor({ item }: { item: Entity<'item'> }) {
+  const d = item.data, w = d.weapon, a = d.armor, bonus = Object.entries(d.bonus ?? {});
+  const put = (data: Partial<ItemData>) => void updateEntity<'item'>(item.id, (e) => { e.data = { ...e.data, ...data }; e.summary = summaryOf(e.data); });
+  const weapon = (p: Partial<typeof WEAPON>) => put({ weapon: { ...w!, ...p } }), free = BONUSES.filter(([k]) => !(k in (d.bonus ?? {})));
+  return <div className="stapel gg-werkstatt">
+    <Panel title="Wesen"><div className="stapel"><Field label="Name"><TextInput value={item.name} onChange={(name) => name.trim() && void updateEntity(item.id, { name })} /></Field>
+      <div className="gg-felder"><Field label="Kategorie"><Select label="Kategorie" value={d.category} options={CATEGORIES.map((c) => ({ value: c.id, label: c.one }))} onChange={(c) => put(forCategory(c, d))} /></Field>
+        <Field label="Seltenheit"><Select label="Seltenheit" value={d.rarity ?? ''} empty="Alltäglich" options={RARITIES.map((r) => ({ value: r.id, label: r.name }))} onChange={(r) => put({ rarity: (r || undefined) as any, magic: !!r })} /></Field>
+        <Field label="Preis (GM)"><NumberInput label="Preis in Goldmünzen" min={0} max={1e7} value={d.price ?? 0} onChange={(price) => put({ price: price || undefined })} /></Field><Field label="Gewicht (kg)"><NumberInput label="Gewicht in Kilogramm" min={0} max={1e5} step={0.5} value={d.weight ?? 0} onChange={(weight) => put({ weight })} /></Field>
+        {!w && !a && <Field label="Wird getragen"><Select label="Platz am Körper" value={d.slot ?? ''} empty="Nirgends" options={opt(SLOTS)} onChange={(s) => put({ slot: (s || undefined) as any })} /></Field>}
+        {(d.category === 'behaelter' || d.category === 'reittier') && <Field label="Fasst (kg)"><NumberInput label="Fassungsvermögen" min={0} max={1e6} value={d.capacity ?? 0} onChange={(c) => put({ capacity: c || undefined })} /></Field>}</div>
+      {d.category === 'behaelter' && <Toggle checked={d.weightless} onChange={(v) => put({ weightless: v || undefined })}>Inhalt wiegt nichts (wie ein Nimmervoller Beutel)</Toggle>}
+      <ImagePicker value={item.image} height={110} onChange={(image) => void updateEntity(item.id, { image })} /></div></Panel>
+    {w && <Panel title="Waffe"><div className="stapel"><div className="gg-felder"><Field label="Schaden"><Dice label="Schaden" value={w.damage} onChange={(damage) => damage && weapon({ damage })} /></Field><Field label="Schadensart"><Select label="Schadensart" value={w.type} options={types} onChange={(type) => weapon({ type })} /></Field>
+        <Field label="Waffenart"><Select label="Waffenart" value={w.group} options={[{ value: 'einfach', label: 'Einfache Waffe' }, { value: 'krieg', label: 'Kriegswaffe' }]} onChange={(group) => weapon({ group })} /></Field>{w.properties.includes('vielseitig') && <Field label="Mit zwei Händen"><Dice label="Schaden mit zwei Händen" value={w.versatile} onChange={(v) => weapon({ versatile: v || undefined })} /></Field>}
+        {w.range && <><Field label="Normale Reichweite (m)"><NumberInput label="Normale Reichweite" min={1.5} max={300} step={1.5} value={w.range[0]} onChange={(n) => weapon({ range: [n, Math.max(n, w.range![1])] })} /></Field><Field label="Weite Reichweite (m)"><NumberInput label="Weite Reichweite" min={1.5} max={900} step={1.5} value={w.range[1]} onChange={(n) => weapon({ range: [Math.min(n, w.range![0]), n] })} /></Field></>}</div>
+      <div className="reihe">{PROPERTIES.map(([id, name]) => { const on = w.properties.includes(id); return <Button key={id} size="klein" pressed={on} onClick={() => { const properties = on ? w.properties.filter((p) => p !== id) : [...w.properties, id], far = properties.some((p) => p === 'wurfwaffe' || p === 'geschosse'); weapon({ properties, range: far ? w.range ?? (id === 'geschosse' ? [24, 96] : [6, 18]) : undefined, ranged: properties.includes('geschosse') || undefined, versatile: properties.includes('vielseitig') ? w.versatile ?? '1d10' : undefined }); }}>{name}</Button>; })}</div></div></Panel>}
+    {a && <Panel title={a.kind === 'schild' ? 'Schild' : 'Rüstung'}><div className="gg-felder"><Field label="Rüstungsklasse"><NumberInput label="Rüstungsklasse" min={1} max={25} value={a.base} onChange={(base) => put({ armor: { ...a, base } })} /></Field>
+      {a.kind !== 'schild' && <><Field label="Art"><Select label="Rüstungsart" value={a.kind} options={[{ value: 'leicht', label: 'Leicht' }, { value: 'mittel', label: 'Mittelschwer' }, { value: 'schwer', label: 'Schwer' }]} onChange={(kind) => put({ armor: { ...a, kind, maxDex: kind === 'leicht' ? null : kind === 'mittel' ? 2 : 0 } })} /></Field><Field label="Stärke nötig"><NumberInput label="Stärke nötig" min={0} max={20} value={a.strength ?? 0} onChange={(s) => put({ armor: { ...a, strength: s || undefined } })} /></Field><Toggle checked={a.stealthDisadvantage} onChange={(v) => put({ armor: { ...a, stealthDisadvantage: v || undefined } })}>Nachteil auf Heimlichkeit</Toggle></>}</div></Panel>}
+    <Panel title="Magie"><div className="stapel"><div className="reihe" style={{ gap: 18 }}><Toggle checked={d.attunement} onChange={(v) => put({ attunement: v || undefined })}>Einstimmung nötig</Toggle><Toggle checked={d.cursed} onChange={(v) => put({ cursed: v || undefined })}>Verflucht</Toggle><Toggle checked={d.consumable} onChange={(v) => put({ consumable: v || undefined })}>Wird verbraucht</Toggle><Toggle checked={!!d.charges} onChange={(v) => put({ charges: v ? { max: 3, recharge: '1W3 zur Morgendämmerung' } : undefined })}>Hat Ladungen</Toggle></div>
+      <div className="gg-felder">{d.charges && <><Field label="Ladungen"><NumberInput label="Ladungen" min={1} max={100} value={d.charges.max} onChange={(max) => put({ charges: { ...d.charges!, max } })} /></Field><Field label="Lädt sich auf"><TextInput value={d.charges.recharge} onChange={(recharge) => put({ charges: { ...d.charges!, recharge } })} /></Field></>}{(d.consumable || d.heal) && <Field label="Heilt beim Trinken"><Dice label="Heilung" value={d.heal} onChange={(v) => put({ heal: v || undefined })} /></Field>}</div>
+      <div className="feld"><span>Boni, die der Charakterbogen mitrechnet</span>{bonus.map(([k, v]) => <div className="gg-bonus" key={k}><span>{BONUSES.find((b) => b[0] === k)?.[1] ?? k}</span><NumberInput label={BONUSES.find((b) => b[0] === k)?.[1] ?? k} min={-10} max={60} value={v} onChange={(n) => put({ bonus: { ...d.bonus, [k]: n } })} /><IconButton icon={X} label="Bonus entfernen" onClick={() => { const { [k]: _, ...rest } = d.bonus!; put({ bonus: Object.keys(rest).length ? rest : undefined }); }} /></div>)}
+        <Select label="Bonus hinzufügen" value="" empty="Bonus hinzufügen …" options={opt(free)} onChange={(k) => k && put({ bonus: { ...d.bonus, [k]: k.startsWith('ability:') ? 19 : k === 'darkvision' ? 18 : 1 } })} /></div></div></Panel>
+    <Panel title="Unerkannt">{d.unidentified ? <div className="stapel"><p className="leise">Name und Text, die Spielende lesen, bis das Ding erkannt ist.</p><Field label="Name für die Runde"><TextInput value={d.unidentified.name} onChange={(name) => put({ unidentified: { ...d.unidentified!, name } })} /></Field><Field label="Was man sieht"><TextArea rows={3} value={d.unidentified.text} onChange={(text) => put({ unidentified: { ...d.unidentified!, text } })} /></Field><div><Button size="klein" icon={X} onClick={() => put({ unidentified: null })}>Immer erkannt</Button></div></div>
+      : <Button icon={Plus} onClick={() => put({ unidentified: { name: unknownName(d), text: '' } })}>Tarnnamen vergeben</Button>}</Panel>
+    <Panel title="Beschreibung"><MarkdownEditor label="Beschreibung" value={item.body} onChange={(body) => void updateEntity(item.id, { body })} placeholder="Wie sieht es aus, was kann es, woher kommt es?" /></Panel>
+  </div>;
+}

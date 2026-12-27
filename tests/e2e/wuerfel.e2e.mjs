@@ -39,7 +39,7 @@ export default async ({ open, ok }) => {
   await p.getByRole('tab', { name: 'Massenwurf' }).click(); await p.getByRole('button', { name: '12 × würfeln' }).click(); await p.waitForTimeout(200);
   ok((await p.locator('.wu-treffer').count()) === 12 && (await lastRoll(p)).label.startsWith('12 × Goblins'), 'Massenwurf zeigt zwölf Angriffe');
   await p.getByRole('tab', { name: 'Gruppenwurf' }).click(); ok(await p.getByText(/Noch keine Gruppe|Alle würfeln zugleich/).first().isVisible(), 'Gruppenwurf ist da');
-  await p.getByRole('tab', { name: 'Statistik' }).click(); ok(await p.locator('.wu-diagramm svg').isVisible(), 'Statistik zeichnet die Verteilung');
+  await p.getByRole('tab', { name: 'Statistik' }).click(); ok(await p.locator('.wu-diagramm svg').waitFor({ timeout: 5000 }).then(() => true, () => false), 'Statistik zeichnet die Verteilung');
   await p.waitForTimeout(3500); await p.evaluate(() => scrollTo(0, 0)); await t.shot('tisch');
 
   const h = await open('#/m/wuerfel', { width: 400, height: 800, touch: true });

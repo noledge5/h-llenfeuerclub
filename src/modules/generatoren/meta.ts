@@ -16,7 +16,10 @@ const season = opt('jahreszeit', 'Jahreszeit', 'herbst', [['fruehling', 'Frühli
 const rarity = opt('seltenheit', 'Seltenheit', 'egal', [['egal', 'egal'], ['ungewoehnlich', 'ungewöhnlich'], ['selten', 'selten'], ['sehr-selten', 'sehr selten']]);
 const shop = opt('laden', 'Laden', 'gemischt', [['gemischt', 'Gemischtwaren'], ['schmiede', 'Schmiede'], ['alchemie', 'Alchemie'], ['magie', 'Zauberbedarf'], ['fahrend', 'Fahrender Händler']]);
 
-export const GENERATORS: GenMeta[] = [
+/** Generators whose tables exist. A new pack in data/ adds its ids here, everything else stays invisible. */
+export const READY = new Set(('npc name persoenlichkeit hintergrund geruecht geheimnis beleidigung').split(' '));
+
+const ALL: GenMeta[] = [
   { id: 'npc', title: 'Person', group: 'Leute', save: 'npc', options: [culture, gender] },
   { id: 'name', title: 'Namen', group: 'Leute', save: 'npc', options: [culture, gender] },
   { id: 'persoenlichkeit', title: 'Persönlichkeit', group: 'Leute', save: 'note' },
@@ -32,7 +35,7 @@ export const GENERATORS: GenMeta[] = [
   { id: 'koenigreich', title: 'Königreich', group: 'Orte', save: 'place' },
   { id: 'religion', title: 'Religion', group: 'Orte', save: 'lore' },
   { id: 'fraktion', title: 'Fraktion', group: 'Orte', save: 'faction' },
-  { id: 'haendler', title: 'Händler', group: 'Orte', save: 'shop', options: [shop] },
+  { id: 'haendler', title: 'Händler', group: 'Orte', save: 'place', options: [shop] },
   { id: 'schiff', title: 'Schiff', group: 'Orte', save: 'place' },
   { id: 'abenteuer', title: 'Abenteuer', group: 'Abenteuer', save: 'adventure' },
   { id: 'quest', title: 'Quest', group: 'Abenteuer', save: 'quest' },
@@ -57,4 +60,5 @@ export const GENERATORS: GenMeta[] = [
   { id: 'naturereignis', title: 'Naturereignis', group: 'Wildnis', save: 'note', options: [terrain] },
   { id: 'krankheit', title: 'Krankheit', group: 'Wildnis', save: 'note' },
 ];
+export const GENERATORS = ALL.filter((g) => READY.has(g.id));
 export const metaOf = (id: string) => GENERATORS.find((g) => g.id === id);

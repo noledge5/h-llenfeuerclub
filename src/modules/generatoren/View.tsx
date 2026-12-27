@@ -42,7 +42,7 @@ function Oracle({ start }: { start: string | null }) {
   const [last, setLast] = useSetting('zufall-letzter', 'taverne');
   const [favs, setFavs] = useSetting<string[]>('zufall-favoriten', []);
   const [picked, setPicked] = useState<string | null>(start && metaOf(start) ? start : null);
-  const gen = picked ?? (metaOf(last) ? last : 'taverne'), meta = metaOf(gen)!;
+  const gen = picked ?? (metaOf(last) ? last : GENERATORS[0].id), meta = metaOf(gen)!;
   const [opts, setOpts] = useState<Record<string, Vars>>({});
   const [result, setResult] = useState<GenResult | null>(null);
   const [keep, setKeep] = useState<Set<string>>(new Set());

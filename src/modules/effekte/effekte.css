@@ -1,0 +1,40 @@
+.fx-werkbank { display: grid; grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: auto 1fr; gap: 14px; align-items: start; scroll-margin-top: 72px; }
+.fx-werkbank > .leer { grid-column: 1 / -1; }
+.fx-buehne { position: relative; height: clamp(330px, 52vh, 520px); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 18px; corner-shape: bevel; overflow: hidden; background: #0d0915; box-shadow: var(--schatten), 0 0 60px -22px var(--glut); }
+.fx-arena { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-titel { position: absolute; left: 26px; top: 18px; right: 26px; color: #f3eada; pointer-events: none; text-shadow: 0 2px 12px #000, 0 0 3px #000; }
+.fx-titel p { color: #e2d8e4; }
+.fx-steuer { position: absolute; inset: auto 0 0; display: flex; gap: 6px; align-items: center; padding: 34px 18px 14px; background: linear-gradient(transparent, rgba(8, 4, 14, .88)); flex-wrap: wrap; }
+.fx-seitenleiste { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: linear-gradient(180deg, var(--nacht-2), var(--nacht-1)); border: 1px solid var(--linie); border-radius: 12px; corner-shape: bevel; }
+.fx-hinweis, .fx-kopfdaten { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--linie); }
+.fx-hinweis p { color: var(--text-2); }
+.fx-schritt, .fx-regler fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fx-schritt { display: flex; flex-direction: column; gap: 12px; }
+.fx-schritt > header { display: flex; gap: 4px; align-items: flex-start; } .fx-schritt > header > div { flex: 1; } .fx-schritt h3 { font-family: var(--schrift-titel); font-size: 25px; font-weight: 540; } .fx-schritt p { color: var(--text-2); font-size: 15.5px; }
+.fx-schritt:disabled .eingabe { opacity: .75; }
+.fx-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.fx-regler span { display: flex; justify-content: space-between; gap: 6px; font-size: 15px; font-weight: 600; color: var(--text-2); white-space: nowrap; } .fx-regler b { color: var(--text); }
+.fx-farben { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.fx-farbe { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-2); }
+.fx-farbe input { appearance: none; width: 42px; height: 34px; padding: 0; border: 1px solid var(--linie-stark); border-radius: 7px; background: none; overflow: hidden; cursor: pointer; } .fx-farbe input::-webkit-color-swatch-wrapper { padding: 0; } .fx-farbe input::-webkit-color-swatch { border: 0; }
+.fx-tupfer { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; } .fx-tupfer button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--nacht-1); box-shadow: 0 0 0 1px var(--linie-stark); } .fx-tupfer button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
+.fx-ablauf { grid-column: 1; } .fx-ablauf > header, .fx-wand > header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; } .fx-ablauf h2, .fx-wand > header h2 { flex: 1; } .fx-ablauf select { width: 240px; }
+.fx-zeit { --name: 176px; position: relative; padding: 6px 14px 10px; background: var(--nacht-1); border: 1px solid var(--linie); border-radius: 12px; corner-shape: bevel; overflow: hidden; }
+.fx-lineal, .fx-zeile { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; }
+.fx-lineal { height: 24px; } .fx-lineal > div { position: relative; height: 100%; } .fx-lineal i { position: absolute; top: 0; bottom: 0; padding-left: 5px; border-left: 1px solid var(--linie-stark); font-style: normal; font-size: 14px; color: var(--text-3); white-space: nowrap; } .fx-lineal i.halb { top: 14px; } .fx-lineal i:last-child { padding: 0; font-size: 0; }
+.fx-zeile { border-radius: 7px; min-height: 36px; } .fx-zeile:hover { background: color-mix(in srgb, var(--nacht-3) 60%, transparent); } .fx-zeile[data-an] { background: color-mix(in srgb, var(--bereich) 15%, var(--nacht-2)); }
+.fx-name { display: flex; align-items: center; } .fx-wahl { border: 0; background: none; font-weight: 600; text-align: left; padding: 6px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); } [data-an] .fx-wahl { color: var(--text); }
+.fx-griff { border: 0; background: none; padding: 7px 2px; color: var(--text-3); cursor: grab; touch-action: none; display: grid; } .fx-griff svg { width: 18px; height: 18px; } .fx-griff:hover { color: var(--text); }
+.fx-spur { position: relative; height: 24px; }
+.fx-balken { position: absolute; top: 0; height: 24px; min-width: 14px; border-radius: 6px; corner-shape: bevel; background: linear-gradient(90deg, var(--c2), var(--c1) 28%, color-mix(in srgb, var(--c1) 38%, var(--nacht-1))); cursor: grab; touch-action: none; } .fx-balken[aria-disabled='true'] { cursor: pointer; }
+[data-an] .fx-balken { box-shadow: 0 0 14px -2px var(--c1); }
+.fx-ende { position: absolute; right: 0; top: 0; bottom: 0; width: 13px; cursor: ew-resize; touch-action: none; } .fx-ende::after { content: ''; position: absolute; right: 4px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: rgba(255, 255, 255, .85); }
+.fx-kopfbahn { position: absolute; left: calc(var(--name) + 14px); right: 14px; top: 0; bottom: 0; pointer-events: none; } .fx-kopfbahn b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--glut-hell); box-shadow: 0 0 9px var(--glut); }
+.fx-wand { scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 12px; margin-top: 18px; } .fx-wand > header { margin: 0; } .fx-suche { flex: 0 1 280px; } .fx-wand > .segment { align-self: flex-start; } .fx-wand > .segment button { flex: none; }
+.fx-gruppe > h3 { font-family: var(--schrift-titel); font-size: 22px; font-weight: 540; margin: 8px 0; color: color-mix(in srgb, var(--g) 72%, var(--text)); }
+.fx-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); gap: 10px; }
+.fx-kachel { position: relative; aspect-ratio: 16 / 11; border-radius: 12px; corner-shape: bevel; overflow: hidden; border: 1px solid var(--linie-stark); background: #0d0915; color: #f3eada; transition: border-color .15s, box-shadow .2s; } .fx-kachel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-kachel b { position: absolute; inset: auto 0 0; padding: 26px 14px 9px; font-family: var(--schrift-titel); font-size: 20px; font-weight: 540; line-height: 1.05; background: linear-gradient(transparent, rgba(8, 4, 14, .92)); }
+.fx-kachel:hover, .fx-kachel[aria-current='true'] { border-color: var(--g); box-shadow: 0 0 24px -8px var(--g); } .fx-kachel[aria-current='true'] { box-shadow: inset 0 0 0 2px var(--g), 0 0 24px -8px var(--g); }
+@media (max-width: 1100px) { .fx-werkbank { grid-template-columns: minmax(0, 1fr); } .fx-seitenleiste { grid-column: 1; grid-row: auto; } }
+@media (max-width: 600px) { .fx-buehne { height: 380px; } .fx-titel { left: 18px; top: 12px; } .fx-steuer .rechts { margin-left: 0; width: 100%; } .fx-zeit { --name: 118px; padding-inline: 8px; } .fx-kopfbahn { left: calc(var(--name) + 8px); right: 8px; } .fx-wahl { padding: 4px 2px; font-size: 15px; } .fx-suche { flex: 1 1 100%; order: 3; } .fx-kachel b { font-size: 18px; padding-inline: 10px; } .fx-ablauf select { width: 100%; } }

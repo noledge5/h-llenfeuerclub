@@ -37,7 +37,8 @@ export function newDialogue(greeting = 'Guten Abend. Was führt euch zu mir?'): 
 /** Data from imports or generators may lack parts. */
 export function tidy(d: Partial<DialogueData> | undefined): DialogueData {
   const nodes = (d?.nodes ?? []).map((n) => ({ ...n, text: n.text ?? '', choices: n.choices ?? [] }));
-  if (!nodes.length) return { ...newDialogue(), ...d, nodes: newDialogue().nodes, start: '' } as DialogueData;
+  // fixed ids: an empty dialogue must look the same on every call, else edits miss their target
+  if (!nodes.length) return { ...d, start: 'anfang', nodes: [{ id: 'anfang', text: 'Guten Abend. Was führt euch zu mir?', choices: [{ id: 'wahl-1', text: 'Nur auf der Durchreise.', to: null, effects: [] }] }] };
   return { ...d, nodes, start: nodes.some((n) => n.id === d!.start) ? d!.start! : nodes[0].id };
 }
 export const nodeById = (d: DialogueData, id?: Id | null) => d.nodes.find((n) => n.id === id);

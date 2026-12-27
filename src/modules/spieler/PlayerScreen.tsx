@@ -26,8 +26,8 @@ function Beamer() {
     document.title = 'Spielerbildschirm';
     return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key); removeEventListener('dblclick', full); document.removeEventListener('fullscreenchange', change); };
   }, []);
-  return <div className={`sp-schirm${idle ? ' ruhig' : ''}`}>
+  return <div className={`rd-schirm${idle ? ' ruhig' : ''}`}>
     {view && <Buehne view={view} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
-    {hint && !idle && <p className="sp-vollbild"><kbd>F</kbd> für Vollbild</p>}
+    {hint && !idle && <p className="rd-vollbild"><kbd>F</kbd> für Vollbild</p>}
   </div>;
 }

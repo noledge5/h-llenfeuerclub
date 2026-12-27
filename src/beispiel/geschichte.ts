@@ -9,7 +9,9 @@ export const adventures = () => [
   make('adventure', 'bsp-akt-3', { name: 'Akt III: Asche über Falkenmark', summary: 'Ashvarra hat noch eine Rechnung offen, und Aschbrück auch', body: 'Der alte [[Aschenkrieg]] ist nie richtig zu Ende gegangen. In den Ruinen von Aschbrück entscheidet sich, ob Falkenmark sich erinnern will.', data: { level: 'akt', parentId: null, order: 3, status: 'entwurf', levelRange: '7 bis 9' }, links: [{ to: 'bsp-lore-aschenkrieg', rel: 'Hintergrund' }] }),
 ];
 
-const go = (...to: [string, string?, string?][]): SceneData['next'] => to.map(([id, label, condition], i) => ({ id: `w${i + 1}`, to: id, label, condition }));
+let way = 0;
+/** The story map needs an id per way that no other scene uses. */
+const go = (...to: [string, string?, string?][]): SceneData['next'] => to.map(([id, label, condition]) => ({ id: `bsp-weg-${++way}`, to: id, label, condition }));
 
 export const scenes = () => [
   make('scene', 'bsp-szene-ankunft', { name: 'Ankunft im Dorf', tags: ['Einstieg'], summary: 'Nebel, Laternen und ein Dorf, das lauscht', secret: 'Es klopft dreimal lang aus dem Boden. In der [[Klopfsprache]] heißt das: Alle raus. Nur [[Dorgrim Kupferader]] zuckt zusammen.', data: { type: 'szene', adventureId: 'bsp-abenteuer', x: 0, y: 216, next: go(['bsp-szene-taverne', 'Ins Warme'], ['bsp-szene-tempel', 'Zum hellen Licht'], ['bsp-szene-markt', 'Dem Lärm nach']), readAloud: 'Der Nebel ist so dicht, dass ihr das Dorf zuerst hört. Eine Kette klirrt. Irgendwo bellt ein Hund und hört mitten im Bellen auf. Dann seht ihr sie: Laternen, eine vor jeder Tür, Dutzende. Und zwischen den Häusern stehen Menschen, ganz still, und lauschen auf den Boden unter ihren Füßen.', checklist: list(['Jede Figur beschreibt, warum sie hier ist', 'Das Klopfen: Wahrnehmung SG 13', 'Alle drei Wege anbieten'], 3), consequence: 'Wer hilft, statt zu fragen, bekommt überall +10 Haltung.', placeId: 'bsp-ort-rabengrund', music: 'geheimnis', npcIds: ['bsp-npc-gerlind'], done: true } }),

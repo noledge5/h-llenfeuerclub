@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { draftEntity } from '@/core/db';
+import { STAGE_DEFAULT, stageForPlayers, type StageState } from '@/core/stage';
+import type { Entity, Kind, MapData, Wall } from '@/core/types';
+import { clearLine, combatForPlayers, crosses, forPlayers, groupSees, isUncovered, mapForDevice, mapForPlayers, rollForPlayers } from '@/core/visibility';
+import { erreichbar, pruefeZug, reichweite } from './bewegung';
+import { bilderIn, bogenAenderung, type Quelle, reduceRunde, teileFuer } from './projektion';
+import { reduceSpieler, SPIELER_START, wsAddress } from './sync';
+import { RECHTE, type Runde } from './typen';
+
+/** Every secret of the test world carries this word. No projection may contain it. */
+const X = 'GEHEIM';
+const make = (kind: Kind, id: string, init: any): Entity<any> => draftEntity(kind, { id, campaignId: 'c', name: id, ...init });
+const pub = { visibility: 'players', secret: `${X} secret`, links: [{ to: 'x', rel: `${X} link`, note: X }], tags: [`${X} tag`], dmNote: X } as any;
+
+const map: MapData = {
+  w: 20, h: 20, cell: 50, grid: { type: 'quadrat', visible: true, unit: 1.5 }, background: { assetId: 'voll-ohne-nebel' }, editor: { layer: `${X} editor` }, ambient: 1, music: `${X} boss`, notes: `${X} neues Feld`,
+  walls: [{ id: `${X}-tuer`, a: [5, 0], b: [5, 5], kind: 'geheimtuer', open: false, locked: true }, { id: 'w', a: [0, 15], b: [20, 15], kind: 'wand' }],
+  lights: [{ id: 'l1', x: 2, y: 2, bright: 2, dim: 4, color: '#fff', on: true, tokenId: 'versteckt' }, { id: `${X} aus`, x: 2, y: 2, bright: 2, dim: 4, color: '#fff', on: false }],
+  tokens: [
+    { id: 'mira', x: 2.5, y: 2.5, size: 1, name: 'Mira', side: 'held', entityId: 'mira', hp: 9, maxHp: 12, dmNote: X },
+    { id: 'versteckt', x: 3.5, y: 2.5, size: 1, name: `${X} Attentäter`, side: 'gegner', hidden: true },
+    { id: 'nebel', x: 18.5, y: 18.5, size: 1, name: `${X} Drache`, side: 'gegner' },
+    { id: 'goblin', x: 4.5, y: 4.5, size: 1, name: 'Goblin', side: 'gegner', hp: 7331, maxHp: 9999, entityId: `${X}-vampir`, figureId: `${X}-figur`, notiz: X },
+  ],
+  objects: [{ id: 'f', x: 3, y: 3, type: 'falle', name: `${X} Fallgrube`, text: `${X} SG 15` }, { id: 'k', x: 3, y: 4, type: 'truhe', name: `${X} Mimic`, text: X, state: `${X} vergiftet`, entityId: X }, { id: 'v', x: 3, y: 4, type: 'hebel', name: X, hidden: true }],
+  zones: [{ id: 'z', points: [[1, 1], [3, 1], [3, 3]], type: 'gefahr', text: `${X} bricht ein` }, { id: 'z2', points: [[1, 1], [3, 1], [3, 3]], type: 'gefahr', text: X, hidden: true }],
+  drawings: [{ id: `${X} d`, points: [[1, 1]], color: '#fff', width: 1, dm: true }], templates: [], levels: [{ id: 'e', name: `${X} Keller`, mapId: 'm2' }],
+  fog: { enabled: true, ops: [{ k: 'rechteck', v: true, a: [0, 0], b: [8, 8] }] },
+};
+const items = [make('item', 'ring', { name: `${X} Ring des Verrats`, body: X, data: { category: 'schmuck', cursed: true, unidentified: { name: 'Matter Ring' }, effect: X } })];
+const mira = make('character', 'mira', { name: 'Mira', secret: X, tags: [X], data: { hp: 9, maxHp: 12, classes: [{ id: 'kaempfer', name: 'Kämpfer', level: 2, hitDie: 10 }], inventory: [{ id: 'i1', itemId: 'ring', name: `${X} Ring des Verrats`, qty: 1, unidentified: true, note: X }], journal: [{ id: 'j', at: 0, text: X }], dmNote: X } });
+const tarek = make('character', 'tarek', { name: 'Tarek', body: `${X} Vorgeschichte`, secret: X, data: { hp: 5, maxHp: 8, traits: { backstory: `${X} ist ein Prinz` }, inventory: [{ id: 'i', name: `${X} gestohlenes Buch`, qty: 1 }] } });
+const entities: Entity<any>[] = [
+  mira, tarek, make('map', 'karte', { name: `${X} Versteck`, summary: X, body: X, data: map }),
+  make('npc', 'wirt', { ...pub, name: 'Wirt', summary: `${X} ist Kultist`, body: 'Freundlich.', data: { job: 'Wirt', motivation: X, fears: X, attitude: -90, memories: [{ text: X }], voice: X } }),
+  make('npc', 'verborgen', { name: `${X} Kultführerin` }), make('npc', 'nur-tarek', { name: `${X} Tareks Mutter`, knownBy: ['tarek'] }),
+  make('quest', 'q', { ...pub, name: 'Die Mine', data: { goals: [{ id: '1', text: 'Finde die Mine', done: false }, { id: '2', text: `${X} Verrat`, done: false, hidden: true }], consequence: X, reward: { gold: 50, itemIds: [X], note: X }, nextQuestIds: [X] } }),
+  make('monster', 'm', { ...pub, name: 'Goblin', summary: X, data: { hp: 7331, lore: [{ text: 'Mag kein Licht', dc: 10, known: true }, { text: `${X} Schwäche`, dc: 20 }], actions: [{ name: X }] } }),
+  make('tracker', 't', { ...pub, name: 'Ritual', summary: X, data: { value: 2, max: 6, thresholds: [{ at: 6, text: `${X} Dämon` }] } }),
+  make('item', 'trank', { ...pub, name: `${X} Gift`, body: X, data: { unidentified: { name: 'Blauer Trank' }, cursed: true, effect: X } }),
+  make('handout', 'h', { ...pub, name: 'Brief', data: { text: 'Komm allein.', solution: X, steps: [{ text: X }] } }),
+  make('handout', 'runen', { ...pub, name: 'Runen', body: X, data: { text: `${X} Klartext`, language: 'zwergisch' } }),
+  ...(['scene', 'encounter', 'trap', 'automation', 'proposal', 'todo', 'table', 'adventure'] as Kind[]).map((k) => make(k, k, { ...pub, name: `${X} ${k}`, body: X })),
+];
+const combat = make('combat', 'kampf', { name: X, data: { status: 'laeuft', round: 2, turn: 0, reserve: [{ name: X }], hazards: [X], log: [{ id: '1', at: 0, round: 1, text: X }], combatants: [
+  { id: 'a', name: `${X} Attentäter`, kind: 'monster', side: 'gegner', initiative: 20, hp: 5, maxHp: 5, tempHp: 0, ac: 1, conditions: [], hidden: true },
+  { id: 'b', name: 'Mira', kind: 'character', side: 'held', entityId: 'mira', tokenId: 'mira', initiative: 15, hp: 9, maxHp: 12, tempHp: 0, ac: 16, conditions: [{ id: 'vergiftet', source: `${X} Giftmischer` }] },
+  { id: 'c', name: 'Goblin', kind: 'monster', side: 'gegner', entityId: `${X}-vampir`, initiative: 9, hp: 7331, maxHp: 9999, tempHp: 0, ac: 4242, conditions: [], behaviour: 'aggressiv', morale: 3 },
+] } });
+const campaign = make('campaign', 'c', { name: 'Glutmark', secret: X, body: X, summary: X, data: { subtitle: 'Ein Winter', party: ['mira', 'tarek'], plan: X, locationId: X } });
+const runde: Runde = { aktiv: true, start: 1, code: 'KRATEN', secret: `${X}-leitung`, server: '', campaignId: 'c', freieWahl: true, rechte: RECHTE, teilnehmer: {
+  p1: { id: 'p1', name: 'Lea', characterId: 'mira', online: true, bereit: true, hand: null, seit: 1 }, p2: { id: 'p2', name: 'Tom', characterId: 'tarek', online: true, bereit: false, hand: null, seit: 2 }, p3: { id: 'p3', name: 'Kim', online: true, bereit: false, hand: null, seit: 3 } },
+  umfrage: { id: 'u', frage: 'Mine?', optionen: ['Ja', 'Nein'], stimmen: { p2: 1 }, offen: true } };
+const quelle = (stage: Partial<StageState>, more: Partial<Quelle> = {}): Quelle => ({
+  runde, stage: { ...STAGE_DEFAULT, ...stage }, campaign, stageEntity: entities.find((e) => e.id === stage.entityId), map: entities.find((e) => e.kind === 'map') as any, combat: combat as any, roll: null, rolls: [], entities, characters: [mira, tarek] as any, items: new Map(items.map((i) => [i.id, i])),
+  chat: [{ id: '1', at: 1, von: 'leitung', name: 'Spielleitung', text: 'Willkommen' }, { id: '2', at: 2, von: 'leitung', name: 'Spielleitung', an: 'p2', text: `${X} nur für Tom` }, { id: '3', at: 3, von: 'p2', name: 'Tom', an: 'leitung', text: `${X} Ich klaue den Ring` }], bilder: new Map(), kartenbild: 'k-1', zettel: {}, ...more });
+
+describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
+  const stages: Partial<StageState>[] = [{ mode: 'titel' }, { mode: 'karte', mapId: 'karte' }, { mode: 'dialog', entityId: 'wirt' }, { mode: 'handout', entityId: 'h' }, { mode: 'handout', entityId: 'runen' }, { mode: 'handout', entityId: 'scene' }, { mode: 'bild', entityId: 'scene' }, { mode: 'dialog', entityId: 'verborgen', title: 'Eine Fremde' }, { mode: 'pause' }, { mode: 'schwarz' }];
+  for (const id of ['p1', 'p3']) for (const s of stages) it(`${id === 'p1' ? 'mit Figur' : 'ohne Figur'}: ${s.mode} ${s.entityId ?? ''}`, () => {
+    const text = JSON.stringify(teileFuer(id, quelle(s, { zettel: { [id]: { id: 'h', at: 5 } } })));
+    expect(text).not.toContain(X);
+    for (const n of ['7331', '9999', '4242', 'voll-ohne-nebel', 'geheimtuer', '"locked"', '"cursed":']) expect(text).not.toContain(n);
+  });
+  it('was erlaubt ist, kommt an', () => {
+    const t = teileFuer('p1', quelle({ mode: 'karte', mapId: 'karte' }));
+    expect(t.karte!.karte.data.tokens.map((x) => x.name)).toEqual(['Mira', 'Goblin']);
+    expect(t.karte!.zug).toMatchObject({ tokenId: 'mira', max: 0 });
+    expect(t.bogen!.data.inventory[0]).toMatchObject({ name: 'Matter Ring', unidentified: true });
+    expect(t.wissen.map((e) => e.name).sort()).toEqual(['Blauer Trank', 'Brief', 'Die Mine', 'Goblin', 'Ritual', 'Runen', 'Wirt']);
+    expect(t.buehne.combat!.order.map((c) => [c.name, c.state, c.active])).toEqual([['Mira', 'verletzt', false], ['Goblin', 'verletzt', false]]);
+    expect(t.runde.umfrage).toMatchObject({ meine: null, ergebnis: null });
+    expect(bilderIn(t).has('k-1')).toBe(true); expect(bilderIn(t).has('voll-ohne-nebel')).toBe(false);
+  });
+  it('geheimes Wissen einer Figur sieht nur sie', () => { const t = teileFuer('p2', quelle({})); expect(t.wissen.some((e) => e.id === 'nur-tarek')).toBe(true); expect(t.chat).toHaveLength(3); });
+  it('geheime Würfe', () => { const r = { id: '1', expr: '1d20', total: 3, dice: [] }; expect(rollForPlayers({ ...r, secret: true })).toBe(null); expect(rollForPlayers(r)).toMatchObject({ total: 3 }); });
+  it('unbekannte Felder und gelöschte Einträge', () => {
+    for (const e of entities) { const p = forPlayers({ ...e, neuesFeld: X, data: { ...e.data, neuesFeld: X } } as any, 'mira', (i) => items.find((x) => x.id === i)); if (p && e.id !== 'runen' && e.kind !== 'map') expect(JSON.stringify(p)).not.toContain(X); expect(forPlayers({ ...e, deletedAt: 1 })).toBe(null); }
+  });
+  it('die Bühne zeigt von einer Szene nur den Vorlesetext', () => { const s = make('scene', 's', { name: X, body: X, data: { readAloud: 'Es regnet.', consequence: X } }); const v = stageForPlayers({ ...STAGE_DEFAULT, mode: 'handout', entityId: 's' }, { entity: s }); expect(v.handout!.text).toBe('Es regnet.'); expect(JSON.stringify(v)).not.toContain(X); });
+});
+
+describe('Karte', () => {
+  it('zweimal filtern ändert nichts', () => { const a = mapForPlayers(map); expect(mapForPlayers(a)).toEqual(a); });
+  it('eine Falle erscheint erst, wenn sie aufgedeckt ist', () => { const f = { ...map.objects![0], hidden: false }; expect(mapForPlayers({ ...map, objects: [f] }).objects).toMatchObject([{ type: 'falle', name: 'Falle' }]); });
+  it('Sicht: hinter der Wand sieht niemand etwas, Wände dort bleiben zu Hause', () => {
+    const m: MapData = { ...map, vision: true, fog: { enabled: false, ops: [] }, walls: [{ id: 'a', a: [10, 0], b: [10, 20], kind: 'wand' }, { id: 'b', a: [15, 1], b: [15, 19], kind: 'wand' }] };
+    expect(groupSees(m, [4.5, 4.5])).toBe(true); expect(groupSees(m, [18.5, 18.5])).toBe(false);
+    expect(mapForDevice(m).walls).toHaveLength(1); expect(mapForDevice(m, () => true).walls).toHaveLength(2);
+  });
+  it('Nebel: ohne Aufdecken ist alles zu, der letzte Strich zählt', () => { expect(isUncovered({ enabled: true, ops: [] }, [1, 1])).toBe(false); expect(isUncovered({ enabled: true, ops: [{ k: 'alles', v: true }, { k: 'pinsel', v: false, r: 1, points: [[1, 1]] }] }, [1, 1])).toBe(false); });
+  it('versteckte Figur am Zug: die Reihe verrät nichts', () => { expect(combatForPlayers(combat)!.activeId).toBe(null); });
+  it('Wände über Feldmitten lassen niemanden durch (Hex)', () => {
+    const h = Math.sqrt(3) / 2;
+    for (let i = 0; i < 40; i++) {
+      const y = i * h + 0.1, on: [number, number] = [3 + (i % 2) / 2, y], wall: Wall = { id: 'w', a: [on[0], y - 5 * h], b: [on[0], y + 5 * h], kind: 'wand' };
+      // ends exactly on the wall: blocked. Starts on it: free again. Straight through: blocked.
+      expect(clearLine([wall], [on[0] - 1, y], on)).toBe(false);
+      expect(clearLine([wall], on, [on[0] + 1, y])).toBe(true);
+      expect(clearLine([wall], [on[0] - 0.5, y - h], [on[0] + 0.5, y + h])).toBe(false);
+    }
+    expect(crosses([0, 0], [1, 0], [0.5, 0], [0.5, 1])).toBe(true);
+  });
+});
+
+describe('Wünsche', () => {
+  const frei = { w: 10, h: 10, walls: [{ id: 'w', a: [3, 0], b: [3, 6], kind: 'wand' }] as Wall[], zones: [] };
+  it('läuft um die Wand und nicht hindurch', () => {
+    expect(pruefeZug(frei, [2.5, 2.5], [3.5, 2.5], 6)).toBe(null);
+    expect(pruefeZug(frei, [2.5, 5.5], [3.5, 5.5], 6)?.d).toBe(3);
+    expect(erreichbar(frei, [2.5, 2.5], 1).size).toBe(6);
+    expect(pruefeZug(frei, [2.5, 2.5], [NaN, 2], 6)).toBe(null);
+  });
+  it('bewegt nur, wer dran ist', () => { const c = structuredClone(combat); expect(reichweite(map, map.tokens[0], mira.data, c).max).toBe(0); c.data.turn = 1; expect(reichweite(map, map.tokens[0], mira.data, c).max).toBe(6); c.data.combatants[1].used = { bewegung: 6 }; expect(reichweite(map, map.tokens[0], mira.data, c).max).toBe(2); });
+  it('Bogen: nur erlaubte Felder, in Grenzen', () => {
+    const c = { ...mira.data, tempHp: 3, resources: [{ id: 'r', name: 'Rage', max: 2, used: 0, per: 'lang' }] };
+    expect(bogenAenderung(c, { schaden: 5 })).toEqual({ tempHp: 0, hp: 7 });
+    expect(bogenAenderung(c, { heilung: 99 })).toEqual({ hp: 12 });
+    expect(bogenAenderung(c, { ressource: { id: 'r', used: 9 } })!.resources![0].used).toBe(2);
+    expect(bogenAenderung(c, { platz: { stufe: 1, used: 5 } }, () => 2)!.slotsUsed).toEqual({ 1: 2 });
+    expect(bogenAenderung(c, { maxHp: 999, xp: 1e6, abilities: {} } as any)).toBe(null);
+  });
+  it('Figur: keine fremde, keine vergebene', () => {
+    expect(reduceRunde(runde, 'p3', { a: 'figur', characterId: 'mira' }, ['mira', 'tarek'])).toBe(runde);
+    expect(reduceRunde(runde, 'p3', { a: 'figur', characterId: 'andere' }, ['mira'])).toBe(runde);
+    expect(reduceRunde(runde, 'p1', { a: 'figur', characterId: null }, []).teilnehmer.p1.characterId).toBe(null);
+    expect(reduceRunde(runde, 'fremd', { a: 'bereit', an: true }, [])).toBe(runde);
+    expect(reduceRunde(runde, 'p1', { a: 'stimme', umfrage: 'u', wahl: 7 }, [])).toBe(runde);
+  });
+  it('das Gerät behält seinen Stand, wenn die Verbindung abreißt', () => {
+    let s = reduceSpieler(SPIELER_START, { t: 'drin', id: 'p1', leitung: true });
+    s = reduceSpieler(s, { t: 'dm', d: { a: 'teil', key: 'wissen', v: [1] } });
+    s = reduceSpieler(s, { t: 'zustand', s: 'getrennt' });
+    expect(s).toMatchObject({ phase: 'getrennt', teile: { wissen: [1] } });
+    expect(reduceSpieler(s, { t: 'drin', id: 'p1', leitung: false })).toMatchObject({ phase: 'drin', teile: { wissen: [1] } });
+  });
+  it('Adressen', () => { const h = { protocol: 'http:', host: '10.0.0.5:8787' }; expect(['', '192.168.0.9:8787', 'https://runde.example/'].map((x) => wsAddress(x, h))).toEqual(['ws://10.0.0.5:8787/ws', 'ws://192.168.0.9:8787/ws', 'wss://runde.example/ws']); });
+});

@@ -89,11 +89,13 @@ export interface HandoutProps {
   /** page of a book, for remote control */
   page?: number;
   onPage?: (page: number) => void;
-  /** no animation, no controls (thumbnails) */
+  /** no animation, no controls (thumbnails): the sheet keeps its size, long texts shrink to fit */
   still?: boolean;
+  /** with `still`: the sheet grows with its text (print) */
+  full?: boolean;
 }
 /** A prop that looks real, drawn by code. */
-export function Handout({ entity, data, scale = 1, onChange, reader, page, onPage, still }: HandoutProps) {
+export function Handout({ entity, data, scale = 1, onChange, reader, page, onPage, still, full }: HandoutProps) {
   const d = { style: 'pergament', text: '', ...(entity?.data ?? {}), ...(data ?? {}) } as HandoutFull;
   const style: HandoutStyle = COLOR[d.style] ? d.style : 'pergament', [w, h] = SIZES[style], seed = useMemo(() => seedOf(entity?.id ?? d.style) + 1, [entity?.id, d.style]);
   const age = d.age ?? 35, damage = d.damage ?? 20;
@@ -102,6 +104,15 @@ export function Handout({ entity, data, scale = 1, onChange, reader, page, onPag
   const first = d.steps?.find((s) => s.assetId), firstUrl = useAssetUrl(d.form === 'sequenz' ? first?.assetId : null);
   const font = FONT[(d.font as FontId) || defaultFont(style)] ?? FONT[defaultFont(style)];
   const set = (key: keyof HandoutFull) => (onChange ? (v: string) => onChange({ [key]: v }) : undefined);
+  // a preview shows the whole sheet: writing that is too long gets smaller until it fits
+  const inner = useRef<HTMLDivElement>(null), fixed = !!still && !full;
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el || !fixed) return;
+    const fit = () => { let k = 1; for (;;) { el.style.zoom = String(k); el.style.width = `${w / k}px`; el.style.minHeight = `${h / k}px`; if (k <= 0.4 || el.offsetHeight * k <= h + 2) break; k = Math.round((k - 0.05) * 100) / 100; } };
+    fit(); let on = true; void document.fonts?.ready.then(() => { if (on) fit(); });
+    return () => { on = false; };
+  });
   const reads = !!d.language && (d.translated || knows((char?.data as CharacterData | undefined)?.languages, d.language));
 
   if (d.form === 'sequenz') return <div className="ho ho-sequenz" style={{ width: 720, zoom: scale } as CSSProperties}>{firstUrl && <img src={firstUrl} alt="" />}<b>{d.title || entity?.name}</b></div>;
@@ -124,9 +135,9 @@ export function Handout({ entity, data, scale = 1, onChange, reader, page, onPag
   else if (style === 'geheim') body = <>{title('Harmlose Überschrift', `ho-anrede ${font}`)}{onChange ? text('ho-geheim-schreiben', 'Unsichtbare Tinte: hier schreiben …') : <FlameText text={d.language ? 'Zeichen' : plain(d.text)} all={d.revealed || still} className={`ho-text ${font}`} />}{seal && <div className="ho-fuss">{seal}</div>}</>;
   else body = <>{title('Überschrift')}{text()}{seal && <div className="ho-fuss">{seal}</div>}</>;
 
-  return <article className={`ho ho-${style}${onChange ? ' ho-offen' : ''}${still ? ' ho-still' : ''}`} style={{ width: w, minHeight: h, height: still ? h : undefined, zoom: scale } as CSSProperties} aria-label={d.title || entity?.name}>
+  return <article className={`ho ho-${style}${onChange ? ' ho-offen' : ''}${fixed ? ' ho-still' : ''}`} style={{ width: w, minHeight: h, height: fixed ? h : undefined, zoom: scale } as CSSProperties} aria-label={d.title || entity?.name}>
     <div className="ho-papier" aria-hidden style={{ backgroundImage: bg }} />
-    <div className="ho-inhalt">{body}</div>
+    <div className="ho-inhalt" ref={inner}>{body}</div>
     {reads && <aside className="ho-uebersetzung"><b>Übersetzung aus dem {scriptName(d.language)}</b><p>{plain(d.text)}</p></aside>}
   </article>;
 }

@@ -123,7 +123,7 @@ function PrintSheet({ e, onClose }: { e: Entity<'handout'>; onClose: () => void 
   useEffect(() => { document.body.classList.add('hd-druckt'); const f = (x: KeyboardEvent) => { if (x.key === 'Escape') onClose(); }; addEventListener('keydown', f); return () => { document.body.classList.remove('hd-druckt'); removeEventListener('keydown', f); }; }, []);
   const png = async () => { setBusy(true); try { const el = ref.current?.querySelector<HTMLElement>('.ho'); if (el) download(await handoutPng(el), `${e.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.png`); } catch (x) { toast(`Das PNG hat nicht geklappt: ${(x as Error).message}`, { tone: 'gefahr' }); } finally { setBusy(false); } };
   return createPortal(<div className="hd-druck" role="dialog" aria-modal="true" aria-label="Druckansicht"><div className="reihe keindruck"><Button variant="haupt" icon={Print} onClick={() => print()}>Drucken</Button><Button icon={Png} disabled={busy} onClick={() => void png()}>{busy ? 'Wird gezeichnet' : 'Als PNG sichern'}</Button><Button icon={Close} onClick={onClose}>Schließen</Button></div>
-    <div ref={ref}>{d.form === 'buch' ? <BookPages e={e} /> : <Handout entity={e} still />}</div></div>, document.body);
+    <div ref={ref}>{d.form === 'buch' ? <BookPages e={e} /> : <Handout entity={e} still full />}</div></div>, document.body);
 }
 /** A book is printed as loose double pages. */
 function BookPages({ e }: { e: Entity<'handout'> }) { const d = dataOf(e), n = Math.ceil(pagesOf(d).length / 2); return <>{Array.from({ length: n }, (_, i) => <Handout key={i} entity={e} page={i + 1} />)}</>; }

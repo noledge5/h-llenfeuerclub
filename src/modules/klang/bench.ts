@@ -13,11 +13,12 @@ const SILENT = 0.0001;
 export function makeKit(ctx: BaseAudioContext): Kit {
   const sr = ctx.sampleRate;
   const pink = ctx.createBuffer(2, sr * 5, sr), white = ctx.createBuffer(1, sr * 2, sr);
+  const m = Math.floor(sr * 0.05), over = new Float32Array(sr * 5 + m);
   for (let c = 0; c < 2; c++) {
     const d = pink.getChannelData(c); let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.18; }
-    const m = Math.floor(sr * 0.05); // the loop point fades into the start, no tick
-    for (let i = 0; i < m; i++) { const x = i / m; d[d.length - m + i] = d[d.length - m + i] * Math.cos((x * Math.PI) / 2) + d[i] * Math.sin((x * Math.PI) / 2) * 0; d[i] *= Math.sin((x * Math.PI) / 2); }
+    for (let i = 0; i < over.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; over[i] = (b0 + b1 + b2 + w * 0.1848) * 0.18; }
+    d.set(over.subarray(0, d.length)); // what would follow the end is mixed into the start: no tick and no dip at the loop point
+    for (let i = 0; i < m; i++) { const x = ((i / m) * Math.PI) / 2; d[i] = d[i] * Math.sin(x) + over[d.length + i] * Math.cos(x); }
   }
   const w = white.getChannelData(0); for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
   const len = Math.floor(sr * 2.6), ir = ctx.createBuffer(2, len, sr);

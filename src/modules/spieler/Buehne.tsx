@@ -38,21 +38,21 @@ const Glut = memo(function Glut({ color, moving }: { color: string; moving: bool
     run = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(run);
   }, [color, moving]);
-  return <canvas ref={ref} className="sp-glut" aria-hidden />;
+  return <canvas ref={ref} className="rd-glut" aria-hidden />;
 });
 function Himmel({ view, image, moving }: { view: StageView; image?: Id | null; moving: boolean }) {
   const url = useAssetUrl(image), [light, dark] = TINT[view.campaign.scenery ?? 'glut'] ?? TINT.glut;
-  return <div className="sp-himmel" style={{ '--licht': light, '--dunkel': dark } as CSSProperties} aria-hidden>
+  return <div className="rd-himmel" style={{ '--licht': light, '--dunkel': dark } as CSSProperties} aria-hidden>
     {url ? <img src={url} alt="" /> : <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice">
       <path className="fern" d="M0 62l12-9 9 5 14-17 11 12 8-5 13 9 12-19 15 17 9-6 12 10 14-15 12 12 9-6 10 7v43H0z" />
       <path className="nah" d="M0 74l16-9 13 6 12-7 15 9 18-6 14 8 17-9 15 7 12-6 14 7 14-5v21H0z" />
     </svg>}
-    <i className="sp-schein" /><Glut color={light} moving={moving} />
+    <i className="rd-schein" /><Glut color={light} moving={moving} />
   </div>;
 }
 
 // ------------------------------------------------------------------ layers
-function Bild({ id }: { id?: Id | null }) { const url = useAssetUrl(id); return url ? <><img className="sp-unscharf" src={url} alt="" aria-hidden /><img className="sp-kenburns" src={url} alt="" /></> : null; }
+function Bild({ id }: { id?: Id | null }) { const url = useAssetUrl(id); return url ? <><img className="rd-unscharf" src={url} alt="" aria-hidden /><img className="rd-kenburns" src={url} alt="" /></> : null; }
 function Gesicht({ view }: { view: StageView }) {
   const url = useAssetUrl(view.image);
   if (url) return <img src={url} alt="" />;
@@ -63,26 +63,26 @@ export function Blatt({ data: h, title, image }: { data: NonNullable<StageView['
   const box = useRef<HTMLDivElement>(null), [scale, setScale] = useState(0);
   const [w, tall] = HANDOUT_SIZE[h.form === 'buch' ? 'buch' : h.style] ?? [600, 760], picture = useAssetUrl(image);
   useEffect(() => { const el = box.current!, fit = () => setScale(Math.min(el.clientWidth / w, el.clientHeight / tall) * 0.94), ro = new ResizeObserver(fit); fit(); ro.observe(el); return () => ro.disconnect(); }, [w, tall]);
-  return <div className="sp-blatt" ref={box}>{!scale ? null : h.fremd ? <article className="sp-pergament"><h2>{title}</h2><p>Eine Schrift, die du nicht lesen kannst.</p></article>
+  return <div className="rd-blatt" ref={box}>{!scale ? null : h.fremd ? <article className="rd-pergament"><h2>{title}</h2><p>Eine Schrift, die du nicht lesen kannst.</p></article>
     : Handout ? <Suspense fallback={null}><Handout entity={{ id: 'buehne', name: title ?? '', image, data: h }} scale={scale} /></Suspense>
-      : <article className="sp-pergament">{title && <h2>{title}</h2>}{picture && <img src={picture} alt="" />}<p>{h.text}</p></article>}</div>;
+      : <article className="rd-pergament">{title && <h2>{title}</h2>}{picture && <img src={picture} alt="" />}<p>{h.text}</p></article>}</div>;
 }
 function Ebene({ view, karte, moving }: { view: StageView; karte?: ReactNode; moving: boolean }) {
   switch (view.mode) {
     case 'schwarz': return null;
-    case 'karte': return karte ? <div className="sp-karte">{karte}{view.title && <h2 className="sp-ort">{view.title}</h2>}</div> : <><Himmel view={view} moving={moving} /><div className="sp-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
-    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} />{(view.title || view.text) && <div className="sp-unterschrift">{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
+    case 'karte': return karte ? <div className="rd-karte">{karte}{view.title && <h2 className="rd-ort">{view.title}</h2>}</div> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
+    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} />{(view.title || view.text) && <div className="rd-unterschrift">{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
     case 'handout': return <><Himmel view={view} moving={moving} />{view.handout && <Blatt data={view.handout} title={view.title} image={view.image} />}</>;
-    case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`sp-dialog${view.text ? '' : ' stumm'}`}><div className="sp-gesicht"><Gesicht view={view} /></div><div className="sp-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
-    case 'pause': return <><Himmel view={view} image={view.campaign.image} moving={moving} /><div className="sp-mitte"><span className="sp-linie" /><h1>{view.title ?? 'Gleich geht es weiter'}</h1>{view.text && <p>{view.text}</p>}<span className="sp-linie" /></div></>;
-    default: return <><Himmel view={view} image={view.image} moving={moving} /><div className={`sp-mitte${(view.text?.length ?? 0) > 90 ? ' lang' : ''}`}><span className="sp-linie" /><h1>{view.title}</h1>{view.text && <p>{view.text}</p>}<span className="sp-linie" /></div></>;
+    case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`rd-dialog${view.text ? '' : ' stumm'}`}><div className="rd-gesicht"><Gesicht view={view} /></div><div className="rd-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
+    case 'pause': return <><Himmel view={view} image={view.campaign.image} moving={moving} /><div className="rd-mitte"><span className="rd-linie" /><h1>{view.title ?? 'Gleich geht es weiter'}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;
+    default: return <><Himmel view={view} image={view.image} moving={moving} /><div className={`rd-mitte${(view.text?.length ?? 0) > 90 ? ' lang' : ''}`}><span className="rd-linie" /><h1>{view.title}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;
   }
 }
 export function Reihenfolge({ combat }: { combat: PublicCombat }) {
   // seven at most, starting with the one who acts, so that the bar never overflows
   const live = combat.order.filter((c) => c.state !== 'besiegt'), at = Math.max(0, live.findIndex((c) => c.active)), max = 7;
   const list = live.length <= max ? live : Array.from({ length: max }, (_, i) => live[(at + i) % live.length]);
-  return <ol className="sp-reihe" aria-label="Reihenfolge im Kampf"><li className="runde"><small>Runde</small><b>{combat.round}</b></li>
+  return <ol className="rd-reihe" aria-label="Reihenfolge im Kampf"><li className="runde"><small>Runde</small><b>{combat.round}</b></li>
     {list.map((c) => <li key={c.id} className={`${c.side}${c.active ? ' dran' : ''}`} aria-current={c.active || undefined}><b>{c.name}</b><small>{c.conditions.length ? c.conditions.slice(0, 2).map(conditionName).join(', ') : c.hero ? `${c.hp} von ${c.maxHp} TP` : c.state}</small>{c.hero && <i style={{ width: `${Math.max(0, Math.min(1, (c.hp ?? 0) / (c.maxHp || 1))) * 100}%` }} />}</li>)}
   </ol>;
 }
@@ -91,8 +91,8 @@ export function Wurf({ roll }: { roll: PublicRoll }) {
   const [on, setOn] = useState(true);
   useEffect(() => { const left = roll.at + 7000 - Date.now(); setOn(left > 0); const t = setTimeout(() => setOn(false), Math.max(0, left)); return () => clearTimeout(t); }, [roll.id, roll.at]);
   if (!on) return null;
-  return <div key={roll.id} className={`sp-wurf ${roll.crit ?? ''}`} role="status"><b>{roll.total}</b><div><strong>{roll.crit === 'treffer' ? 'Natürliche 20!' : roll.crit === 'patzer' ? 'Natürliche 1' : roll.label ?? w(roll.expr)}</strong><span>{[roll.by, roll.crit ? roll.label : undefined].filter(Boolean).join(', ') || w(roll.expr)}</span></div>
-    <span className="sp-augen">{roll.dice.slice(0, 8).map((d, i) => <i key={i} className={d.dropped ? 'weg' : ''}>{d.value}</i>)}</span></div>;
+  return <div key={roll.id} className={`rd-wurf ${roll.crit ?? ''}`} role="status"><b>{roll.total}</b><div><strong>{roll.crit === 'treffer' ? 'Natürliche 20!' : roll.crit === 'patzer' ? 'Natürliche 1' : roll.label ?? w(roll.expr)}</strong><span>{[roll.by, roll.crit ? roll.label : undefined].filter(Boolean).join(', ') || w(roll.expr)}</span></div>
+    <span className="rd-augen">{roll.dice.slice(0, 8).map((d, i) => <i key={i} className={d.dropped ? 'weg' : ''}>{d.value}</i>)}</span></div>;
 }
 
 /** Everything the group sees, in any size: all measures follow the frame. Draws only what is in `view`. */
@@ -100,9 +100,9 @@ export function Buehne({ view, karte, moving = true }: { view: StageView; /** th
   const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.campaign]), [view]);
   const [old, setOld] = useState<{ key: string; view: StageView } | null>(null), last = useRef({ key, view });
   useEffect(() => { if (last.current.key === key) { last.current.view = view; return; } const before = last.current; last.current = { key, view }; setOld(before); const t = setTimeout(() => setOld(null), 1100); return () => clearTimeout(t); }, [key]);
-  return <div className={`sp-buehne ${view.mode}`}>
-    {old && old.key !== key && old.view.mode !== 'karte' && <div key={`alt${old.key}`} className="sp-ebene geht"><Ebene view={old.view} moving={false} /></div>}
-    <div key={key} className="sp-ebene kommt"><Ebene view={view} karte={karte} moving={moving} /></div>
+  return <div className="rd-buehne" data-art={view.mode}>
+    {old && old.key !== key && old.view.mode !== 'karte' && <div key={`alt${old.key}`} className="rd-ebene geht"><Ebene view={old.view} moving={false} /></div>}
+    <div key={key} className="rd-ebene kommt"><Ebene view={view} karte={karte} moving={moving} /></div>
     {view.combat && <Reihenfolge combat={view.combat} />}
     {view.roll && <Wurf roll={view.roll} />}
   </div>;

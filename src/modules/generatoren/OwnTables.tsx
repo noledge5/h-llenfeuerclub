@@ -13,7 +13,6 @@ import Paste from '~icons/lucide/clipboard-paste';
 import Plus from '~icons/lucide/plus';
 import Trash from '~icons/lucide/trash';
 import { distribution, fitToDie, parseLines, ranges, rangeText, references, seedRng, newSeed, type OwnRow } from './engine';
-import { GENERATORS } from './meta';
 import { rollOwn, type OwnRoll } from './run';
 
 const EXAMPLE: { weight: number; text: string }[] = [
@@ -93,4 +92,3 @@ function Editor({ id }: { id: string }) {
 /** Built-in tables that make sense inside own rows. */
 export const BUILTIN = ['Wer', 'Kurzname', 'Fundstück', 'GeruechtWas', 'Aussehen', 'Stimme', 'Wesen', 'Geheim', 'Beschimpfung', 'TaverneName', 'DorfName', 'Gericht', 'Getränk', 'Wildmagie'];
 export type OwnTable = Entity<'table'>;
-void GENERATORS;

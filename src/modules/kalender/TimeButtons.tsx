@@ -16,7 +16,7 @@ export function TimeButtons({ campaign, cal, compact }: { campaign: Entity<'camp
   const all = [
     { label: '10 Min.', icon: Minute, run: () => go(10) }, { label: '1 Std.', icon: Hour, run: () => go(60) },
     { label: 'Kurze Rast', icon: Short, run: () => void rest(campaign, 'kurz', cal) }, { label: 'Lange Rast', icon: Long, run: () => void rest(campaign, 'lang', cal) },
-    { label: 'Sonnenaufgang', icon: Rise, run: () => go(minutesUntil(t, sunTimes(t + 720, cal).rise), 'Bis Sonnenaufgang') }, { label: 'Abend', icon: Eve, run: () => go(minutesUntil(t, sunTimes(t, cal).set - 30), 'Bis zum Abend') },
+    { label: 'Morgen', icon: Rise, run: () => go(minutesUntil(t, sunTimes(t + 720, cal).rise), 'Bis Sonnenaufgang') }, { label: 'Abend', icon: Eve, run: () => go(minutesUntil(t, sunTimes(t, cal).set - 30), 'Bis zum Abend') },
     { label: '1 Tag', icon: Day, run: () => go(DAY) },
   ];
   return <div className={`kal-knoepfe${compact ? ' eng' : ''}`}>{(compact ? all.slice(0, 6) : all).map((b) => <Button key={b.label} size={compact ? 'klein' : undefined} icon={b.icon} onClick={b.run}>{b.label}</Button>)}</div>;
