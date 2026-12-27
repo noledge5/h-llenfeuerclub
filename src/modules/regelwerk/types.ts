@@ -39,7 +39,7 @@ export interface RuleData {
   /** slugs of other rules */
   related: string[];
   keywords: string[];
-  /** English name, many groups use English books */
+  /** English name (empty for own texts), many groups use English books */
   english?: string;
   /** words that RuleText links; default: the name. An empty list = never */
   terms?: string[];
