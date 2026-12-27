@@ -59,7 +59,7 @@ export default async ({ open, ok }) => {
     ok(true, 'Bereit und Melden kommen an');
     // ---- map and movement
     await stage({ mode: 'karte', mapId: ids.map }); await p.page.getByRole('tab', { name: 'Bühne' }).click();
-    await p.page.waitForSelector('.rd-geraet .st-tisch canvas', { timeout: 9000 }).catch(async (e) => { console.log('DEBUG', dm.errors, p.errors, (await p.page.innerHTML('.rd-geraet')).slice(-1500), await dm.page.evaluate(async () => (await (await import('/src/core/db.ts')).db.kv.get('stage')))); throw e; }); await p.page.waitForTimeout(2200); await shot(p.page, 'handy-karte');
+    await p.page.waitForSelector('.rd-geraet .st-tisch canvas'); await p.page.waitForTimeout(2200); await shot(p.page, 'handy-karte');
     const box = await p.page.locator('.rd-geraet .st-tisch').boundingBox(), cam = await p.page.evaluate(() => window.__tisch.cam), at = (x, y) => [box.x + (x - cam.x) * cam.zoom, box.y + (y - cam.y) * cam.zoom];
     const drag = async (a, b) => { await p.page.mouse.move(...at(...a)); await p.page.mouse.down(); await p.page.mouse.move(...at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), { steps: 4 }); await p.page.mouse.move(...at(...b), { steps: 4 }); await p.page.mouse.up(); await p.page.waitForTimeout(700); };
     const pos = () => dm.page.evaluate(async (id) => { const t = (await (await import('/src/core/db.ts')).db.entities.get(id)).data.tokens[0]; return `${t.x},${t.y}`; }, ids.map);
@@ -82,6 +82,13 @@ export default async ({ open, ok }) => {
     await dm.page.evaluate(async (id) => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(id, (m) => { m.data.vision = true; m.data.fog = { enabled: false, ops: [] }; m.data.ambient = 1; m.data.tokens.push({ id: 't9', x: 15.5, y: 5.5, size: 1, name: 'GEHEIM hinter der Wand', side: 'gegner' }); }); }, ids.map);
     await p.page.getByRole('tab', { name: 'Bühne' }).click(); await p.page.waitForTimeout(2500); await shot(p.page, 'handy-sicht');
     const farben = await p.page.evaluate(async () => { const t = window.__tisch, c = document.querySelector('.rd-geraet .st-tisch canvas'); return [!!t, !!c]; }); ok(farben[1], 'Karte mit Sicht erscheint');
+    // ---- a sheet in another script, and a camera move
+    const tafel = await dm.page.evaluate(async () => { const { createEntity } = await import('/src/core/db.ts'), { useApp } = await import('/src/core/store.ts'); return (await createEntity('handout', { name: 'Steintafel', campaignId: useApp.getState().campaignId, body: 'GEHEIM Übersetzung', data: { style: 'pergament', title: 'Tafel am Tor', language: 'zwergisch', text: 'Unter der Brücke\nliegt Gold, 12 Barren!' } })).id; });
+    await stage({ mode: 'handout', entityId: tafel }); await p.page.waitForSelector('.rd-geraet .ho-schrift path'); await p.page.waitForTimeout(1500); await shot(p.page, 'handy-schrift');
+    ok(!bytes.includes('Unter der Br') && !(await p.page.locator('.rd-geraet .ho-uebersetzung').count()), 'Fremde Schrift kommt als Zeichen, ohne Klartext');
+    const bild = await dm.page.evaluate(async (id) => (await (await import('/src/core/db.ts')).db.entities.get(id)).data.background.assetId, ids.map), x = () => beamer.evaluate(() => { const i = document.querySelector('.rd-ebene.kommt .rd-fahrt'); return i ? new DOMMatrix(getComputedStyle(i).transform).a : 0; });
+    await stage({ mode: 'bild', assetId: bild, camera: { x: .5, y: .5, zoom: 1 } }); await dm.page.waitForTimeout(120); await stage({ mode: 'bild', assetId: bild, camera: { x: .5, y: .5, zoom: 1.25 } });
+    await beamer.bringToFront(); await beamer.waitForSelector('.rd-ebene.kommt .rd-fahrt'); await beamer.waitForTimeout(1500); const a = await x(); await beamer.waitForTimeout(2500); const b = await x(); ok(a >= 1 && b > a && b < 1.25, `Kamera fährt (${a.toFixed(3)} bis ${b.toFixed(3)})`); await dm.page.bringToFront();
     await dm.page.evaluate(() => { location.hash = '#/'; }); await dm.page.waitForTimeout(900);
     ok((await p.page.locator('.rd-band').count()) === 0, 'Die Runde läuft weiter, wenn die Spielleitung die Seite wechselt');
     await dm.page.evaluate(() => { location.hash = '#/m/spieler'; }); await dm.page.getByRole('button', { name: 'Lea verwalten' }).click();

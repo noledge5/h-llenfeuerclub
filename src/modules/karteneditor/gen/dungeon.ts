@@ -19,8 +19,9 @@ export function dungeon(seed: number, o: DungeonOpts = {}): GenResult {
   const cells = new Int16Array(w * h), at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : cells[y * w + x]);
   // rooms with a gap of at least two cells of rock
   const rooms: R[] = [];
-  for (let k = 0; k < 900 && rooms.length < want; k++) {
-    const big = rooms.length < 2, rw = big ? r.int(8, 11) : r.int(4, 8), rh = big ? r.int(6, 8) : r.int(4, 6), x = r.int(2, w - rw - 2), y = r.int(2, h - rh - 2);
+  for (let k = 0; k < 2400 && rooms.length < want; k++) {
+    if (k % 600 === 599 && rooms.length < 4) rooms.length = 0;
+    const big = rooms.length < 2 && k % 600 < (w < 30 ? 1 : 60), late = k % 600 > 180 ? 2 : 0, rw = big ? r.int(8, 11) : r.int(4, 8 - late), rh = big ? r.int(6, 8) : r.int(4, 6 - (late >> 1)), x = r.int(2, w - rw - 2), y = r.int(2, h - rh - 2);
     if (rooms.some((q) => x < q.x + q.w + 3 && x + rw + 3 > q.x && y < q.y + q.h + 3 && y + rh + 3 > q.y)) continue;
     rooms.push({ x, y, w: rw, h: rh, purpose: '', doors: [], depth: 0 });
   }
@@ -88,14 +89,14 @@ function furnish(b: Build, r: Rng, q: R, boss: boolean, style: string) {
   const south = (t: string, step: number, off = 0.42, rad = 0.7, s = 1) => { for (let x = X + step / 2 + 0.25; x < X + W - step / 2 + 0.1; x += step) put(t, x, Y + H - off, 180, s, rad); };
   const west = (t: string, step: number, off = 0.42, rad = 0.7) => { for (let y = Y + step / 2 + 0.3; y < Y + H - step / 2 + 0.1; y += step) put(t, X + off, y, 270, 1, rad); };
   const corners = (list: string[]) => { for (const [x, y] of r.shuffle([[X + 0.65, Y + 0.65], [X + W - 0.65, Y + 0.65], [X + 0.65, Y + H - 0.65], [X + W - 0.65, Y + H - 0.65]] as Pt[])) if (r.chance(0.7)) put(r.pick(list), x, y, r.int(0, 359), r.range(0.85, 1.1), 0.55); };
-  const pillars = () => { if (W < 7 || H < 5) return; for (let x = X + 1.5; x < X + W - 1; x += Math.max(2, (W - 3) / Math.floor((W - 3) / 2))) for (const y of [Y + 1.5, Y + H - 1.5]) if (free(x, y, 0.9)) { used.push([x, y, 0.5]); b.stamp('saeule', x, y); } };
+  const pillars = () => { if (W < 7 || H < 5) return; for (let x = X + 1.5; x < X + W - 1; x += Math.max(2, (W - 3) / Math.floor((W - 3) / 2))) for (const y of [Y + 1.5, Y + H - 1.5]) if (free(x, y, 0.9) && used.every((u) => Math.hypot(u[0] - x, u[1] - y) > u[2] + 0.35)) { used.push([x, y, 0.5]); b.stamp('saeule', x, y); } };
   // torches first, so that nothing hides them
   for (const [x, y, rot] of [[X + 0.22, cy, 270], [X + W - 0.22, cy, 90], [cx, Y + 0.22, 0]] as [number, number, number][]) if (free(x, y, 0.3) && (W * H > 30 || rot === 0) && (rot !== 0 || !['Schrein', 'Allerheiligstes', 'Thronsaal', 'Bibliothek', 'Gruft des Herrschers'].includes(q.purpose) )) { torch(b, x, y, rot); used.push([x, y, 0.3]); }
   if (boss) {
-    pillars(); b.stamp('teppich', cx, cy + 0.6, { r: 90, s: Math.min(1.5, (H - 2) / 3) });
+    b.stamp('teppich', cx, cy + 0.6, { r: 90, s: Math.min(1.5, (H - 2) / 3) });
     if (style === 'verlies') { put('thron', cx, Y + 1.05, 0, 1.25, 0.9); } else if (style === 'gruft') { put('sarkophag', cx, cy - 0.4, 0, 1.4, 1); } else { b.stamp('runenkreis', cx, cy, { s: 1.15 }); put('altar', cx, Y + 1.1, 0, 1.1, 0.9); }
     for (const x of [cx - 1.9, cx + 1.9]) if (put('feuerschale', x, Y + 1.1, 0, 1, 0.5)) b.light(x, Y + 1.1, { bright: 5, dim: 10, color: '#ff9a4d' });
-    put('statue', X + 0.9, Y + H - 0.9, 0, 1, 0.6); put('statue', X + W - 0.9, Y + H - 0.9, 0, 1, 0.6); return;
+    pillars(); put('statue', X + 0.9, Y + H - 0.9, 0, 1, 0.6); put('statue', X + W - 0.9, Y + H - 0.9, 0, 1, 0.6); return;
   }
   switch (q.purpose) {
     case 'Eingang': b.stamp('treppe', X + 1, cy, { r: 270 }); used.push([X + 1, cy, 1]); corners(['kiste', 'fass', 'geroell']); break;

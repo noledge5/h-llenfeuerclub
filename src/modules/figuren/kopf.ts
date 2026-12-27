@@ -29,7 +29,7 @@ export function drawHead(R: Rig, H: M) {
   const ears = () => {
     if (hood || d.kopf === 'vollhelm') return;
     if (sp === 'goblin') { add('M-30 -6C-54 -26 -86 -32 -112 -22C-98 -2 -66 22 -31 18Z', skin, { s: 5 }); flat('M-40 0C-60 -14 -80 -20 -98 -18C-82 -4 -62 10 -40 10Z', dark(skin, 0.34)); add('M35 -6C54 -24 76 -30 98 -22C84 -2 60 18 35 14Z', skin, { s: 5 }); flat('M44 -2C58 -14 72 -20 86 -18C74 -4 60 6 44 8Z', dark(skin, 0.34)); }
-    else if (long) { const l = sp === 'elf' ? 1 : 0.72, x = (v: number) => -34 - (v * l), y = (v: number) => v * l; add(`M-31 -6C${x(6)} ${y(-12)} ${x(24)} ${y(-24)} ${x(44)} ${y(-40)}C${x(38)} ${y(-12)} ${x(18)} 14 -31 18Z`, skin, { s: 5 }); ln(`M-35 8C${x(8)} 4 ${x(22)} ${y(-8)} ${x(34)} ${y(-28)}`, dark(skin, 0.4), 2.2); }
+    else if (long) { const l = sp === 'elf' ? 0.88 : 0.66, q = l * 0.62; add(`M34 -4C${38 + 8 * q} ${-10 * q} ${40 + 20 * q} ${-22 * q} ${40 + 34 * q} ${-38 * q}C${40 + 30 * q} ${-10 * q} ${38 + 14 * q} 12 33 14Z`, dark(skin, 0.14), { s: 3 }); const x = (v: number) => -34 - (v * l), y = (v: number) => v * l; add(`M-31 -6C${x(6)} ${y(-12)} ${x(24)} ${y(-24)} ${x(44)} ${y(-40)}C${x(38)} ${y(-12)} ${x(18)} 14 -31 18Z`, skin, { s: 5 }); ln(`M-35 8C${x(8)} 4 ${x(22)} ${y(-8)} ${x(34)} ${y(-28)}`, dark(skin, 0.4), 2.2); }
     else { add('M-31 -6C-40 -14 -49 -8 -48 3C-47 12 -42 21 -32 18Z', skin, { s: 4 }); ln('M-36 13C-43 10 -44 0 -38 -3', dark(skin, 0.42), 2.2); }
     if (d.zubehoer.includes('ohrring')) { add(oval(sp === 'goblin' ? -44 : -40, 23, 5.5), d.akzent, { s: 2, w: 2 }); }
   };
@@ -51,7 +51,7 @@ export function drawHead(R: Rig, H: M) {
   if (closed) { ln('M-17 1C-12 6 -5 6 0 1', deep, 3.2); ln('M17 1C21 5 27 5 31 0', deep, 3.2); }
   else {
     flat(`M-17 1C-13 ${-7 + squint} -4 ${-8 + squint} 1 1C-4 5.5 -12 5.5 -17 1Z`, white); flat(`M16.5 0.5C19 ${-7 + squint} 27 ${-7 + squint} 31 0C28 5 20 5 16.5 0.5Z`, white);
-    flat(oval(-6, -0.8 + squint * 0.5, 4.5, 4.8 - squint * 0.4), d.augen); flat(oval(25, -1 + squint * 0.5, 4, 4.7 - squint * 0.4), d.augen); flat(oval(-6, -0.6, 2.1, 2.5), '#120b1a'); flat(oval(25, -0.8, 1.9, 2.5), '#120b1a'); flat(oval(-7.8, -2.6 + squint, 1.5), '#fff'); flat(oval(23.4, -2.8 + squint, 1.3), '#fff');
+    flat(oval(-6, -1.4 + squint * 0.6, 5.3, 5.5 - squint * 0.5), d.augen); flat(oval(24.5, -1.5 + squint * 0.6, 4.7, 5.3 - squint * 0.5), d.augen); flat(oval(-5.8, -1, 2.6, 3), '#120b1a'); flat(oval(24.6, -1.1, 2.3, 2.9), '#120b1a'); flat(oval(-7.8, -2.6 + squint, 1.5), '#fff'); flat(oval(23.4, -2.8 + squint, 1.3), '#fff');
     ln(`M-19 2C-14 ${-8 + squint} -4 ${-9 + squint} 2.5 1.5`, '#160c18', 3.4); ln(`M15.5 1C19 ${-8 + squint} 27.5 ${-8.5 + squint} 32.5 -1`, '#160c18', 3.2);
     if (d.koerper === 'kurvig') { ln('M-19 2C-21 0 -23 -2 -24 -5', '#160c18', 2.6); ln('M32 -1C34 -3 35 -4 36 -6', '#160c18', 2.2); }
     ln('M-13 6C-9 8 -4 7.5 -1 5', deep, 1.4); ln('M19 5C22 7 27 6.5 29 4', deep, 1.3);

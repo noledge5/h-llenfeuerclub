@@ -3,6 +3,7 @@ import { draftEntity } from '@/core/db';
 import { STAGE_DEFAULT, stageForPlayers, type StageState } from '@/core/stage';
 import type { Entity, Kind, MapData, Wall } from '@/core/types';
 import { clearLine, combatForPlayers, crosses, forPlayers, groupSees, isUncovered, mapForDevice, mapForPlayers, rollForPlayers } from '@/core/visibility';
+import { encode } from '@/modules/handouts/cipher';
 import { erreichbar, pruefeZug, reichweite } from './bewegung';
 import { bilderIn, bogenAenderung, type Quelle, reduceRunde, teileFuer } from './projektion';
 import { reduceSpieler, SPIELER_START, wsAddress } from './sync';
@@ -79,6 +80,27 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     for (const e of entities) { const p = forPlayers({ ...e, neuesFeld: X, data: { ...e.data, neuesFeld: X } } as any, 'mira', (i) => items.find((x) => x.id === i)); if (p && e.id !== 'runen' && e.kind !== 'map') expect(JSON.stringify(p)).not.toContain(X); expect(forPlayers({ ...e, deletedAt: 1 })).toBe(null); }
   });
   it('die Bühne zeigt von einer Szene nur den Vorlesetext', () => { const s = make('scene', 's', { name: X, body: X, data: { readAloud: 'Es regnet.', consequence: X } }); const v = stageForPlayers({ ...STAGE_DEFAULT, mode: 'handout', entityId: 's' }, { entity: s }); expect(v.handout!.text).toBe('Es regnet.'); expect(JSON.stringify(v)).not.toContain(X); });
+});
+
+describe('Fremde Schrift', () => {
+  const klar = 'Öffnet das [[Tor des Verräters|Südtor]]\num 12, Größe zählt!', blatt = (data: any, more: any = {}) => make('handout', 'schrift', { visibility: 'players', name: 'Tafel', summary: `${klar} kurz`, body: `Übersetzt: ${klar}`, data: { style: 'zeitung', language: 'zwergisch', text: klar, subline: 'Ein Fund', ads: 'Ziege entlaufen', solution: klar, ...data }, ...more });
+  const drei = (e: Entity<any>, languages?: string[]) => {
+    const q = quelle({ mode: 'handout', entityId: 'schrift' }, { entities: [e], stageEntity: e, zettel: { p1: { id: 'schrift', at: 1 } }, characters: [{ ...mira, data: { ...mira.data, languages } }] as any }), t = teileFuer('p1', q);
+    return { t, text: JSON.stringify(t), sheets: [t.buehne.handout!, t.wissen[0].data, t.zettel!.blatt.data] as any[] };
+  };
+  for (const [name, data] of [['Zeitung', {}], ['Buch', { form: 'buch' }], ['Geheimtinte', { style: 'geheim', revealed: true }]] as const) it(`${name}: wer sie nicht kennt, bekommt Zeichen statt Buchstaben`, () => {
+    const { text, sheets } = drei(blatt(data), ['Gemeinsprache', 'Elfisch']);
+    for (const w of ['ffnet', 'dtor', 'Verräter', 'Größe', 'zählt', 'Übersetz', 'kurz']) expect(text.toLowerCase()).not.toContain(w.toLowerCase());
+    for (const d of sheets) {
+      expect(d.translated).toBeFalsy(); expect(d.language).toBe('zwergisch'); expect(d.subline).toBe('Ein Fund'); expect(d.ads).toBe('Ziege entlaufen');
+      expect(d.text).not.toMatch(/\p{L}/u); expect(d.text).toContain('\n'); expect(d.text).toContain('12, ');
+      // drawn exactly like the original
+      expect(encode(d.text)).toEqual(encode('Öffnet das Südtor\num 12, Größe zählt!'));
+    }
+  });
+  it('wer sie kennt, bekommt Text und Übersetzung', () => { const { sheets, text } = drei(blatt({}), ['Zwergisch']); for (const d of sheets) expect(d).toMatchObject({ translated: true, text: 'Öffnet das Südtor\num 12, Größe zählt!' }); expect(text).not.toContain('Verräter'); });
+  it('von der Spielleitung übersetzt: alle lesen es', () => { for (const d of drei(blatt({ translated: true })).sheets) expect(d.text).toContain('Südtor'); });
+  it('hinter einem Link bleibt der wahre Name zu Hause', () => { const n = make('npc', 'graf', { visibility: 'players', name: 'Der Graf', body: `Man nennt ihn [[${X} Vampir|den Grafen]], er mag [[Rotwein]].` }); const t = teileFuer('p1', quelle({}, { entities: [n] })); expect(t.wissen[0].body).toBe('Man nennt ihn den Grafen, er mag Rotwein.'); expect(JSON.stringify(t)).not.toContain(X); });
 });
 
 describe('Karte', () => {

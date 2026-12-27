@@ -43,7 +43,7 @@ export function PaperText({ value, onChange, className, placeholder, label, as: 
 }
 
 /** Invisible ink: words turn brown where the flame has been. */
-function FlameText({ text, className, all }: { text: string; className?: string; all?: boolean }) {
+function FlameText({ text, className, all, script }: { text: string; className?: string; all?: boolean; /** drawn in one of our alphabets */ script?: ScriptId }) {
   const box = useRef<HTMLDivElement>(null), [at, setAt] = useState<[number, number]>([50, 88]), [hold, setHold] = useState(false);
   const heat = (px: number, py: number) => {
     const el = box.current!, r = el.getBoundingClientRect(), k = r.width / el.offsetWidth;
@@ -52,7 +52,7 @@ function FlameText({ text, className, all }: { text: string; className?: string;
   };
   const key = (e: React.KeyboardEvent) => { const d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!d) return; e.preventDefault(); const r = box.current!.getBoundingClientRect(); heat(r.left + (at[0] / 100) * r.width + d[0], r.top + (at[1] / 100) * r.height + d[1]); };
   return <div ref={box} className={`ho-geheimtext ${all ? 'ganz' : ''}`} onPointerMove={(e) => { if (hold || e.buttons) heat(e.clientX, e.clientY); }} onPointerDown={(e) => { if (all) return; e.currentTarget.setPointerCapture(e.pointerId); setHold(true); heat(e.clientX, e.clientY); }} onPointerUp={() => setHold(false)} onPointerCancel={() => setHold(false)}>
-    <div className={className} aria-label={all ? undefined : 'Das Blatt wirkt leer'}>{text.split('\n').map((l, i) => <span className="ho-zeile" key={i}>{l.split(/(\s+)/).map((w, j) => (w.trim() ? <i key={j} data-w="0" aria-hidden={!all}>{w}</i> : w))}</span>)}</div>
+    <div className={className} aria-label={all ? undefined : 'Das Blatt wirkt leer'}>{text.split('\n').map((l, i) => <span className="ho-zeile" key={i}>{l.split(/(\s+)/).map((w, j) => (w.trim() ? <i key={j} data-w="0" aria-hidden={!all}>{script ? <CipherText text={w} script={script} /> : w}</i> : w))}</span>)}</div>
     {!all && <button type="button" className={`ho-kerze ${hold ? 'an' : ''}`} style={{ left: `${at[0]}%`, top: `${at[1]}%` }} aria-label="Kerze, ziehen oder mit den Pfeiltasten bewegen" onKeyDown={key}><Candle aria-hidden /></button>}
   </div>;
 }
@@ -132,7 +132,7 @@ export function Handout({ entity, data, scale = 1, onChange, reader, page, onPag
   else if (style === 'zeitung') body = <><header className="ho-kopfzeile"><PaperText as="h1" single label="Name der Zeitung" value={d.masthead ?? (onChange ? '' : 'Der Nachtrabe')} placeholder="Der Nachtrabe" onChange={set('masthead')} /><PaperText single label="Datum und Preis" className="ho-datumszeile" value={d.dateLine ?? (onChange ? '' : undefined)} placeholder="Markttag, 12. Nebelkuss · 2 Kupfer" onChange={set('dateLine')} /></header>{title('Schlagzeile', 'ho-schlagzeile')}<PaperText single label="Unterzeile" className="ho-vorspann" value={d.subline ?? (onChange ? '' : undefined)} placeholder="Ein Satz, der neugierig macht" onChange={set('subline')} /><div className="ho-spalten">{picture && <figure className="ho-stich"><img src={picture} alt="" /></figure>}{text('', 'Der Artikel fließt von selbst in drei Spalten …')}</div><PaperText label="Kleinanzeigen" className="ho-anzeigen" value={d.ads ?? (onChange ? '' : undefined)} placeholder="Kleinanzeigen: Ziege entlaufen, hört auf „Baron“." onChange={set('ads')} /></>;
   else if (style === 'karte') body = <><MapPiece d={d} w={w} h={h} seed={seed} />{(d.text || onChange) && <div className="ho-notiz">{text()}</div>}</>;
   else if (style === 'bild') body = <><div className="ho-gemaelde">{picture ? <img src={picture} alt={d.title ?? ''} /> : <Hood aria-hidden />}</div>{text('ho-mitte ho-unterschrift', 'Bildunterschrift')}</>;
-  else if (style === 'geheim') body = <>{title('Harmlose Überschrift', `ho-anrede ${font}`)}{onChange ? text('ho-geheim-schreiben', 'Unsichtbare Tinte: hier schreiben …') : <FlameText text={d.language ? 'Zeichen' : plain(d.text)} all={d.revealed || still} className={`ho-text ${font}`} />}{seal && <div className="ho-fuss">{seal}</div>}</>;
+  else if (style === 'geheim') body = <>{title('Harmlose Überschrift', `ho-anrede ${font}`)}{onChange ? text('ho-geheim-schreiben', 'Unsichtbare Tinte: hier schreiben …') : <FlameText text={plain(d.text)} script={(d.language as ScriptId) || undefined} all={d.revealed || still} className={`ho-text ${font}`} />}{seal && <div className="ho-fuss">{seal}</div>}</>;
   else body = <>{title('Überschrift')}{text()}{seal && <div className="ho-fuss">{seal}</div>}</>;
 
   return <article className={`ho ho-${style}${onChange ? ' ho-offen' : ''}${fixed ? ' ho-still' : ''}`} style={{ width: w, minHeight: h, height: fixed ? h : undefined, zoom: scale } as CSSProperties} aria-label={d.title || entity?.name}>

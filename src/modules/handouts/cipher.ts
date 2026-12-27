@@ -17,12 +17,19 @@ export const LETTERS = [...'abcdefghijklmnopqrstuvwxyzß'];
 const UMLAUT: Record<string, string> = { ä: 'a', ö: 'o', ü: 'u' };
 const BACK: Record<string, string> = { a: 'ä', o: 'ö', u: 'ü' };
 
+/** Private-use characters that stand for a glyph: a text can travel to players without its letters. */
+const SEALED = 0xe000, SEALED_UMLAUT = 0xe020;
+/** Letters become private-use characters, digits, signs and line breaks stay. `encode` draws both forms alike. */
+export const sealText = (text: string) => encode(text).map((g) => (g.t === 'l' ? String.fromCharCode((g.u ? SEALED_UMLAUT : SEALED) + g.c) : g.t === 'n' ? String(g.c) : g.s)).join('');
+
 /** 'l' letter code 0…26 (`u` umlaut), 'n' digit, 'z' any other sign, kept as it is */
 export type Glyph = { t: 'l'; c: number; u?: boolean } | { t: 'n'; c: number } | { t: 'z'; s: string };
 
 export const normalize = (text: string) => text.toLowerCase();
 export function encode(text: string): Glyph[] {
   return [...normalize(text)].map((ch): Glyph => {
+    const code = ch.charCodeAt(0), sealed = code >= SEALED_UMLAUT ? code - SEALED_UMLAUT : code - SEALED;
+    if (code >= SEALED && code < SEALED_UMLAUT + ORDER.length && sealed < ORDER.length) return code >= SEALED_UMLAUT ? { t: 'l', c: sealed, u: true } : { t: 'l', c: sealed };
     const base = UMLAUT[ch] ?? ch, c = ORDER.indexOf(base);
     if (c >= 0) return UMLAUT[ch] ? { t: 'l', c, u: true } : { t: 'l', c };
     if (/[0-9]/.test(ch)) return { t: 'n', c: Number(ch) };

@@ -38,7 +38,7 @@ export function ort(seed: number, o: OrtOpts = {}): GenResult {
   if (town) for (const k of [0.42, 0.72]) { const q: Pt[] = []; for (let i = 0; i <= 14; i++) q.push(rim(turn + (i / 14) * 6.283, k * (1 + (i % 14 ? r.range(-0.05, 0.05) : 0)))); streets.push({ pts: spline(q, 4), w: 1.7 }); }
   const withRiver = o.wasser !== false, ra = r() < 0.5, river = ra ? spline([[w * 0.14, -1], [w * 0.1, h * 0.4], [w * 0.16, h * 0.7], [w * 0.08, h + 1]], 8) : spline([[-1, h * 0.9], [w * 0.35, h * 0.93], [w * 0.7, h * 0.88], [w + 1, h * 0.94]], 8);
   if (withRiver) d.paths.push({ id: b.id('p'), kind: 'fluss', width: town ? 4 : 3, pts: river });
-  for (const s of streets) d.paths.push({ id: b.id('p'), kind: town ? 'strasse' : 'weg', width: s.w, pts: s.pts });
+  for (const s of streets) d.paths.push({ id: b.id('p'), kind: town ? 'strasse' : 'weg', width: s.w, pts: town ? s.pts : s.pts.filter((p) => Math.hypot((p[0] - c[0]) / 3.8, (p[1] - c[1]) / 3.4) > 0.62) });
   if (withRiver) for (const s of streets) { let hit = -1; s.pts.forEach((p, i) => { if (hit < 0 && i > 2 && nearPoly(p, river, true) < 0.9) hit = i; }); if (hit > 0) { const a = s.pts[hit - 1], z = s.pts[Math.min(s.pts.length - 1, hit + 1)]; b.stamp('bruecke', s.pts[hit][0], s.pts[hit][1], { r: (Math.atan2(z[1] - a[1], z[0] - a[0]) * 180) / Math.PI + 90, s: town ? 1.6 : 1.3 }); } }
   b.paint(T.pflaster, (x, y) => Math.hypot((x - c[0]) / (town ? 5.4 : 3.8), (y - c[1]) / (town ? 4.6 : 3.4)) < 1 + (fbm(x, y, seed) - 0.5) * 0.15);
   const wall: Pt[] = []; if (town) for (let i = 0; i < 12; i++) wall.push(rim(turn + ((i + 0.5) / 12) * 6.283, 1 + r.range(-0.03, 0.03)));

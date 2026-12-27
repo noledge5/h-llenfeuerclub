@@ -65,7 +65,7 @@ export function buildFigure(d: Design): Built {
     for (const l of ['fluegel', 'umhang', 'haarHinten', 'beine', 'rumpf', 'armFern', 'kopf', 'armNah'] as const) S[l] = S[l].map((s) => ({ ...s, d: tf(s.d, t) }));
     out = mul(t, head); pos = ap(t, headPos);
   }
-  drawBase(S.sockel, d, lying ? 1.9 : Math.max(0.74, Math.min(1.25, 0.42 + 0.6 * f + (Math.abs(aR[0] - aL[0]) - 110) / 620)));
+  drawBase(S.sockel, d, lying ? 1.9 : Math.max(0.74, Math.min(1.42, 0.42 + 0.6 * f + Math.max(0, Math.abs(aR[0] - aL[0]) - 110) / 380)));
   return { stack: S, head: out, headPos: pos, headScale: hs, height: -headPos[1] + 56 * hs, lying, chest: T(0, 0.75) };
 }
 

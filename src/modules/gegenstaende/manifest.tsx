@@ -15,6 +15,6 @@ export default {
     { id: 'gruppeninventar', label: 'Inventar der Gruppe', icon: Purse, run: () => navigate('m/gegenstaende?ansicht=gruppe') },
   ],
   widgets: [{ id: 'gruppenkasse', title: 'Gruppenkasse', icon: Purse, w: 3, h: 3, component: lazy(() => import('./Widget')) }],
-  seeds: [{ id: 'gegenstaende-srd', version: 1, load: () => import('./seed').then((m) => m.srdItems()) }],
+  seeds: [{ id: 'gegenstaende-srd', version: 2, load: () => import('./seed').then((m) => m.srdItems()) }],
   fullscreen: true,
 } satisfies ModuleManifest;

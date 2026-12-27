@@ -1,7 +1,6 @@
 import { emit } from '@/core/bus';
 import { createEntity, db, draftEntity, newId, updateEntity } from '@/core/db';
 import { navigate } from '@/core/router';
-import { sound } from '@/core/sound';
 import { setStage } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity, Id, SceneType } from '@/core/types';
@@ -107,14 +106,13 @@ export async function createFromTemplate(t: Template, words: Record<string, stri
 export const playHref = (id: Id) => `#/m/abenteuer/${encodeURIComponent(id)}/spielen`;
 /** Clears what the last picture or handout left behind, so no old title stays on the players' screen. */
 export const showMap = (mapId: Id) => setStage({ mode: 'karte', mapId, title: undefined, text: undefined, entityId: null, assetId: null, camera: null });
-/** One click: scene runs, music, map on the players' screen, the party is at the place. */
+/** One click: scene runs, map on the players' screen, the party is at the place. The music follows from `scene.started` in `klang`, where it can be switched off. */
 export async function startSceneNow(scene: Scene) {
   const cid = scene.campaignId, d = scene.data;
   if (d.done) await updateEntity<'scene'>(scene.id, { data: { done: false } }, { version: false });
   if (cid) await updateEntity<'campaign'>(cid, { data: { currentSceneId: scene.id, nextSceneId: null, ...(d.placeId ? { locationId: d.placeId } : {}) } }, { version: false });
   if (cid) await dropDue(cid, scene.id);
   if (d.adventureId) await updateEntity<'adventure'>(d.adventureId, (a) => { if (a.data.status !== 'fertig') a.data.status = 'laeuft'; }, { version: false });
-  if (d.music) sound.music(d.music);
   if (d.mapId) await showMap(d.mapId);
   emit('scene.started', { sceneId: scene.id, name: scene.name }, cid);
   const place = d.placeId ? await db.entities.get(d.placeId) : undefined;

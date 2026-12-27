@@ -36,13 +36,15 @@ export function fuelle(s: string, werte: Record<string, any>): string {
 export const MAX_TIEFE = 5;
 export const MAX_LAEUFE = 25;
 const FENSTER = 10_000, RUHE = 60_000;
-/** An automation may trigger others, but no more than five links deep and no more than 25 runs in ten seconds. */
+/** An automation never runs inside its own consequences, a chain ends after five links, and 25 runs in ten seconds are a storm. */
 export class Waechter {
   private laeufe = new Map<string, number[]>();
   private ruht = new Map<string, number>();
-  pruefe(id: string, tiefe: number, now: number): 'ok' | 'tiefe' | 'takt' | 'ruht' {
+  /** `pfad` = automations whose consequences led to this event */
+  pruefe(id: string, pfad: string[], now: number): 'ok' | 'kreis' | 'tiefe' | 'takt' | 'ruht' {
+    if (pfad.includes(id)) return 'kreis';
+    if (pfad.length >= MAX_TIEFE) return 'tiefe';
     if ((this.ruht.get(id) ?? 0) > now) return 'ruht';
-    if (tiefe > MAX_TIEFE) return 'tiefe';
     const alt = (this.laeufe.get(id) ?? []).filter((t) => t > now - FENSTER);
     if (alt.length >= MAX_LAEUFE) { this.ruht.set(id, now + RUHE); this.laeufe.delete(id); return 'takt'; }
     alt.push(now); this.laeufe.set(id, alt);

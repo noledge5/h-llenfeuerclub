@@ -105,7 +105,7 @@ export function renderGround(ctx: Ctx, d: Doc, cell: number, region: Region = { 
     ctx.strokeStyle = INK; ctx.lineWidth = 0.075 * k; ctx.stroke(lp);
   }
   // ---- large stains, then walls
-  { const st = stains(Math.ceil(x1 - x0) + 2, Math.ceil(y1 - y0) + 2, 11, Math.floor(x0) - 1, Math.floor(y0) - 1, d.base === T.fels || world); ctx.globalAlpha = 0.62; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(st, (Math.floor(x0) - 1) * k, (Math.floor(y0) - 1) * k, (st.width / 3) * k, (st.height / 3) * k); ctx.globalAlpha = 1; }
+  { const st = stains(Math.ceil(x1 - x0) + 2, Math.ceil(y1 - y0) + 2, 11, Math.floor(x0) - 1, Math.floor(y0) - 1, d.base === T.fels || world); ctx.globalAlpha = d.base === T.fels ? 0.4 : 0.5; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(st, (Math.floor(x0) - 1) * k, (Math.floor(y0) - 1) * k, (st.width / 3) * k, (st.height / 3) * k); ctx.globalAlpha = 1; }
   if (show('waende')) walls(ctx, d, k, roomPath);
   if (world) frame(ctx, d, k);
   ctx.restore();

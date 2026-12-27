@@ -63,7 +63,7 @@ export const Figure = memo(function Figure({ design, view = 'ganz', size = '100%
     </g>
   </svg>;
 
-  const round = view === 'token', w = (round ? 250 : 330) * s / zoom, h = round ? w : (w * 4) / 3, cx = hx + 4 * s, cy = hy + (round ? 26 : 62) * s;
+  const round = view === 'token', w = (round ? 235 : 262) * s / zoom, h = round ? w : (w * 4) / 3, cx = hx + 4 * s, cy = hy + (round ? 22 : 42) * s / (zoom > 1 ? zoom * 1.25 : 1);
   const back = d.effekt !== 'keiner' ? d.effektFarbe : mix(d.umhangFarbe, d.akzent, 0.35), box = [cx - w / 2, cy - h / 2], ring = w * 0.045;
   return <svg viewBox={`${f(box[0])} ${f(box[1])} ${f(w)} ${f(h)}`} width={size} role="img" aria-label={title ?? 'Porträt'} className={`figur${animate ? ' lebt' : ''}${className ? ` ${className}` : ''}`}>
     {defs}

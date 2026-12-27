@@ -71,3 +71,6 @@
 .rd-lesen { position: relative; height: min(70vh, 760px); container-type: size; }
 /* on the phone's map the roll stands above the hint, not behind it */
 .rd-geraet .rd-seite.voll .rd-wurf { bottom: 76px; }
+/* camera of a sequence: the picture glides from the start to the end value */
+.rd-fahrt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: transform 9s cubic-bezier(.3, .1, .4, 1); }
+@media (prefers-reduced-motion: reduce) { .rd-fahrt { transition: none; } .rd-kenburns { animation: none; } }

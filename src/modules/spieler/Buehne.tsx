@@ -52,7 +52,13 @@ function Himmel({ view, image, moving }: { view: StageView; image?: Id | null; m
 }
 
 // ------------------------------------------------------------------ layers
-function Bild({ id }: { id?: Id | null }) { const url = useAssetUrl(id); return url ? <><img className="rd-unscharf" src={url} alt="" aria-hidden /><img className="rd-kenburns" src={url} alt="" /></> : null; }
+/** A camera (x, y = point in the middle, 0 to 1) moves the picture from where it stood first. Without one it breathes. */
+function Bild({ id, camera }: { id?: Id | null; camera?: StageView['camera'] }) {
+  const url = useAssetUrl(id), first = useRef(camera), [da, setDa] = useState(false), c = da ? camera : first.current ?? camera;
+  // the end of a move can arrive before the picture has loaded: show the start once, then go
+  const los = () => requestAnimationFrame(() => requestAnimationFrame(() => setDa(true)));
+  return url ? <><img className="rd-unscharf" src={url} alt="" aria-hidden /><img className={camera ? 'rd-fahrt' : 'rd-kenburns'} src={url} alt="" onLoad={los} style={c ? { transform: `scale(${c.zoom}) translate(${(0.5 - c.x) * 100}%, ${(0.5 - c.y) * 100}%)` } : undefined} /></> : null;
+}
 function Gesicht({ view }: { view: StageView }) {
   const url = useAssetUrl(view.image);
   if (url) return <img src={url} alt="" />;
@@ -63,15 +69,14 @@ export function Blatt({ data: h, title, image }: { data: NonNullable<StageView['
   const box = useRef<HTMLDivElement>(null), [scale, setScale] = useState(0);
   const [w, tall] = HANDOUT_SIZE[h.form === 'buch' ? 'buch' : h.style] ?? [600, 760], picture = useAssetUrl(image);
   useEffect(() => { const el = box.current!, fit = () => setScale(Math.min(el.clientWidth / w, el.clientHeight / tall) * 0.94), ro = new ResizeObserver(fit); fit(); ro.observe(el); return () => ro.disconnect(); }, [w, tall]);
-  return <div className="rd-blatt" ref={box}>{!scale ? null : h.fremd ? <article className="rd-pergament"><h2>{title}</h2><p>Eine Schrift, die du nicht lesen kannst.</p></article>
-    : Handout ? <Suspense fallback={null}><Handout entity={{ id: 'buehne', name: title ?? '', image, data: h }} scale={scale} /></Suspense>
+  return <div className="rd-blatt" ref={box}>{!scale ? null : Handout ? <Suspense fallback={null}><Handout entity={{ id: 'buehne', name: title ?? '', image, data: h }} scale={scale} /></Suspense>
       : <article className="rd-pergament">{title && <h2>{title}</h2>}{picture && <img src={picture} alt="" />}<p>{h.text}</p></article>}</div>;
 }
 function Ebene({ view, karte, moving }: { view: StageView; karte?: ReactNode; moving: boolean }) {
   switch (view.mode) {
     case 'schwarz': return null;
     case 'karte': return karte ? <div className="rd-karte">{karte}{view.title && <h2 className="rd-ort">{view.title}</h2>}</div> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
-    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} />{(view.title || view.text) && <div className="rd-unterschrift">{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
+    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} camera={view.camera} />{(view.title || view.text) && <div className="rd-unterschrift">{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
     case 'handout': return <><Himmel view={view} moving={moving} />{view.handout && <Blatt data={view.handout} title={view.title} image={view.image} />}</>;
     case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`rd-dialog${view.text ? '' : ' stumm'}`}><div className="rd-gesicht"><Gesicht view={view} /></div><div className="rd-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
     case 'pause': return <><Himmel view={view} image={view.campaign.image} moving={moving} /><div className="rd-mitte"><span className="rd-linie" /><h1>{view.title ?? 'Gleich geht es weiter'}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;

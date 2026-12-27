@@ -172,7 +172,7 @@ async function trackFor(src: string, key: string, name: string | undefined, volu
   const mood = moodById(id);
   const own = mood ? await replacement(id, 'musik') : ((await db.entities.get(id)) as Entity<'sound'> | undefined);
   const assetId = own?.kind === 'sound' ? own.data.assetId : mood ? undefined : id;
-  const synth = (out: AudioNode) => songSource(id, out);
+  const synth = (out: AudioNode) => { setTimeout(() => set((s) => (s.music?.id === id ? { music: { ...s.music, detail: 'Komponiert vom Klangpult' } } : {}))); return songSource(id, out); };
   const vol = volume * (own?.data.volume ?? 1);
   if (assetId) {
     const href = await assetHref(assetId);

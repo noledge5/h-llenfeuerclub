@@ -1,0 +1,19 @@
+/* start */
+.ke-start { height: 100%; overflow: auto; padding: 26px clamp(14px, 2.4vw, 36px) 60px; display: flex; flex-direction: column; gap: 20px; }
+.ke-start > header { display: flex; gap: 16px 28px; align-items: end; flex-wrap: wrap; } .ke-start > header > div:first-child { flex: 1 1 340px; } .ke-start > header p { color: var(--text-2); margin-top: 6px; }
+.ke-tafeln { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(150px, 1fr)); flex: 1 0 min(660px, 76vh); }
+.ke-tafel { position: relative; overflow: hidden; border-radius: 14px; corner-shape: bevel; border: 1px solid var(--linie-stark); background: var(--nacht-2); color: #fff6e2; text-decoration: none; display: block; transition: border-color .2s; }
+.ke-dungeon { grid-area: 1 / 1 / 3 / 3; } .ke-welt { grid-area: 1 / 3 / 3 / 5; }
+.ke-tafel canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s, transform .6s cubic-bezier(.2, .7, .2, 1); } .ke-tafel[data-bereit] canvas { opacity: 1; } .ke-tafel:hover canvas, .ke-tafel:focus-visible canvas { transform: scale(1.05); } .ke-tafel:hover { border-color: var(--glut); }
+.ke-tafel span { position: absolute; inset: auto 0 0; padding: 46px 20px 15px; background: linear-gradient(transparent, rgba(12, 6, 16, .86) 58%); display: grid; } .ke-tafel b { font-family: var(--schrift-titel); font-weight: 560; font-size: 27px; line-height: 1.05; } .ke-dungeon b, .ke-welt b { font-size: 38px; } .ke-tafel small { font-size: 16px; color: #eadcc6; }
+.ke-vorhanden { display: grid; gap: 10px; }
+/* generator */
+.ke-erzeugen { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 372px; }
+.ke-schau { display: grid; place-items: center; padding: 22px; min-height: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--glut) 13%, transparent), transparent), var(--nacht-0); overflow: hidden; } .ke-schau canvas { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; box-shadow: 0 30px 80px -20px #000, 0 0 0 1px rgba(20, 10, 4, .9), 0 0 0 3px rgba(229, 189, 104, .4); }
+.ke-erzeugen aside { display: flex; flex-direction: column; min-height: 0; background: var(--nacht-1); border-left: 1px solid var(--linie); } .ke-aside { flex: 1; overflow: auto; padding: 12px 20px 20px; display: flex; flex-direction: column; gap: 15px; } .ke-erzeugen aside footer { padding: 14px 20px 18px; display: grid; gap: 8px; border-top: 1px solid var(--linie); }
+.ke-arten { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .ke-arten a { padding: 9px 10px; color: var(--text-2); text-decoration: none; font-weight: 600; border-radius: 7px; corner-shape: bevel; } .ke-arten a:hover { background: var(--nacht-3); color: var(--text); } .ke-arten a[aria-current] { background: color-mix(in srgb, var(--bereich) 22%, var(--nacht-3)); color: var(--text); }
+.ke-zahl { width: 130px !important; }
+@media (max-width: 900px) {
+  .ke-tafeln { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 168px; flex: none; } .ke-dungeon, .ke-welt { grid-area: auto / span 2; } .ke-tafel span { padding: 40px 13px 11px; } .ke-tafel b { font-size: 22px; } .ke-dungeon b, .ke-welt b { font-size: 31px; } .ke-tafel small { font-size: 15px; line-height: 1.2; }
+  .ke-erzeugen { display: flex; flex-direction: column; overflow: auto; } .ke-schau { padding: 10px; flex: none; } .ke-schau canvas { width: 100%; } .ke-erzeugen aside { border: 0; min-height: auto; } .ke-aside { overflow: visible; } .ke-erzeugen aside footer { position: sticky; bottom: 0; background: var(--nacht-1); padding: 10px 14px; }
+}

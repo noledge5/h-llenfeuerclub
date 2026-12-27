@@ -1,14 +1,14 @@
 import { rectPts } from '../geo';
 import { T } from '../model';
 import { fbm, makeRng } from '../rng';
-import { Build, gridWalls, type GenResult } from './common';
+import { Build, gridWalls, spline, type GenResult } from './common';
 
 export interface HausOpts { art?: 'taverne' | 'wohnhaus'; gefahr?: boolean }
 export function haus(seed: number, o: HausOpts = {}): GenResult {
   const r = makeRng(seed), inn = o.art !== 'wohnhaus', bw = inn ? r.int(18, 22) : r.int(11, 13), bh = inn ? r.int(12, 14) : r.int(9, 10), w = bw + 9, h = bh + 10, b = new Build('haus', w, h, r), X = 5, Y = 4, back = inn ? 5 : 4, d = b.doc;
-  b.paint(T.wald, (x, y) => fbm(x * 0.25, y * 0.25, seed) > 0.58); 
+  b.paint(T.wald, (x, y) => fbm(x * 0.25, y * 0.25, seed) > 0.58 && !(x > X - 0.6 && x < X + bw + 0.6 && y > Y - 0.6 && y < Y + bh + 0.6));
   const gate = X + r.int(Math.floor(bw * 0.3), Math.floor(bw * 0.6));
-  d.paths.push({ id: b.id('p'), kind: 'strasse', width: 2.6, pts: [[-1, h - 2.2], [w * 0.3, h - 2.6], [w * 0.7, h - 2], [w + 1, h - 2.4]] }, { id: b.id('p'), kind: 'weg', width: 1.6, pts: [[gate + 0.5, h - 2.4], [gate + 0.7, Y + bh + 1.4], [gate + 0.5, Y + bh + 0.1]] });
+  d.paths.push({ id: b.id('p'), kind: 'strasse', width: 2.6, pts: spline([[-1, h - 2.2], [w * 0.3, h - 2.6], [w * 0.7, h - 2], [w + 1, h - 2.4]]) }, { id: b.id('p'), kind: 'weg', width: 1.6, pts: spline([[gate + 0.5, h - 2.6], [gate + 0.7, Y + bh + 1.4], [gate + 0.5, Y + bh + 0.1]]) });
   // back row, front hall, chamber at the side
   const names = inn ? r.shuffle(['Küche', 'Gästezimmer', 'Gästezimmer', 'Vorratskammer']) : r.shuffle(['Küche', 'Schlafkammer']), regions = new Int8Array(w * h), rooms: { n: string; x: number; y: number; w: number; h: number }[] = [];
   let x = X; names.forEach((n, i) => { const left = names.length - i - 1, rw = left ? Math.max(4, Math.min(X + bw - x - left * 4, r.int(Math.floor(bw / names.length) - 1, Math.floor(bw / names.length) + 1))) : X + bw - x; rooms.push({ n, x, y: Y, w: rw, h: back }); x += rw; });

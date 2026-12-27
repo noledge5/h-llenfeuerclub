@@ -2,6 +2,7 @@ import { ABILITIES } from '@/core/rules';
 import { stageForPlayers, type StageState } from '@/core/stage';
 import type { CharacterData, Entity, Id, Kind, Pt } from '@/core/types';
 import { combatForPlayers, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
+import { knows, sealText } from '@/modules/handouts/cipher';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { reichweite } from './bewegung';
 import { lesbar } from './sync';
@@ -22,22 +23,29 @@ export interface Quelle {
 const WISSEN: ReadonlySet<Kind> = new Set<Kind>(['quest', 'npc', 'place', 'faction', 'lore', 'handout', 'event', 'item', 'monster', 'session', 'note', 'tracker']);
 export const rechteVon = (r: Runde, t?: Teilnehmer): Rechte => ({ ...RECHTE, ...r.rechte, ...(t?.rechte ?? {}) });
 
-/** A handout in another script that is not translated: the text does not travel, or anybody could read it in the page source. */
-function handoutFuer(e: Entity<any>): Entity<any> {
+/** [[Real name|what the group reads]]: the name behind a link is the game master's business. */
+export const ohneLinks = <T,>(v: T): T => (typeof v === 'string' ? (v.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b ?? a) as T) : Array.isArray(v) ? (v.map(ohneLinks) as T) : v && typeof v === 'object' ? (Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ohneLinks(x)])) as T) : v);
+/**
+ * A handout in another script. Whoever knows the language gets the text with its translation. Everybody else gets the
+ * same sheet with glyph codes instead of letters, or the text could be read in the page source. The body is never drawn
+ * on the sheet and may hold the translation, so it stays at home.
+ */
+function handoutFuer(e: Entity<any>, sprachen?: string[]): Entity<any> {
   const d = e.data ?? {};
   if (e.kind !== 'handout' || !d.language || d.translated) return e;
-  return { ...e, body: undefined, summary: undefined, data: { style: d.style, text: '', fremd: true } };
+  if (knows(sprachen, d.language)) return { ...e, data: { ...d, translated: true } };
+  return { ...e, body: undefined, summary: undefined, data: { ...d, translated: undefined, text: sealText(ohneLinks(d.text ?? '')) } };
 }
 /** The projection of one player. Pure. Everything that leaves the game master's browser is built here. */
 export function teileFuer(id: string, q: Quelle): Teile {
   const ich = q.runde.teilnehmer[id], cid = ich?.characterId ?? null, alle = Object.values(q.runde.teilnehmer), rechte = rechteVon(q.runde, ich);
-  const held = q.characters.find((c) => c.id === cid && !c.deletedAt), itemOf = (x: Id) => q.items.get(x);
+  const held = q.characters.find((c) => c.id === cid && !c.deletedAt), itemOf = (x: Id) => q.items.get(x), sprachen = held?.data.languages;
   const taken = new Set(alle.map((t) => t.characterId).filter(Boolean)), u = q.runde.umfrage;
   const clean = (e: Entity<any>): Entity<any> => ({ ...e, updatedAt: e.createdAt, campaignId: null, source: undefined });
-  const see = (e: Entity<any>): Entity<any> | null => { const p = forPlayers(e, cid, itemOf); return p && clean(handoutFuer(p)); };
+  const see = (e: Entity<any>): Entity<any> | null => { const p = forPlayers(e, cid, itemOf); return p && clean(handoutFuer(p, sprachen)); };
 
   const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), roll: q.roll });
-  if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>).data; buehne.handout = h; }
+  if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>, sprachen).data; buehne.handout = h; }
   if (buehne.person) buehne.person = clean(buehne.person);
 
   let karte: Teile['karte'] = null;
@@ -58,7 +66,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
     bogen = { ...clean(p), image: p.image ?? q.bilder.get(p.id), data: { ...p.data, werte: werte(p, q.items) } } as Entity<'character'>;
   }
   const z = q.zettel[id], blatt = z && q.entities.find((e) => e.id === z.id), sheet = blatt ? forPlayers({ ...blatt, visibility: 'players' }, cid, itemOf) : null;
-  return {
+  return ohneLinks<Teile>({
     runde: {
       kampagne: q.campaign?.name ?? 'Runde', untertitel: q.campaign?.data?.subtitle,
       du: { id, name: ich?.name ?? '', characterId: held ? cid : null, bereit: !!ich?.bereit, hand: !!ich?.hand, rechte },
@@ -71,8 +79,8 @@ export function teileFuer(id: string, q: Quelle): Teile {
     wissen: q.entities.filter((e) => WISSEN.has(e.kind)).sort((a, b) => b.updatedAt - a.updatedAt).map(see).filter((e): e is Entity<any> => !!e).slice(0, 300),
     chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
     wuerfe: q.rolls.slice(0, 20),
-    zettel: sheet ? { id: `${z.id}:${z.at}`, at: z.at, blatt: clean(handoutFuer(sheet)) } : null,
-  };
+    zettel: sheet ? { id: `${z.id}:${z.at}`, at: z.at, blatt: clean(handoutFuer(sheet, sprachen)) } : null,
+  });
 }
 export const heldText = (d: Partial<CharacterData>) => [d.species, (d.classes ?? []).map((c) => `${c.name} ${c.level}`).join(', ')].filter(Boolean).join(', ');
 export const zaehle = (u: Umfrage) => u.optionen.map((_, i) => Object.values(u.stimmen).filter((v) => v === i).length);

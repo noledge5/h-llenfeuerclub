@@ -149,7 +149,13 @@ export function convert(p52, p51, rpg) {
   for (const r of rows) { let id = r.id, n = 2; while (byId.has(id)) id = `${r.id}-${n++}`; if (id !== r.id && byId.get(r.id).name === r.name && !r.data.magic) continue; byId.set(id, { ...r, id }); }
   const out = [...byId.values()], idOf = new Map(out.map((r) => [r.data.en, r]));
   for (const r of out) if (r.data.contents) { r.data.contents = r.data.contents.map((x) => ({ itemId: idOf.get(x.en)?.id, name: idOf.get(x.en)?.name ?? x.en, qty: x.qty })); r.body = `${r.body ? `${r.body}\n\n` : ''}**Inhalt:** ${r.data.contents.map((x) => (x.qty > 1 ? `${x.qty}× ${x.name}` : x.name)).join(', ')}`; r.summary = firstSentence(`Inhalt: ${r.data.contents.map((x) => x.name).join(', ')}`); }
+  for (const r of out) weightFromText(r);
   return { rows: out.sort((a, b) => a.name.localeCompare(b.name, 'de')), missing };
+}
+/** The two SRD versions disagree on some weights. The German text is what people read, so its number wins. */
+export function weightFromText(r) {
+  const m = /wiegt[^.]{0,60}?(\d[\d.,]*) (?:Kilogramm|kg)/i.exec((r.body ?? '').replace(/\n/g, ' '));
+  if (m && r.data.weight != null) r.data.weight = Number(m[1].replace(/\.(?=\d{3})/g, '').replace(',', '.'));
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { rows, missing } = convert(...folders());

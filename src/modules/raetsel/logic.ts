@@ -156,7 +156,7 @@ export const burning = (open: number[], n: number) => { const lit = Array(n * n)
 
 // ---------------------------------------------------------------- guards
 export const GUARDS = [{ name: 'Löwe', akk: 'den Löwen', dat: 'dem Löwen' }, { name: 'Eule', akk: 'die Eule', dat: 'der Eule' }, { name: 'Schlange', akk: 'die Schlange', dat: 'der Schlange' }, { name: 'Bär', akk: 'den Bären', dat: 'dem Bären' }];
-export type Say = { k: 'hier' | 'nicht'; at: number } | { k: 'luegt' | 'wahr'; who: number };
+export type Say = { k: 'hier'; at: number } | { k: 'nicht'; at: number } | { k: 'luegt'; who: number } | { k: 'wahr'; who: number };
 const holds = (s: Say, door: number, liars: number[]) => (s.k === 'hier' ? door === s.at : s.k === 'nicht' ? door !== s.at : s.k === 'luegt' ? liars.includes(s.who) : !liars.includes(s.who));
 export function worlds(says: Say[], liarCount: number): { door: number; liars: number[] }[] {
   const n = says.length, out: { door: number; liars: number[] }[] = [];
@@ -166,7 +166,7 @@ export function worlds(says: Say[], liarCount: number): { door: number; liars: n
 export function guards(level: Level, seed: string): { says: Say[]; liarCount: number; rule: string; door: number; liars: number[] } {
   const r = seedRng(`logik${seed}`), n = level === 3 ? 4 : 3, liarCount = level === 1 ? 1 : 2;
   for (;;) {
-    const says = Array.from({ length: n }, (_, i): Say => { const other = (i + int(r, 1, n - 1)) % n; return r() < .55 ? { k: r() < .5 ? 'hier' : 'nicht', at: r() < .4 ? i : other } : { k: r() < .65 ? 'luegt' : 'wahr', who: other }; });
+    const says = Array.from({ length: n }, (_, i): Say => { const other = (i + int(r, 1, n - 1)) % n; return (r() < .55 ? { k: r() < .5 ? 'hier' : 'nicht', at: r() < .4 ? i : other } : { k: r() < .65 ? 'luegt' : 'wahr', who: other }) as Say; });
     const w = worlds(says, liarCount);
     if (w.length === 1 && says.some((s) => 'at' in s)) return { says, liarCount, ...w[0], rule: liarCount === 1 ? 'Genau ein Wächter lügt.' : n === 3 ? 'Genau zwei Wächter lügen.' : 'Genau zwei der vier Wächter lügen.' };
   }
