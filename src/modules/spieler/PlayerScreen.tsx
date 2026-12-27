@@ -3,6 +3,7 @@ import { useRoute } from '@/core/router';
 import { useApp } from '@/core/store';
 import { Buehne, MapView } from './Buehne';
 import { useBuehne } from './lokal';
+import { playPuzzle } from '@/modules/raetsel/store';
 
 const Geraet = lazy(() => import('./Geraet'));
 
@@ -22,12 +23,14 @@ function Beamer() {
     const full = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => undefined); };
     const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) full(); };
     const change = () => setHint(!document.fullscreenElement);
-    wake(); addEventListener('pointermove', wake); addEventListener('keydown', key); addEventListener('dblclick', full); document.addEventListener('fullscreenchange', change);
+    // two quick taps on a puzzle (a touch board in class) are two moves, not a wish for full screen
+    const twice = (e: MouseEvent) => { if (!(e.target as Element)?.closest?.('.rd-raetsel')) full(); };
+    wake(); addEventListener('pointermove', wake); addEventListener('keydown', key); addEventListener('dblclick', twice); document.addEventListener('fullscreenchange', change);
     document.title = 'Spielerbildschirm';
-    return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key); removeEventListener('dblclick', full); document.removeEventListener('fullscreenchange', change); };
+    return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key); removeEventListener('dblclick', twice); document.removeEventListener('fullscreenchange', change); };
   }, []);
   return <div className={`rd-schirm${idle ? ' ruhig' : ''}`}>
-    {view && <Buehne view={view} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
+    {view && <Buehne view={view} onMove={(m) => { if (view.puzzle) void playPuzzle(view.puzzle.id, m); }} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
     {hint && !idle && <p className="rd-vollbild"><kbd>F</kbd> für Vollbild</p>}
   </div>;
 }

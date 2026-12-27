@@ -3,6 +3,7 @@ import type { ModuleViewProps } from '@/core/registry';
 import { createEntity, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
 import { moduleHref, navigate } from '@/core/router';
+import { useStage } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, EntityPicker, Field, IconButton, ImagePicker, Panel, SearchInput, Segmented, Tabs, TextArea, TextInput, Toggle } from '@/ui';
@@ -13,6 +14,7 @@ import Beer from '~icons/game-icons/beer-stein';
 import Back from '~icons/lucide/arrow-left';
 import Again from '~icons/lucide/rotate-ccw';
 import Screen from '~icons/lucide/monitor';
+import Cast from '~icons/lucide/cast';
 import Tablet from '~icons/lucide/tablet';
 import Trash from '~icons/lucide/trash';
 import CopyIcon from '~icons/lucide/copy';
@@ -21,9 +23,10 @@ import Plus from '~icons/lucide/plus';
 import { Device } from './devices';
 import { Games } from './Games';
 import { LEVELS, solution, startState, TYPES, typeInfo, type Level, type PuzzleType } from './logic';
-import { PlayScreen, PuzzleBoard } from './Play';
+import { publicView } from './moves';
+import { OwnBoard, PlayScreen } from './Play';
 import { RIDDLES } from './riddles';
-import { announce, createPuzzle, placeOnMap, rebuild } from './store';
+import { announce, createPuzzle, hidePuzzle, placeOnMap, rebuild, showPuzzle } from './store';
 import { TrapEditor, TrapList } from './Traps';
 import './raetsel.css';
 
@@ -48,17 +51,18 @@ function Workshop() {
     <section><h2>{mine.length ? 'Neues Gerät bauen' : 'Wähle ein Gerät und bau es in dein Abenteuer'}</h2><div className="rz-regal">{TYPES.map((t) => <button type="button" key={t.id} onClick={() => void make(t.id)}><Preview type={t.id} level={1} seed="SCHAU3" /><b>{t.title}</b><span>{t.line}</span></button>)}</div></section>
   </>;
 }
-const Preview = ({ type, level, seed, state, done }: { type: PuzzleType; level: Level; seed: string; state?: any; done?: boolean }) => { const s = useMemo(() => state ?? startState(type, level, seed), [state, type, level, seed]); return <div className="rz-vorschau" aria-hidden inert><Device type={type} level={level} seed={seed} state={s} done={done} set={() => {}} /></div>; };
+const Preview = ({ type, level, seed, state, done }: { type: PuzzleType; level: Level; seed: string; state?: any; done?: boolean }) => { const v = useMemo(() => publicView({ type, level, seed, state: state ?? startState(type, level, seed), solved: done }), [state, type, level, seed, done]); return <div className="rz-vorschau" aria-hidden inert><Device v={v} move={() => {}} /></div>; };
 
 function PuzzleEditor({ e }: { e: Entity<'puzzle'> }) {
-  const d = e.data, [reveal, setReveal] = useState(false), [play, setPlay] = useState(false);
+  const d = e.data, [reveal, setReveal] = useState(false), [play, setPlay] = useState(false), stage = useStage(), live = stage.mode === 'raetsel' && stage.entityId === e.id;
   if (!d.type) return <div className="seite rz"><h2>Welches Gerät soll es werden?</h2><div className="rz-regal">{TYPES.map((t) => <button type="button" key={t.id} onClick={() => void rebuild(e.id, t.id, 1)}><Preview type={t.id} level={1} seed="SCHAU3" /><b>{t.title}</b><span>{t.line}</span></button>)}</div></div>;
   const set = (p: any) => void updateEntity<'puzzle'>(e.id, { data: p }), hint = (i: number, p: any) => void updateEntity<'puzzle'>(e.id, (x) => { Object.assign(x.data.hints[i], p); });
   return <div className="seite rz rz-werkstatt">
     <div className="rz-kopf"><IconButton icon={Back} label="Alle Rätsel" onClick={() => navigate('m/raetsel')} /><TextInput className="rz-name" aria-label="Name" value={e.name} onChange={(name) => void updateEntity(e.id, { name: name || typeInfo(d.type).title })} />
-      <Button variant="haupt" icon={Tablet} onClick={() => setPlay(true)}>Tablet herumgeben</Button>
+      <Button variant={live ? undefined : 'haupt'} icon={Cast} pressed={live} onClick={() => { if (live) { void hidePuzzle(); return; } void showPuzzle(e.id); toast(`„${e.name}“ ist auf dem Beamer und auf den Handys. Alle können mit anfassen.`, { tone: 'gut' }); }}>{live ? 'Von der Bühne nehmen' : 'Der Gruppe zeigen'}</Button>
+      <Button icon={Tablet} onClick={() => setPlay(true)}>Tablet herumgeben</Button>
       <Button icon={Screen} onClick={() => { if (!window.open(`${location.href.split('#')[0]}#/m/raetsel/${e.id}/spielen`, 'hfc-raetsel', 'popup,width=1100,height=900')) toast('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite.', { tone: 'warnung' }); }}>Zweites Fenster</Button></div>
-    <div className="rz-tisch"><PuzzleBoard entity={e} reveal={reveal} />
+    <div className="rz-tisch"><OwnBoard entity={e} reveal={reveal} />
       <aside className="stapel">
         <Panel title="Einstellen"><div className="stapel">
           <Segmented label="Schwierigkeit" value={String(d.level)} options={LEVELS} onChange={(v) => void rebuild(e.id, d.type, Number(v) as Level, d.seed)} />

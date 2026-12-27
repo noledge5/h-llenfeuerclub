@@ -16,7 +16,8 @@ import Back from '~icons/lucide/chevron-left';
 import Check from '~icons/lucide/check';
 import Hand from '~icons/lucide/hand';
 import Send from '~icons/lucide/send';
-import { Blatt, Buehne, MapView, Wurf } from './Buehne';
+import { Blatt, Buehne, MapView, PuzzleBoard, Wurf } from './Buehne';
+import type { Move } from '@/modules/raetsel/moves';
 import { bilderIn, type Werte } from './projektion';
 import { GRUND, type Leitung, reduceSpieler, Sammler, SPIELER_START, type SpielerState, verbinde, wsAddress } from './sync';
 import type { Teile, Wunsch } from './typen';
@@ -77,15 +78,17 @@ function Runde({ s, bitte, code }: { s: SpielerState; bitte: Bitte; code: string
   useEffect(() => { if (tab === 'runde') setGelesen(Date.now()); }, [tab, t.chat]);
   const nein = s.nein && String(s.nein.at) !== zu ? s.nein : null;
   useEffect(() => { if (!nein) return; const x = setTimeout(() => setZu(String(nein.at)), 4000); return () => clearTimeout(x); }, [nein?.at]);
-  const tabs: [Tab, string, any, boolean][] = [['held', 'Held', Hero, false], ['karte', 'Bühne', MapIcon, false], ['wissen', 'Wissen', Book, seen.neu.size > 0], ['runde', 'Runde', Table, chatNeu || (!!r.umfrage?.offen && r.umfrage.meine === null)], ['notizen', 'Notizen', Note, false]];
+  const rate = t.buehne?.mode === 'raetsel' ? t.buehne.puzzle : undefined, offen = !!rate && !rate.solved;
+  const tabs: [Tab, string, any, boolean][] = [['held', 'Held', Hero, false], ['karte', 'Bühne', MapIcon, offen && tab !== 'karte'], ['wissen', 'Wissen', Book, seen.neu.size > 0], ['runde', 'Runde', Table, chatNeu || (!!r.umfrage?.offen && r.umfrage.meine === null)], ['notizen', 'Notizen', Note, false]];
   return <div className="rd-geraet">
     <header className="rd-kopf"><div><b>{r.kampagne}</b><small><i className={`rd-punkt ${stumm ? '' : du.bereit ? 'bereit' : 'da'}`} />{du.name}</small></div>
       <Button size="klein" icon={Hand} pressed={du.hand} onClick={() => bitte({ a: 'hand', an: !du.hand })}>{du.hand ? 'Gemeldet' : 'Melden'}</Button><Button size="klein" icon={Check} pressed={du.bereit} onClick={() => bitte({ a: 'bereit', an: !du.bereit })}>Bereit</Button></header>
-    {nein ? <p className="rd-band schlecht" role="alert">{nein.text}</p> : stumm ? <p className="rd-band">{s.phase !== 'drin' ? 'Verbindung weg. Ich hole sie zurück.' : 'Die Spielleitung ist kurz weg.'}</p> : null}
+    {nein ? <p className="rd-band schlecht" role="alert">{nein.text}</p> : stumm ? <p className="rd-band">{s.phase !== 'drin' ? 'Verbindung weg. Ich hole sie zurück.' : 'Die Spielleitung ist kurz weg.'}</p>
+      : offen && tab !== 'karte' ? <div className="rd-band ruft"><span>Vor euch: {rate.name}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>Mitlösen</Button></div> : null}
     {tab === 'held' ? (t.bogen ? <Bogen key={t.bogen.id} e={t.bogen} teile={t} bitte={bitte} /> : <Wahl teile={t} bitte={bitte} />)
       : tab === 'karte' ? <Szene teile={t} bitte={bitte} /> : tab === 'wissen' ? <Wissen list={t.wissen ?? []} neu={seen.neu} gesehen={seen.merke} /> : tab === 'runde' ? <Tisch teile={t} bitte={bitte} /> : <Notizen code={code} darf={du.rechte.notizen} bitte={bitte} />}
     <nav className="rd-tasten" role="tablist">{tabs.map(([id, label, I, dot]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><I aria-hidden />{label}{dot && <i aria-label="neu" />}</button>)}</nav>
-    {t.wuerfe?.[0] && tab !== 'karte' && <div style={{ position: 'fixed', left: 0, right: 0, bottom: 74, height: 340, containerType: 'size', pointerEvents: 'none' } as CSSProperties}><Wurf roll={t.wuerfe[0]} /></div>}
+    {t.wuerfe?.[0] && (tab !== 'karte' || rate) && <div style={{ position: 'fixed', left: 0, right: 0, bottom: 74, height: 340, containerType: 'size', pointerEvents: 'none' } as CSSProperties}><Wurf roll={t.wuerfe[0]} /></div>}
     {t.zettel && t.zettel.id !== zettelZu && <Modal title={t.zettel.blatt.name} onClose={() => { setZettelZu(t.zettel!.id); write('hfc-spieler-zettel', t.zettel!.id); }}><p style={{ marginBottom: 8 }}>Das liest nur du.</p><Schrift e={t.zettel.blatt} /></Modal>}
     {s.ruf && s.ruf.id !== rufZu && <div className="rd-ruf" role="alertdialog" aria-label={s.ruf.text}><Bell aria-hidden /><h1>{s.ruf.text}</h1><Button size="gross" variant="haupt" onClick={() => setRufZu(s.ruf!.id)}>Ich komme</Button></div>}
   </div>;
@@ -147,6 +150,11 @@ function Szene({ teile, bitte }: { teile: Partial<Teile>; bitte: Bitte }) {
   const data = useMemo(() => k?.karte.data, [k]), max = k?.zug?.max ?? 0, combat = v?.combat, unit = data?.grid.unit || 1.5;
   useEffect(() => { table.current?.setSpeed(max); }, [max]);
   if (!v) return null;
+  if (v.mode === 'raetsel' && v.puzzle && PuzzleBoard) {
+    const p = v.puzzle, darf = teile.runde!.du.rechte.raetseln;
+    return <main className="rd-seite"><header className="rd-ratekopf"><h1>{p.name}</h1>{p.intro && !p.solved && <p>{p.intro}</p>}{!darf && !p.solved && <p className="rd-zuschauen">Du schaust gerade zu. Sag den anderen, was dir auffällt.</p>}</header>
+      <Suspense fallback={null}><PuzzleBoard key={p.id} puzzle={p} move={darf ? (zug: Move) => bitte({ a: 'raetsel', id: p.id, zug }) : undefined} /></Suspense></main>;
+  }
   if (v.mode !== 'karte' || !k || !data || !MapView) return <main className="rd-seite voll"><Buehne view={v} /></main>;
   return <main className="rd-seite voll"><Buehne view={v} karte={<Suspense fallback={null}><MapView key={k.id} mapId={k.id} role="spieler" characterId={max > 0 ? cid : null} data={data} loadAsset={laden} camera={null} interactive activeTokenId={combat?.order.find((c) => c.active)?.tokenId ?? null}
       onTokenMove={(tokenId: Id, x: number, y: number) => bitte({ a: 'zug', mapId: k.id, tokenId, x, y })} events={{ ping: (x: number, y: number) => bitte({ a: 'ping', mapId: k.id, x, y }) }} onReady={(t: any) => { table.current = t; t?.setSpeed(max); }} /></Suspense>} />

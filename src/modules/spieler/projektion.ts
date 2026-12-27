@@ -4,6 +4,7 @@ import type { CharacterData, Entity, Id, Kind, Pt } from '@/core/types';
 import { combatForPlayers, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
 import { knows, sealText } from '@/modules/handouts/cipher';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
+import { publicPuzzle } from '@/modules/raetsel/moves';
 import { reichweite } from './bewegung';
 import { lesbar } from './sync';
 import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
@@ -44,7 +45,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
   const clean = (e: Entity<any>): Entity<any> => ({ ...e, updatedAt: e.createdAt, campaignId: null, source: undefined });
   const see = (e: Entity<any>): Entity<any> | null => { const p = forPlayers(e, cid, itemOf); return p && clean(handoutFuer(p, sprachen)); };
 
-  const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), roll: q.roll });
+  const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), puzzle: publicPuzzle(q.stageEntity), roll: q.roll });
   if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>, sprachen).data; buehne.handout = h; }
   if (buehne.person) buehne.person = clean(buehne.person);
 

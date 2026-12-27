@@ -3,7 +3,7 @@ import { useEntities, useEntity, useSetting } from '@/core/hooks';
 import { setStage, type StageState, useStage } from '@/core/stage';
 import { navigate } from '@/core/router';
 import { toast, useApp } from '@/core/store';
-import type { Id } from '@/core/types';
+import type { Id, Kind } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, EntityPicker, Field, IconButton, ImagePicker, Meter, Modal, Page, PageHead, Panel, Select, TextArea, TextInput, Toggle } from '@/ui';
 import Table from '~icons/game-icons/round-table';
 import Bell from '~icons/lucide/bell-ring';
@@ -16,10 +16,12 @@ import MapIcon from '~icons/lucide/map';
 import Mask from '~icons/lucide/message-circle';
 import Pause from '~icons/lucide/pause';
 import Projector from '~icons/lucide/projector';
+import Puzzle from '~icons/lucide/puzzle';
 import Scroll from '~icons/lucide/scroll-text';
 import Send from '~icons/lucide/send';
 import Settings from '~icons/lucide/settings';
 import Title from '~icons/lucide/sparkles';
+import { showPuzzle } from '@/modules/raetsel/store';
 import { CHAT, RUNDE } from './boot';
 import { Buehne, MapView } from './Buehne';
 import { useBuehne } from './lokal';
@@ -41,9 +43,10 @@ export default function SpielerView() {
 }
 
 // ------------------------------------------------------------------ what the group sees
+type Art = 'bild' | 'handout' | 'dialog' | 'raetsel';
 function Regie() {
   const campaignId = useApp((s) => s.campaignId), view = useBuehne(campaignId), stage = useStage(), maps = useEntities('map', { scope: 'kampagne' }) ?? [];
-  const [wahl, setWahl] = useState<'bild' | 'handout' | 'dialog' | null>(null), mapId = stage.mapId && maps.some((m) => m.id === stage.mapId) ? stage.mapId : maps[0]?.id, m = stage.mode;
+  const [wahl, setWahl] = useState<Art | null>(null), mapId = stage.mapId && maps.some((m) => m.id === stage.mapId) ? stage.mapId : maps[0]?.id, m = stage.mode;
   return <>
     <div className="rd-rahmen"><div role="img" aria-label="Das sieht die Gruppe">{view && <Buehne view={view} moving={false} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}</div></div>
     <div className="rd-schalter" role="group" aria-label="Bühne">
@@ -52,6 +55,7 @@ function Regie() {
       <Button icon={ImageIcon} pressed={m === 'bild'} onClick={() => setWahl('bild')}>Bild</Button>
       <Button icon={Scroll} pressed={m === 'handout'} onClick={() => setWahl('handout')}>Handout</Button>
       <Button icon={Mask} pressed={m === 'dialog'} onClick={() => setWahl('dialog')}>Gespräch</Button>
+      <Button icon={Puzzle} pressed={m === 'raetsel'} onClick={() => setWahl('raetsel')}>Rätsel</Button>
       <Button icon={Pause} pressed={m === 'pause'} onClick={() => void zeige({ mode: 'pause' })}>Pause</Button>
       <Button icon={Black} pressed={m === 'schwarz'} onClick={() => void zeige({ mode: 'schwarz' })}>Schwarz</Button>
     </div>
@@ -63,14 +67,18 @@ function Regie() {
     {wahl && <Zeigen art={wahl} onClose={() => setWahl(null)} />}
   </>;
 }
-function Zeigen({ art, onClose }: { art: 'bild' | 'handout' | 'dialog'; onClose: () => void }) {
-  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), kind = art === 'dialog' ? 'npc' : 'handout', gibt = useEntities(kind);
-  const go = () => { void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
-  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : 'Jemand spricht'} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
+const LEER: Record<Exclude<Art, 'bild'>, { kind: Kind; title: string; make: string; to: string }> = {
+  handout: { kind: 'handout', title: 'Noch kein Handout', make: 'Handout anlegen', to: 'handouts' }, dialog: { kind: 'npc', title: 'Noch keine Person', make: 'Person anlegen', to: 'personen' }, raetsel: { kind: 'puzzle', title: 'Noch kein Rätsel', make: 'Rätsel bauen', to: 'raetsel' },
+};
+function Zeigen({ art, onClose }: { art: Art; onClose: () => void }) {
+  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), leer = art === 'bild' ? null : LEER[art], gibt = useEntities(leer?.kind ?? 'handout'), textlos = art === 'handout' || art === 'raetsel';
+  const go = () => { if (art === 'raetsel') void showPuzzle(id!); else void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
+  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : art === 'raetsel' ? 'Rätsel vorlegen' : 'Jemand spricht'} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
     <div className="stapel" style={{ minHeight: art === 'bild' ? undefined : 330 }}>
-      {art === 'bild' ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : gibt?.length === 0 ? <EmptyState title={art === 'handout' ? 'Noch kein Handout' : 'Noch keine Person'} action={<Button onClick={() => { onClose(); navigate(`m/${art === 'handout' ? 'handouts' : 'personen'}`); }}>{art === 'handout' ? 'Handout anlegen' : 'Person anlegen'}</Button>}>Leg zuerst etwas an, dann kannst du es hier zeigen.</EmptyState> : <EntityPicker kind={kind} value={id} onChange={setId} allowCreate={false} />}
-      {art !== 'handout' && <Field label={art === 'bild' ? 'Überschrift' : 'Anderer Name'} hint={art === 'dialog' ? 'Leer lassen für den echten Namen. Mit anderem Namen bleiben Name und Beruf verborgen.' : undefined}><TextInput value={title} onChange={setTitle} wait={0} /></Field>}
-      {art !== 'handout' && <Field label={art === 'bild' ? 'Text darunter' : 'Was die Person sagt'}><TextArea rows={3} value={text} onChange={setText} /></Field>}
+      {!leer ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : gibt?.length === 0 ? <EmptyState title={leer.title} action={<Button onClick={() => { onClose(); navigate(`m/${leer.to}`); }}>{leer.make}</Button>}>Leg zuerst etwas an, dann kannst du es hier zeigen.</EmptyState> : <EntityPicker kind={leer.kind} value={id} onChange={setId} allowCreate={false} />}
+      {art === 'raetsel' && <p className="leise">Alle sehen das Gerät auf dem Beamer und auf dem Handy und bedienen es gemeinsam. Die Lösung bleibt bei dir. Hinweise gibst du unter „Rätsel & Fallen“ frei.</p>}
+      {!textlos && <Field label={art === 'bild' ? 'Überschrift' : 'Anderer Name'} hint={art === 'dialog' ? 'Leer lassen für den echten Namen. Mit anderem Namen bleiben Name und Beruf verborgen.' : undefined}><TextInput value={title} onChange={setTitle} wait={0} /></Field>}
+      {!textlos && <Field label={art === 'bild' ? 'Text darunter' : 'Was die Person sagt'}><TextArea rows={3} value={text} onChange={setText} /></Field>}
     </div></Modal>;
 }
 
@@ -79,7 +87,7 @@ function Zu({ alt }: { alt: Runde | null }) {
   const [server, setServer] = useState(alt?.server ?? ''), [busy, setBusy] = useState(false), [fehler, setFehler] = useState('');
   const go = async () => { setBusy(true); setFehler(''); try { await starteRunde(server.trim()); } catch (e) { setFehler((e as Error).message); } setBusy(false); };
   return <Panel title="Runde mit Handys" icon={Table}><div className="stapel" style={{ '--s': '14px' } as any}>
-    <p>Alle sehen auf dem eigenen Handy ihren Bogen und die Karte, würfeln, bewegen ihre Figur und schreiben mit.</p>
+    <p>Alle sehen auf dem eigenen Handy ihren Bogen und die Karte, würfeln, bewegen ihre Figur, lösen Rätsel und schreiben mit.</p>
     <Button variant="haupt" size="gross" disabled={busy} onClick={() => void go()}>{busy ? 'Ich suche den Server …' : 'Runde öffnen'}</Button>
     {fehler && <div className="geheim" role="alert"><b>{fehler}</b> Ohne Server bleibt der Beamer. Er braucht nur diesen Rechner.</div>}
     <Field label="Adresse des Servers" hint="Leer lassen, wenn du diese Seite vom Server geöffnet hast."><TextInput value={server} onChange={setServer} wait={0} placeholder="zum Beispiel 192.168.178.20:8787" /></Field>
@@ -97,7 +105,7 @@ function Offen({ runde: r }: { runde: Runde }) {
         <div className="rd-code">{qr ? <svg className="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label="QR-Code zum Beitreten"><path d={qr.d} fill="#000" shapeRendering="crispEdges" /></svg> : <span />}
           <div className="stapel" style={{ '--s': '6px' } as any}><strong>{r.code || '…'}</strong><span className="adr">{url}</span><span><Button size="klein" icon={Copy} onClick={() => { const p = navigator.clipboard?.writeText(url); if (p) void p.then(() => toast('Adresse kopiert.')); else toast('Dieser Browser erlaubt hier kein Kopieren. Markiere die Adresse.', { tone: 'warnung' }); }}>Kopieren</Button></span></div></div>
         <div className="reihe"><Button size="klein" icon={Settings} onClick={() => setRegeln(!regeln)} pressed={regeln}>Rechte für alle</Button><span className="rechts"><ConfirmButton size="klein" ask="Alle trennen?" onConfirm={() => void beendeRunde()}>Runde beenden</ConfirmButton></span></div>
-        {regeln && <div className="stapel" style={{ '--s': '4px' } as any}><Toggle checked={r.freieWahl} onChange={(v) => void aendereRunde((x) => ({ ...x, freieWahl: v }))}>Figur selbst wählen</Toggle>{RECHTE_TEXT.map((x) => <Toggle key={x.id} checked={r.rechte[x.id]} onChange={(v) => void aendereRunde((y) => ({ ...y, rechte: { ...y.rechte, [x.id]: v } }))}>{x.name}: <span className="leise">{x.text}</span></Toggle>)}</div>}
+        {regeln && <div className="stapel" style={{ '--s': '4px' } as any}><Toggle checked={r.freieWahl} onChange={(v) => void aendereRunde((x) => ({ ...x, freieWahl: v }))}>Figur selbst wählen</Toggle>{RECHTE_TEXT.map((x) => <Toggle key={x.id} checked={rechteVon(r)[x.id]} onChange={(v) => void aendereRunde((y) => ({ ...y, rechte: { ...y.rechte, [x.id]: v } }))}>{x.name}: <span className="leise">{x.text}</span></Toggle>)}</div>}
       </div></Panel>
     <Panel title={`Am Tisch (${leute.filter((t) => t.online && t.bereit).length} von ${leute.filter((t) => t.online).length} bereit)`}>
       {leute.length ? <div className="rd-leute">{leute.map((t) => <Person key={t.id} t={t} runde={r} />)}</div> : <p className="leise">Noch niemand da. Zeig den QR-Code auf dem Beamer oder sag den Code an.</p>}</Panel>

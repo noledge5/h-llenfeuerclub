@@ -14,6 +14,11 @@ export default async ({ open, ok: check }) => {
   await page.waitForTimeout(300); await t.shot('zahlenschloss');
   const id = page.url().split('/').pop();
   const code = await page.evaluate(async (i) => { const { db } = await import('/src/core/db.ts'); const { numberLock } = await import('/src/modules/raetsel/logic.ts'); const e = await db.entities.get(i); return numberLock(e.data.level, e.data.seed).code; }, id);
+  // second window: same data, a hint released here shows up there at once
+  const two = await page.context().newPage(); await two.goto(`${page.url().split('#')[0]}#/m/raetsel/${id}/spielen`); await two.waitForSelector('.rz-buehne');
+  await page.evaluate(async (i) => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(i, (e) => { e.data.hints[1].shown = true; }); }, id);
+  await two.waitForFunction(() => document.querySelectorAll('.rz-hinweis').length === 2, null, { timeout: 5000 });
+  ok('second window follows live, without the solution', !(await two.innerText('.rz-buehne')).includes('Lösung')); await two.close();
   await page.getByRole('button', { name: 'Tablet herumgeben' }).click();
   const stage = page.locator('.rz-buehne');
   ok('players never see the solution', !(await stage.innerText()).includes('Lösung'));
@@ -24,11 +29,7 @@ export default async ({ open, ok: check }) => {
   const logged = await page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.log.where('type').equals('note.logged').toArray()).some((l) => l.text?.includes('Rätsel gelöst')); });
   ok('solved puzzle is in the log', logged);
   await t.shot('geloest');
-  // second window: same data, a hint released here shows up there at once
-  const two = await page.context().newPage(); await two.goto(`${page.url().split('#')[0]}#/m/raetsel/${id}/spielen`); await two.waitForSelector('.rz-buehne');
-  await page.evaluate(async (i) => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(i, (e) => { e.data.hints[1].shown = true; }); }, id);
-  await two.waitForFunction(() => document.querySelectorAll('.rz-hinweis').length === 2, null, { timeout: 5000 });
-  ok('second window follows live, without the solution', !(await two.innerText('.rz-buehne')).includes('Lösung')); await two.close();
+  ok('no more hints once it is open', (await page.locator('.rz-buehne .rz-hinweis').count()) === 0);
   const b = await page.locator('.rz-verlassen').boundingBox();
   await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForTimeout(1400); await page.mouse.up();
   ok('long press leaves', (await page.locator('.rz-buehne').count()) === 0);

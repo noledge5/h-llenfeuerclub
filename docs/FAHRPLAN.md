@@ -55,12 +55,11 @@ Die Phasen 1 bis 11 (`reisen`) laufen parallel, weil alle Module denselben Vertr
 
 Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 
-1. Rätselgeräte laufen auf einem herumgereichten Tablet oder im zweiten Fenster, noch nicht auf den Handys der Gruppe.
-2. Freigegebenes Monsterwissen und Favoriten an mitgelieferten Einträgen gelten für alle Kampagnen gemeinsam.
-3. Zustände und Schaden verändern das Aussehen einer Figur noch nicht von selbst, und Ausrüstung wird per Knopf übernommen.
-4. Spieltisch: Trefferpunkte sind nicht im Rückgängig-Verlauf.
-5. Eigene Ressourcen und Schadensarten (Homebrew) fehlen in der Automatik.
-6. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft.
+1. Freigegebenes Monsterwissen und Favoriten an mitgelieferten Einträgen gelten für alle Kampagnen gemeinsam.
+2. Zustände und Schaden verändern das Aussehen einer Figur noch nicht von selbst, und Ausrüstung wird per Knopf übernommen.
+3. Spieltisch: Trefferpunkte sind nicht im Rückgängig-Verlauf.
+4. Eigene Ressourcen und Schadensarten (Homebrew) fehlen in der Automatik.
+5. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft.
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
@@ -80,3 +79,5 @@ Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 | 27.12.2026 | Szenenmusik startet nur das Modul `klang` über das Ereignis `scene.started`. | Sonst umgeht der direkte Aufruf den Schalter „Szenen“. |
 | 27.12.2026 | Bei widersprüchlichen Gewichten gilt die Zahl aus dem deutschen Regeltext. | SRD 5.1 und 5.2 weichen voneinander ab, gelesen wird der Text. |
 | 27.12.2026 | Eine Spielfigur mit `figureId` trägt kein eigenes Bild, der Spieltisch holt das runde Bild der Figur. | Änderungen an der Figur erscheinen sofort überall. |
+| 27.12.2026 | Rätsel stehen als eigener Modus auf der Bühne. Beamer und Handys zeigen dasselbe Gerät, alle bedienen es gemeinsam. | Eine Gruppe rät zusammen, und niemand muss ein Tablet herumreichen. |
+| 27.12.2026 | Ein Handy bekommt nur die öffentliche Ansicht eines Rätsels und schickt einzelne Züge. Ob ein Zug gilt, entscheidet das Gerät der Spielleitung. | Aus der Startzahl folgt die Lösung, beim Flammenfeld ist sogar der Spielstand die Lösung. |

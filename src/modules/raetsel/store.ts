@@ -1,9 +1,11 @@
 import { emit } from '@/core/bus';
-import { createEntity, db, newId, updateEntity } from '@/core/db';
+import { createEntity, db, getSetting, newId, setSetting, updateEntity } from '@/core/db';
 import { sound } from '@/core/sound';
+import { setStage, STAGE_DEFAULT, type StageState } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity, Id, MapObject } from '@/core/types';
-import { isSolved, newSeed, solution, startHints, startState, typeInfo, type Level, type PuzzleData, type PuzzleType, type State } from './logic';
+import { isSolved, newSeed, solution, startHints, startState, typeInfo, type Level, type PuzzleData, type PuzzleType } from './logic';
+import { applyMove } from './moves';
 import type { TrapData } from './traps';
 
 /** Entities from the "Neu" menu have no data yet. */
@@ -24,14 +26,34 @@ export async function rebuild(id: Id, type: PuzzleType, level: Level, seed?: str
   const d = freshPuzzle(type, level, seed);
   await updateEntity<'puzzle'>(id, (e) => { const old = e.data.type; e.secret = secretOf(type, level, d.seed); e.data = { ...e.data, ...d, intro: e.data.intro && old === type ? e.data.intro : typeInfo(type).intro }; if (!old || e.name === 'Neues Rätsel' || e.name === typeInfo(old).title) { e.name = typeInfo(type).title; e.summary = typeInfo(type).line; } });
 }
-export async function putState(e: Entity<'puzzle'>, state: State) {
-  const d = e.data, won = !d.solved && isSolved(d.type, d.level, d.seed, state);
-  await updateEntity<'puzzle'>(e.id, { data: won ? { state, solved: true, solvedAt: Date.now() } : { state } }, { version: false });
-  if (won) await announce(e);
+/** Somebody touches the machine. The move counts from the state that is stored now, so two people at once never undo each other. */
+export async function playPuzzle(id: Id, move: unknown, by?: string): Promise<boolean> {
+  let won = false;
+  const e = await updateEntity<'puzzle'>(id, (x) => {
+    const d = x.data, state = x.kind === 'puzzle' && d?.type ? applyMove(d, move) : null;
+    if (!state) return;
+    won = isSolved(d.type, d.level, d.seed, state);
+    Object.assign(d, won ? { state, solved: true, solvedAt: Date.now() } : { state });
+  }, { version: false });
+  if (won && e) await announce(e, by);
+  return won;
 }
-export async function announce(e: Entity<'puzzle'>) {
+const BEFORE = 'raetsel:davor';
+/** Puts the puzzle on the stage: beamer and phones show it, and everybody can touch it. */
+export async function showPuzzle(id: Id) {
+  const now = await getSetting<StageState>('stage', STAGE_DEFAULT);
+  if (now.mode !== 'raetsel') await setSetting(BEFORE, now);
+  await setStage({ mode: 'raetsel', entityId: id, assetId: null, title: undefined, text: undefined, camera: null });
+}
+/** Back to what the group saw before. */
+export async function hidePuzzle() {
+  if ((await getSetting<StageState>('stage', STAGE_DEFAULT)).mode !== 'raetsel') return;
+  const before = await getSetting<StageState | null>(BEFORE, null);
+  await setStage({ mode: 'titel', entityId: null, assetId: null, title: undefined, text: undefined, ...before });
+}
+export async function announce(e: Entity<'puzzle'>, by?: string) {
   sound.sfx('fanfare');
-  emit('note.logged', { text: `Rätsel gelöst: ${e.name}.${e.data.consequence ? ` ${e.data.consequence}` : ''}` }, e.campaignId);
+  emit('note.logged', { text: `Rätsel gelöst: ${e.name}${by ? `, die letzte Hand hatte ${by}` : ''}.${e.data.consequence ? ` ${e.data.consequence}` : ''}` }, e.campaignId);
   await setObject(e, 'gelöst');
 }
 /** State of the thing on the map that belongs to a puzzle or a trap. */

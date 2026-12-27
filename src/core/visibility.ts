@@ -10,7 +10,7 @@ import type { CombatState, ConditionId, Entity, FogOp, Id, InventoryEntry, Kind,
 export const mayKnow = (e: Entity, characterId?: Id | null) => !e.deletedAt && (e.visibility === 'players' || (!!characterId && !!e.knownBy?.includes(characterId)));
 
 /** Working material of the game master. Never leaves the device, whatever its visibility says. */
-const DM_ONLY: ReadonlySet<Kind> = new Set<Kind>(['scene', 'adventure', 'encounter', 'trap', 'todo', 'layout', 'automation', 'proposal', 'template', 'table', 'combat', 'playlist', 'sound', 'dicepreset', 'effect', 'dialogue']);
+const DM_ONLY: ReadonlySet<Kind> = new Set<Kind>(['scene', 'adventure', 'encounter', 'trap', 'puzzle', 'todo', 'layout', 'automation', 'proposal', 'template', 'table', 'combat', 'playlist', 'sound', 'dicepreset', 'effect', 'dialogue']);
 /** Kinds whose one-line summary is written for the table. For persons, places and monsters it is usually a note to self. */
 const PUBLIC_SUMMARY: ReadonlySet<Kind> = new Set<Kind>(['handout', 'lore', 'rule', 'spell', 'quest', 'event', 'species', 'class', 'background', 'feat', 'condition', 'feature', 'calendar']);
 
@@ -227,6 +227,16 @@ export function combatForPlayers(e: Entity<'combat'> | undefined | null): Public
     };
   });
   return { id: e.id, round: e.data.round, paused: e.data.status === 'pause', order, activeId: now && !now.hidden ? now.id : null };
+}
+
+// ------------------------------------------------------------------ puzzles
+
+/** The only way of a puzzle to the players, and only while it is on the stage. `device` is what can be seen of the machine. The puzzle module draws it up without the seed, because the seed is the answer. */
+export interface PublicPuzzle<V = any> { id: Id; name: string; intro?: string; hints: string[]; solved: boolean; /** what happens, once it is solved */ consequence?: string; picture?: Id | null; device: V }
+export function puzzleForPlayers<V>(e: Entity<any>, device: V): PublicPuzzle<V> | null {
+  if (e.deletedAt || e.kind !== 'puzzle') return null;
+  const d = e.data ?? {};
+  return { id: e.id, name: e.name, intro: d.intro, hints: (d.hints ?? []).filter((h: any) => h.shown && h.text).map((h: any) => h.text), solved: !!d.solved, consequence: d.solved ? d.consequence : undefined, picture: d.picture, device };
 }
 
 // ------------------------------------------------------------------ dice

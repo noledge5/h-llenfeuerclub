@@ -34,7 +34,17 @@ export const LEVELS = [{ value: '1', label: 'Leicht' }, { value: '2', label: 'Mi
 const ORD = ['erste', 'zweite', 'dritte', 'vierte'];
 export interface Clue { text: string; test: (c: number[]) => boolean }
 export const allCodes = (n: number) => Array.from({ length: 10 ** n }, (_, i) => String(i).padStart(n, '0').split('').map(Number));
+const locks = new Map<string, { code: number[]; clues: Clue[] }>();
+/** Finding clues tries every code, and a round with phones asks again after every touch. */
 export function numberLock(level: Level, seed: string): { code: number[]; clues: Clue[] } {
+  const key = level + seed, known = locks.get(key);
+  if (known) return known;
+  const made = makeLock(level, seed);
+  if (locks.size > 40) locks.clear();
+  locks.set(key, made);
+  return made;
+}
+function makeLock(level: Level, seed: string): { code: number[]; clues: Clue[] } {
   const r = seedRng(`zahlen${seed}`), n = level === 3 ? 4 : 3, code = Array.from({ length: n }, () => int(r, 0, 9));
   const strong: Clue[] = [], weak: Clue[] = [], sum = code.reduce((a, b) => a + b);
   strong.push({ text: `Alle Zahlen ergeben zusammen ${sum}.`, test: (c) => c.reduce((a, b) => a + b) === sum });
@@ -180,7 +190,7 @@ export function startState(type: PuzzleType, level: Level, seed: string): State 
     case 'kombi': return { guesses: [], cur: [] };
     case 'schiebe': return { tiles: slideStart(level, seed), moves: 0 };
     case 'runen': case 'klang': return { k: 2, misses: 0 };
-    case 'paare': return { found: [], turns: 0 };
+    case 'paare': return { found: [], open: [], turns: 0 };
     case 'labyrinth': return { at: 0, trail: [0] };
     case 'spiegel': return { m: mirrorPuzzle(level, seed).start };
     case 'hebel': return { open: firePresses(level, seed), moves: 0 };

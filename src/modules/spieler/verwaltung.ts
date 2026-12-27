@@ -13,6 +13,7 @@ import { visibleFor } from '@/modules/spieltisch/sicht';
 import { pruefeZug, reichweite } from './bewegung';
 import { CHAT, RUNDE, WUERFE, WURF, ZETTEL } from './boot';
 import { laufenderKampf } from './lokal';
+import { playPuzzle } from '@/modules/raetsel/store';
 import { bilderIn, bogenAenderung, type Quelle, rechteVon, reduceRunde, teileFuer, werte } from './projektion';
 import { httpAddress, type Leitung, type Leitungszustand, stuecke, verbinde, wsAddress } from './sync';
 import { type Ansage, type ChatMsg, RECHTE, type Runde, type Wunsch } from './typen';
@@ -172,6 +173,13 @@ export function starteLeitung(runde: Runde): () => void {
         let before = held.data.hp, after: CharacterData | undefined;
         await updateEntity<'character'>(held.id, (c) => { before = c.data.hp; const p = bogenAenderung(c.data, w.d, (l) => slots.find((s) => s.level === l)?.max ?? 0); if (p) Object.assign(c.data, p); after = c.data; });
         if (after && after.hp !== before) { const p = { entityId: held.id, name: held.name, amount: Math.abs(after.hp - before), hp: after.hp, maxHp: after.maxHp }; if (after.hp < before) emit('creature.damaged', p); else emit('creature.healed', p); }
+        return;
+      }
+      case 'raetsel': {
+        if (!rechte.raetseln) return void nein(von, 'Gerade löst jemand anderes das Rätsel.');
+        const stage = await getSetting<StageState>('stage', STAGE_DEFAULT);
+        if (stage.mode !== 'raetsel' || stage.entityId !== w.id) return;
+        if (await playPuzzle(w.id, w.zug, name)) toast(`Die Gruppe hat das Rätsel gelöst, die letzte Hand hatte ${name}.`, { tone: 'gut' });
         return;
       }
       case 'notiz': {

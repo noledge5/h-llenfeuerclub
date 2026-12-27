@@ -3,6 +3,7 @@ import { db, getSetting } from '@/core/db';
 import { STAGE_DEFAULT, stageForPlayers, type StageState, type StageView } from '@/core/stage';
 import type { Entity, Id } from '@/core/types';
 import { combatForPlayers, type PublicRoll } from '@/core/visibility';
+import { publicPuzzle } from '@/modules/raetsel/moves';
 import { WURF } from './boot';
 
 /** The running fight of a campaign, preferably the one on the shown map. */
@@ -15,6 +16,6 @@ export async function laufenderKampf(campaignId: Id | null, mapId?: Id | null): 
 export async function ladeBuehne(campaignId: Id | null): Promise<StageView> {
   const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), roll = await getSetting<PublicRoll | null>(WURF, null);
   const [campaign, entity] = await Promise.all([campaignId ? db.entities.get(campaignId) : undefined, stage.entityId ? db.entities.get(stage.entityId) : undefined]);
-  return stageForPlayers(stage, { campaign, entity, roll, combat: combatForPlayers(await laufenderKampf(campaignId, stage.mapId)) });
+  return stageForPlayers(stage, { campaign, entity, roll, puzzle: publicPuzzle(entity), combat: combatForPlayers(await laufenderKampf(campaignId, stage.mapId)) });
 }
 export const useBuehne = (campaignId: Id | null) => useLiveQuery(() => ladeBuehne(campaignId), [campaignId]);

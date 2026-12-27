@@ -32,6 +32,12 @@ try {
   const secret = await dm.evaluate(async () => { const d = await new Promise((r) => { const q = indexedDB.databases().then((l) => { const o = indexedDB.open(l.find((x) => x.name)?.name); o.onsuccess = () => r(o.result); }); void q; }); const all = await new Promise((r) => { const q = d.transaction('entities').objectStore('entities').getAll(); q.onsuccess = () => r(q.result); }); return all.filter((e) => e.campaignId && e.secret?.length > 30).map((e) => e.secret.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, x) => x ?? a).slice(0, 30)); });
   const leak = secret.filter((s) => lea.bytes().includes(JSON.stringify(s).slice(1, -1)) || tim.bytes().includes(JSON.stringify(s).slice(1, -1)));
   say(secret.length > 3 && lea.bytes().length > 500 && !leak.length, `keins der ${secret.length} Geheimnisse der Kampagne kam auf einem Handy an ${leak.join(' | ')}`);
+  // a puzzle for everybody: put on the stage by the game master, touched on one phone, seen on the other
+  await dm.evaluate(() => { location.hash = '#/m/raetsel'; }); await dm.getByRole('button', { name: /Flammenfeld/ }).click(); await dm.getByRole('button', { name: 'Der Gruppe zeigen' }).click();
+  await lea.p.getByRole('button', { name: 'Mitlösen' }).click(); await tim.p.getByRole('button', { name: 'Mitlösen' }).click();
+  const bowls = (p) => p.locator('.rz-spiel [aria-label^="Schale"]').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')).join()), was = await bowls(tim.p); await lea.p.locator('.rz-spiel').getByRole('button', { name: /^Schale 5,/ }).tap();
+  await tim.p.waitForFunction((old) => [...document.querySelectorAll('.rz-spiel [aria-label^="Schale"]')].map((x) => x.getAttribute('aria-label')).join() !== old, was); say(true, 'Rätsel: ein Griff am einen Handy, zu sehen am anderen');
+  say(!/"seed"|"open":\[/.test(lea.bytes() + tim.bytes()), 'das Rätsel kommt ohne Startzahl und Lösung an'); await shot(tim.p, 'runde-raetsel');
   await tim.p.reload(); await tim.p.locator('.rd-leben').waitFor(); say(true, 'nach dem Neuladen wieder in der Runde');
   say(!errors.length, `keine Fehler ${errors.slice(0, 3).join(' | ')}`);
 } catch (e) { say(false, e.stack.slice(0, 900)); console.log(errors.slice(0, 3)); } finally { await b.close(); srv.kill(); }

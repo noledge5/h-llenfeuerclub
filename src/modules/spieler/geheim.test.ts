@@ -42,6 +42,7 @@ const entities: Entity<any>[] = [
   make('item', 'trank', { ...pub, name: `${X} Gift`, body: X, data: { unidentified: { name: 'Blauer Trank' }, cursed: true, effect: X } }),
   make('handout', 'h', { ...pub, name: 'Brief', data: { text: 'Komm allein.', solution: X, steps: [{ text: X }] } }),
   make('handout', 'runen', { ...pub, name: 'Runen', body: X, data: { text: `${X} Klartext`, language: 'zwergisch' } }),
+  make('puzzle', 'tor', { ...pub, name: 'Flammentor', body: X, data: { type: 'hebel', level: 2, seed: `${X}42`, state: { open: [1, 0, 0, 0, 1, 0, 0, 0, 1], moves: 0 }, solved: false, intro: 'Schalen im Halbkreis.', consequence: `${X} Drache`, notiz: X, hints: [{ text: 'Berührt die Mitte.', shown: true }, { text: `${X} Hinweis`, shown: false }] } }),
   ...(['scene', 'encounter', 'trap', 'automation', 'proposal', 'todo', 'table', 'adventure'] as Kind[]).map((k) => make(k, k, { ...pub, name: `${X} ${k}`, body: X })),
 ];
 const combat = make('combat', 'kampf', { name: X, data: { status: 'laeuft', round: 2, turn: 0, reserve: [{ name: X }], hazards: [X], log: [{ id: '1', at: 0, round: 1, text: X }], combatants: [
@@ -58,7 +59,7 @@ const quelle = (stage: Partial<StageState>, more: Partial<Quelle> = {}): Quelle 
   chat: [{ id: '1', at: 1, von: 'leitung', name: 'Spielleitung', text: 'Willkommen' }, { id: '2', at: 2, von: 'leitung', name: 'Spielleitung', an: 'p2', text: `${X} nur für Tom` }, { id: '3', at: 3, von: 'p2', name: 'Tom', an: 'leitung', text: `${X} Ich klaue den Ring` }], bilder: new Map(), kartenbild: 'k-1', zettel: {}, ...more });
 
 describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
-  const stages: Partial<StageState>[] = [{ mode: 'titel' }, { mode: 'karte', mapId: 'karte' }, { mode: 'dialog', entityId: 'wirt' }, { mode: 'handout', entityId: 'h' }, { mode: 'handout', entityId: 'runen' }, { mode: 'handout', entityId: 'scene' }, { mode: 'bild', entityId: 'scene' }, { mode: 'dialog', entityId: 'verborgen', title: 'Eine Fremde' }, { mode: 'pause' }, { mode: 'schwarz' }];
+  const stages: Partial<StageState>[] = [{ mode: 'titel' }, { mode: 'karte', mapId: 'karte' }, { mode: 'dialog', entityId: 'wirt' }, { mode: 'handout', entityId: 'h' }, { mode: 'handout', entityId: 'runen' }, { mode: 'handout', entityId: 'scene' }, { mode: 'bild', entityId: 'scene' }, { mode: 'dialog', entityId: 'verborgen', title: 'Eine Fremde' }, { mode: 'raetsel', entityId: 'tor' }, { mode: 'raetsel', entityId: 'wirt' }, { mode: 'pause' }, { mode: 'schwarz' }];
   for (const id of ['p1', 'p3']) for (const s of stages) it(`${id === 'p1' ? 'mit Figur' : 'ohne Figur'}: ${s.mode} ${s.entityId ?? ''}`, () => {
     const text = JSON.stringify(teileFuer(id, quelle(s, { zettel: { [id]: { id: 'h', at: 5 } } })));
     expect(text).not.toContain(X);
@@ -73,6 +74,11 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     expect(teileFuer('p1', quelle({ mode: 'karte', mapId: 'karte' })).buehne.combat!.order.map((c) => [c.name, c.state, c.active])).toEqual([['Mira', 'verletzt', false], ['Goblin', 'verletzt', false]]);
     expect(t.runde.umfrage).toMatchObject({ meine: null, ergebnis: null });
     expect(bilderIn(t).has('k-1')).toBe(true); expect(bilderIn(t).has('voll-ohne-nebel')).toBe(false);
+  });
+  it('ein Rätsel kommt ohne Lösung an und nur, solange es auf der Bühne steht', () => {
+    const p = teileFuer('p1', quelle({ mode: 'raetsel', entityId: 'tor' })).buehne.puzzle!;
+    expect(p).toMatchObject({ id: 'tor', name: 'Flammentor', hints: ['Berührt die Mitte.'], solved: false }); expect(p.device.lit).toHaveLength(9); expect(JSON.stringify(p)).not.toContain('"open"');
+    expect(teileFuer('p1', quelle({ mode: 'titel', entityId: 'tor' })).buehne.puzzle).toBeUndefined();
   });
   it('geheimes Wissen einer Figur sieht nur sie', () => { const t = teileFuer('p2', quelle({})); expect(t.wissen.some((e) => e.id === 'nur-tarek')).toBe(true); expect(t.chat).toHaveLength(3); });
   it('geheime Würfe', () => { const r = { id: '1', expr: '1d20', total: 3, dice: [] }; expect(rollForPlayers({ ...r, secret: true })).toBe(null); expect(rollForPlayers(r)).toMatchObject({ total: 3 }); });
