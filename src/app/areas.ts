@@ -1,6 +1,6 @@
 import Throne from '~icons/game-icons/stone-throne';
 import Quill from '~icons/game-icons/quill-ink';
-import Globe from '~icons/game-icons/globe-ring';
+import Globe from '~icons/game-icons/world';
 import Anvil from '~icons/game-icons/anvil-impact';
 import Dice from '~icons/game-icons/dice-twenty-faces-twenty';
 import Books from '~icons/game-icons/bookshelf';

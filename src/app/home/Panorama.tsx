@@ -28,7 +28,7 @@ void main(){
   float crater=fbm(mn*2.6+11.)*.55+fbm(mn*6.+3.)*.25; float disc=smoothstep(R,R-.0035,r);
   vec3 moonCol=mix(vec3(1.,.93,.82),mix(uGlow,vec3(1.),.72),.4);
   float mv = mix(.25,1.,night);
-  col = mix(col, moonCol*(.62+.62*(1.-crater))*(.045+lit), disc*mv);
+  col = mix(col, moonCol*(.62+.62*(1.-crater))*(.045+lit), disc*mv*mix(.10+.90*lit,1.,night*.8));
   col += moonCol*(.26*exp(-r*7.)+.13*exp(-r*2.6))*mv*(.35+.65*sin(3.1416*uMoon));
   // clouds, lit from below by the great fire
   vec2 fd=(q2-uFire)*vec2(2.,1.); float fl=.84+.16*sin(uT*7.3)*sin(uT*3.1+1.)+.10*(n(vec2(uT*5.,1.))-.5);

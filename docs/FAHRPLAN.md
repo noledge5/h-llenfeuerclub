@@ -1,0 +1,66 @@
+# Fahrplan: was zuerst gebaut wird
+
+Grundlage ist die [Anleitung](ANLEITUNG.md) mit ihren 35 Abschnitten. Dieses Dokument ordnet sie, prüft die dort empfohlene Reihenfolge (Abschnitt 35) und hält Entscheidungen mit Begründung fest.
+
+## Ergebnis der Prüfung
+
+Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann Tisch, dann Glanz. Fünf Dinge habe ich verschoben.
+
+| Änderung | Warum |
+|---|---|
+| **Ereignisse und Automatik-Anschluss** von Phase 10 ins Fundament | Die Kettenreaktion „Drache besiegt“ braucht Ereignisse aus Kampf, Quests, Beute und Musik. Später müsste jedes Modul noch einmal angefasst werden. Der Regel-Editor selbst bleibt in Phase 10. |
+| **Geheimhaltung** von Phase 6 ins Fundament | „Verborgen“ und „öffentlich“ gehört an jeden Eintrag. Nachträglich eingebaut entstehen Lecks: ein vergessenes Feld genügt. |
+| **Globale Suche, Sichern und Übertragen** ins Fundament | Beides greift auf alle Daten zu. Ohne Sicherung sollte niemand eine echte Kampagne eintragen. |
+| **Monster, Zauber, Gegenstände** von Phase 7 vor den Kampf | Kampf, Begegnungen und Spieltisch sind ohne Inhalt leere Hüllen. |
+| **2D-Figuren** von Phase 13 nach Phase 7 | Der Spieltisch braucht Token vom ersten Tag an. Nur die 3D-Miniaturen bleiben spät. |
+
+## Rangfolge
+
+**A. Fundament.** Ein Datensystem, in dem jedes Ding mit jedem verknüpft werden kann. Ereignisse, Sichtbarkeit, Suche, Sicherung, Modul-Register, Startseite.
+
+**B. Ein Spielabend von Anfang bis Ende.** Abenteuer planen, Personen und Orte, Charakterbögen, Würfel, Karte mit Nebel, Kampf, Schirm. Erst wenn das trägt, lohnt sich der Rest.
+
+**C. Inhalt und Mitspielen.** Bestiarium, Zauber, Gegenstände, Regelwerk, Spieleransicht, Karteneditor, Generatoren.
+
+**D. Stimmung und Automatik.** Klang, Effekte, Licht, Wetter, Wenn-dann-Regeln.
+
+**E. Lebendige Welt.** Handel, Handwerk, Festungen, Reiche, Fraktionskriege.
+
+**F. Ausbau.** KI-Assistent, 3D-Tisch, Gemeinschaft.
+
+## Phasen und Module
+
+| Phase | Inhalt | Module | Abschnitte |
+|---|---|---|---|
+| 1 | Grundgerüst, Kampagnen, Sichern | `kampagnen`, `einstellungen`, Startseite | 1, 32, 34 |
+| 2 | Abenteuer, Welt, Personen, Quests | `abenteuer`, `welt`, `personen`, `fraktionen`, `zeitleiste`, `quests`, `handouts` | 2, 3, 11, 18, 23 |
+| 3 | Bögen, Regeln, Würfel | `charaktere`, `regelwerk`, `wuerfel` | 8, 12, 14, 15 |
+| 4 | 2D-Spieltisch | `spieltisch` | 5 |
+| 5 | Kampf, Schirm, Tracker, Sitzungen | `kampf`, `begegnungen`, `schirm`, `tracker`, `sitzungen`, `statistik`, `kalender` | 9, 13, 19, 20, 30 |
+| 6 | Spieleransicht und Mehrspieler | `spieler`, `server/` | 27 |
+| 7 | Monster, Zauber, Gegenstände, 2D-Figuren, Medien | `bestiarium`, `zauber`, `gegenstaende`, `figuren`, `medien` | 6, 10, 15, 16, 31 |
+| 8 | Karteneditor, Zufall, Rätsel | `karteneditor`, `generatoren`, `raetsel` | 4, 24, 25 |
+| 9 | Klang und Effekte | `klang`, `effekte` | 7, 22 |
+| 10 | Automatik, Kettenreaktionen | `automatik` | 29 |
+| 11 | Weltsimulation, Wirtschaft | `reisen`, `handel`, `festungen` | 17, 21, 28 |
+| 12 | KI-Assistent, Kampagnengedächtnis | `assistent` | 26, 33 |
+| 13 | 3D-Tisch und Miniaturen | `tisch3d` | 4, 5, 6, 33 |
+| 14 | Gemeinschaft und Erweiterungen | `gemeinschaft` | 32, 33 |
+
+Die Phasen 1 bis 11 (`reisen`) laufen parallel, weil alle Module denselben Vertrag nutzen ([ARCHITEKTUR.md](ARCHITEKTUR.md)). Die Startseite zeigt den echten Stand: Was fehlt, trägt ein Wachssiegel mit seiner Phase.
+
+## Was von dir nötig ist, bevor es gebaut werden kann
+
+- **KI-Assistent (12):** ein Zugang zu einem Sprachmodell und eine Entscheidung über Kosten und Datenschutz, gerade in der Schulgruppe.
+- **Mitschneiden von Gesprächen (26):** nur mit Zustimmung aller Beteiligten, bei Minderjährigen auch der Eltern. Deshalb bewusst ganz hinten.
+- **Online spielen über das Internet (27):** ein Ort, an dem der kleine Server läuft. Im selben WLAN geht es ohne.
+- **Offizielle Bücher (12):** Die App liefert nur freie Regeln aus dem SRD mit. Eigene Inhalte trägst du selbst ein.
+
+## Entscheidungen
+
+| Datum | Entscheidung | Grund |
+|---|---|---|
+| 27.12.2026 | Eulenbach liegt unverändert in `eulenbach/` und wird nicht angefasst. | Das Abenteuer wird noch zu Ende gespielt. Danach wird es als Kampagne in die neue App übernommen. |
+| 27.12.2026 | Alles läuft im Browser, Daten liegen lokal (IndexedDB). Kein Konto, kein Server nötig. | Funktioniert offline, in der Schule und ohne Datenschutzfragen. |
+| 27.12.2026 | Dauerhafte Folgen schlägt die Automatik vor, die Spielleitung bestätigt. Jede Automatik lässt sich einzeln abschalten. | Vorgabe der Anleitung (Abschnitte 9 und 26). |
+| 27.12.2026 | Regelinhalte nur aus SRD 5.1 und 5.2 (CC BY 4.0) oder selbst geschrieben. | Lizenz. |

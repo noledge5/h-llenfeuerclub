@@ -20,17 +20,20 @@ function range(seed: number, base: number, amp: number, freq: number, sharp: num
   const [c, g] = canvas();
   const n = noise1(seed), n2 = noise1(seed + 9);
   const h = (x: number) => { const v = n(x * freq, 6); const ridge = 1 - Math.abs(2 * v - 1); return base - amp * Math.pow(ridge, sharp) - bump(x) - 14 * n2(x * freq * 9, 3); };
-  const step = 3;
-  for (let x = 0; x < LW; x += step) {
-    const top = h(x), slope = (h(x + 10) - h(x - 10)) / 20;
-    const lit = Math.max(0, Math.min(1, 0.42 + slope * 0.95));
-    const grad = g.createLinearGradient(0, top, 0, top + 420);
-    const r = Math.round(30 + lit * 150), b = Math.round(Math.max(0, slope) * 190);
-    grad.addColorStop(0, `rgb(${Math.min(255, r + snow * 70)},0,${Math.min(255, b + 30)})`);
-    grad.addColorStop(0.16, `rgb(${r},0,${Math.round(b * 0.5)})`);
-    grad.addColorStop(1, `rgb(${Math.round(r * 0.55)},0,0)`);
-    g.fillStyle = grad;
-    g.fillRect(x, top, step + 1, LH - top);
+  // facets: light follows the slope near the crest, further down it widens and leans, so ridges fan out like real spurs
+  const cw = 4, ch = 7, tone = noise1(seed + 5), lean = noise1(seed + 6);
+  for (let x = 0; x < LW; x += cw) {
+    const top = h(x);
+    g.fillStyle = 'rgb(16,0,0)'; g.fillRect(x, top, cw + 1, LH - top);
+    for (let d = 0; d < 430 && top + d < LH; d += ch) {
+      const wide = 9 + d * 0.3, sx = x + (lean(d * 0.021 + x * 0.004, 3) - 0.5) * d * 1.5;
+      const slope = (h(sx + wide) - h(sx - wide)) / (2 * wide);
+      const rock = tone((x + d * 0.55) * 0.021, 3) * 0.55 + tone((x - d * 0.7) * 0.05 + 90, 2) * 0.45;
+      const lit = Math.max(0, Math.min(1, 0.3 + slope * 0.85 + (rock - 0.42) * 0.85)), fade = 1 - 0.55 * (d / 430);
+      const cap = snow * Math.max(0, 1 - d / (50 + 90 * rock)) * 75;
+      g.fillStyle = `rgb(${Math.min(255, Math.round((26 + lit * 145) * fade + cap))},0,${Math.min(255, Math.round((Math.max(0, slope) * 150 + 8) * fade * Math.max(0, 1 - d / 260) + cap * 0.7))})`;
+      g.fillRect(x, top + d, cw + 1, ch + 1);
+    }
   }
   // streaks: gullies that follow the slope
   const r = rng(seed + 3);
