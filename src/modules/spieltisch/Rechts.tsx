@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
+import { useAssetUrl } from '@/core/assets';
 import { emit } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
 import { isDice, roll } from '@/core/dice';

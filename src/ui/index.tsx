@@ -73,8 +73,8 @@ export function TextArea({ value, onChange, className, rows = 4, ...p }: Text & 
 }
 export function NumberInput({ value, onChange, min, max, step = 1, label, plain, className }: { value: number | undefined | null; onChange: (v: number) => void; min?: number; max?: number; step?: number; label?: string; plain?: boolean; className?: string }) {
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
-  const [v, set, flush] = useDraft<string>(value == null ? '' : String(value), (s) => { const n = Number(s.replace(',', '.')); if (s !== '' && Number.isFinite(n)) onChange(clamp(n)); });
-  const bump = (d: number) => onChange(clamp(Math.round((Number(v || 0) + d) * 1000) / 1000));
+  const [v, set, flush] = useDraft<string>(value == null ? '' : String(value).replace('.', ','), (s) => { const n = Number(s.replace(',', '.')); if (s !== '' && Number.isFinite(n)) onChange(clamp(n)); });
+  const bump = (d: number) => onChange(clamp(Math.round(((Number(v.replace(',', '.')) || 0) + d) * 1000) / 1000));
   const input = <input className={cx('eingabe', plain && 'schmal', className)} inputMode="decimal" aria-label={label} value={v} onChange={(e) => set(e.target.value)} onBlur={flush} onKeyDown={(e) => { if (e.key === 'Enter') flush(); if (e.key === 'ArrowUp') { e.preventDefault(); bump(step); } if (e.key === 'ArrowDown') { e.preventDefault(); bump(-step); } }} />;
   if (plain) return input;
   return <span className="zahl"><button type="button" aria-label={`${label ?? 'Wert'} verringern`} onClick={() => bump(-step)}>−</button>{input}<button type="button" aria-label={`${label ?? 'Wert'} erhöhen`} onClick={() => bump(step)}>+</button></span>;

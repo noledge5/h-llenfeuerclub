@@ -49,6 +49,19 @@ Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann T
 
 Die Phasen 1 bis 11 (`reisen`) laufen parallel, weil alle Module denselben Vertrag nutzen ([ARCHITEKTUR.md](ARCHITEKTUR.md)). Die Startseite zeigt den echten Stand: Was fehlt, trägt ein Wachssiegel mit seiner Phase.
 
+## Stand am 27.12.2026
+
+33 Module sind gebaut: alle aus den Phasen 1 bis 10, dazu `reisen`. Versiegelt bleiben `handel`, `festungen`, `assistent`, `tisch3d` und `gemeinschaft`.
+
+Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
+
+1. Rätselgeräte laufen auf einem herumgereichten Tablet oder im zweiten Fenster, noch nicht auf den Handys der Gruppe.
+2. Freigegebenes Monsterwissen und Favoriten an mitgelieferten Einträgen gelten für alle Kampagnen gemeinsam.
+3. Zustände und Schaden verändern das Aussehen einer Figur noch nicht von selbst, und Ausrüstung wird per Knopf übernommen.
+4. Spieltisch: Trefferpunkte sind nicht im Rückgängig-Verlauf.
+5. Eigene Ressourcen und Schadensarten (Homebrew) fehlen in der Automatik.
+6. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft.
+
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
 - **KI-Assistent (12):** ein Zugang zu einem Sprachmodell und eine Entscheidung über Kosten und Datenschutz, gerade in der Schulgruppe.
@@ -64,3 +77,6 @@ Die Phasen 1 bis 11 (`reisen`) laufen parallel, weil alle Module denselben Vertr
 | 27.12.2026 | Alles läuft im Browser, Daten liegen lokal (IndexedDB). Kein Konto, kein Server nötig. | Funktioniert offline, in der Schule und ohne Datenschutzfragen. |
 | 27.12.2026 | Dauerhafte Folgen schlägt die Automatik vor, die Spielleitung bestätigt. Jede Automatik lässt sich einzeln abschalten. | Vorgabe der Anleitung (Abschnitte 9 und 26). |
 | 27.12.2026 | Regelinhalte nur aus SRD 5.1 und 5.2 (CC BY 4.0) oder selbst geschrieben. | Lizenz. |
+| 27.12.2026 | Szenenmusik startet nur das Modul `klang` über das Ereignis `scene.started`. | Sonst umgeht der direkte Aufruf den Schalter „Szenen“. |
+| 27.12.2026 | Bei widersprüchlichen Gewichten gilt die Zahl aus dem deutschen Regeltext. | SRD 5.1 und 5.2 weichen voneinander ab, gelesen wird der Text. |
+| 27.12.2026 | Eine Spielfigur mit `figureId` trägt kein eigenes Bild, der Spieltisch holt das runde Bild der Figur. | Änderungen an der Figur erscheinen sofort überall. |

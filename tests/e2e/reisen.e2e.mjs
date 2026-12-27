@@ -17,7 +17,7 @@ export default async ({ open, ok }) => {
   await p.getByRole('button', { name: 'Offenes würfeln' }).click(); await p.waitForTimeout(1200); await t.shot('reisen-tag');
   const before = await state();
   ok(before.j.today.nav && before.j.today.day && before.j.today.night && before.have.nahrung === 12, 'Würfeln entscheidet den Tag, ändert aber keine Vorräte');
-  await p.getByLabel('Verlorene Stunden', { exact: true }).fill('0'); await p.getByLabel('Gefundene Rationen', { exact: true }).fill('2'); await p.getByLabel('Strecke heute in Kilometern', { exact: true }).fill('20'); await p.waitForTimeout(700);
+  await p.getByLabel('Verlorene Stunden', { exact: true }).fill('0'); await p.getByLabel('Gefundene Rationen', { exact: true }).fill('2'); await p.waitForTimeout(700); await p.getByLabel('Strecke heute in Kilometern', { exact: true }).fill('20'); await p.waitForTimeout(700);
   await p.locator('.rei-tag').screenshot({ path: `${process.env.SHOTS ?? 'tests/out'}/reisen-tag-ganz.png` });
   await p.getByRole('button', { name: 'Tag 1 abschließen' }).click(); await p.waitForTimeout(1200);
   const after = await state();

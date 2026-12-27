@@ -20,7 +20,10 @@ export const useDice3d = () => useSetting<boolean>('wuerfel-3d', true);
  * `stay` keeps dice and result on the table until the next roll.
  */
 export function useShow(host: RefObject<HTMLElement | null>, rolls: RollEvent[] | null, at: number, o: { stay?: boolean; surface?: boolean; skin?: string; onDone?: () => void; /** false = players see a blind roll without numbers */ open?: boolean }) {
-  const [phase, setPhase] = useState<Phase>('leer');
+  // The phase belongs to one roll. A new roll counts as rolling from its first frame, otherwise its result flashes up before the dice move.
+  const [state, setState] = useState<{ phase: Phase; rolls: RollEvent[] | null; at: number }>({ phase: 'leer', rolls: null, at: -1 }), current = useRef({ rolls, at });
+  const setPhase = (p: Phase) => setState({ phase: p, ...current.current });
+  const phase: Phase = state.rolls === rolls && state.at === at ? state.phase : rolls?.length ? 'rollt' : 'leer';
   const [on3d] = useDice3d(), [chosen] = useDiceSkin(), skin = o.skin ?? chosen;
   const arena = useRef<DiceArena | null>(null), timers = useRef<ReturnType<typeof setTimeout>[]>([]), run = useRef(0);
   const opt = useRef(o); opt.current = o;
@@ -36,7 +39,7 @@ export function useShow(host: RefObject<HTMLElement | null>, rolls: RollEvent[] 
   }, [rolls]);
 
   useEffect(() => {
-    clear();
+    clear(); current.current = { rolls, at };
     const id = ++run.current;
     if (!rolls?.length) { setPhase('leer'); arena.current?.clear(); return; }
     setPhase('rollt');

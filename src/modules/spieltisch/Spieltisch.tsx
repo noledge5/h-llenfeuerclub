@@ -92,6 +92,8 @@ function Table({ map }: { map: Entity<'map'> }) {
   const set = useMemo(() => ({ ...SETTINGS, ...saved }), [saved]);
   const [sel, setSel] = useState<Id[]>([]), [pick, setPick] = useState<Pick>(null);
   const [left, setLeft] = useState(wide), [right, setRight] = useState(wide), [help, setHelp] = useState(false), [preview, setPreview] = useState(false), [weather, setWeather] = useState(false);
+  // turning a tablet upright would leave both side panels lying over the map
+  useEffect(() => { let was = wide(); const f = () => { const now = wide(); if (was && !now) { setLeft(false); setRight(false); } was = now; }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const patch = (p: Partial<ToolSettings>) => setSaved({ ...saved, ...p });
   const tokens = m.tokens.filter((t) => sel.includes(t.id)), one = tokens.length === 1 ? tokens[0] : undefined;
   const entity = useEntity<any>(one?.entityId);

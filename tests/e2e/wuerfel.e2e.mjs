@@ -26,10 +26,13 @@ export default async ({ open, ok }) => {
   await p.keyboard.press('Escape'); await p.locator('.wu-schale').press('Escape').catch(() => {});
 
   await p.goto(`${p.url().split('#')[0]}#/m/wuerfel`); await p.waitForSelector('.wu-tisch canvas');
-  await p.locator('.wu-eingabe').fill('1W20+2'); await p.locator('.wu-wurf').click();
+  await p.locator('.wu-eingabe').fill('1W20+2');
+  await p.evaluate(() => { const box = document.querySelector('.wu-ergebnis'); window.sums = []; new MutationObserver(() => { const t = box.querySelector('.wu-summe')?.textContent; if (/1W20\+2/.test(box.textContent) && !/Zuletzt/.test(box.textContent)) window.sums.push(t); }).observe(box, { childList: true, subtree: true, characterData: true }); });
+  await p.locator('.wu-wurf').click();
   await p.waitForFunction(() => { const t = document.querySelector('.wu-ergebnis')?.textContent ?? ''; return /1W20\+2/.test(t) && !/Zuletzt|\?/.test(t); }, null, { timeout: 60000 });
   const r = await lastRoll(p);
   ok(r.total === r.dice[0].value + 2 && (await p.locator('.wu-ergebnis .wu-summe').innerText()) === String(r.total), 'Tisch und Protokoll sind gleich');
+  ok(await p.evaluate(() => window.sums[0] === '?'), 'das Ergebnis steht nie vor dem Wurf da');
   await p.getByRole('button', { name: /als Makro|Neues Makro/ }).click();
   await p.locator('.dialog').getByLabel('Name').fill('Armbrust'); await p.waitForTimeout(500); await p.locator('.dialog').getByRole('button', { name: 'Schließen' }).click();
   await p.locator('.wu-makro', { hasText: 'Armbrust' }).locator('button').first().click(); await p.waitForTimeout(200);
