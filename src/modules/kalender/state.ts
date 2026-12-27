@@ -47,7 +47,7 @@ export async function setWeather(id: Id, weather: Weather) {
 export async function passTime(id: Id, minutes: number, cal: CalendarData, what?: string) {
   await advanceTime(id, minutes);
   const c = (await db.entities.get(id)) as Entity<'campaign'>;
-  toast(`${what ? `${what}: ` : ''}${minutes < 0 ? 'zurück um ' : ''}${formatDuration(Math.abs(minutes))}. Es ist ${formatTime(c.data.time, cal)} Uhr.`, { action: { label: 'Rückgängig', run: () => void advanceTime(id, -minutes) } });
+  toast(`${what ? `${what}: ` : ''}${formatDuration(Math.abs(minutes))} ${minutes < 0 ? 'zurück' : 'vergangen'}, es ist ${formatTime(c.data.time, cal)} Uhr`, { action: { label: 'Rückgängig', run: () => void advanceTime(id, -minutes) } });
 }
 export async function rest(c: Entity<'campaign'>, kind: 'kurz' | 'lang', cal: CalendarData) {
   await passTime(c.id, kind === 'kurz' ? 60 : 480, cal, kind === 'kurz' ? 'Kurze Rast' : 'Lange Rast');

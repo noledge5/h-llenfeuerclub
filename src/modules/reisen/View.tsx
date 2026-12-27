@@ -1,6 +1,5 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { campaignCalendar, formatDate } from '@/core/clock';
+import { formatDate } from '@/core/clock';
 import { deleteEntity, restoreEntity, updateEntity } from '@/core/db';
 import type { ModuleViewProps } from '@/core/registry';
 import { navigate } from '@/core/router';
@@ -33,10 +32,9 @@ export default function ReisenView({ id }: ModuleViewProps) {
 }
 
 function Detail({ j, all, fresh, t }: { j: Journey; all: Journey[]; fresh: React.ReactNode; t: ReturnType<typeof useTravel> }) {
-  const d = j.data, ready = t.legs.length > 0, goal = d.stops[d.stops.length - 1], done = d.status === 'angekommen' || d.status === 'abgebrochen';
+  const d = j.data, ready = t.legs.length > 0, goal = d.stops[d.stops.length - 1], cal = t.cal, done = d.status === 'angekommen' || d.status === 'abgebrochen';
   const [tab, setTab] = useState<Tab>(d.status === 'unterwegs' ? 'tag' : done ? 'buch' : 'route');
   useEffect(() => { if (d.status === 'angekommen') setTab('buch'); }, [d.status]);
-  const cal = useLiveQuery(() => campaignCalendar(t.campaign), [t.campaign?.data.calendarId]);
   const ahead = ready && !done ? camps(t.legs, d.progress, d, t.off.includes('wetter') ? 1 : t.fx.speed) : [], tr = transportById(d.transport), rules = t.campaign!.data.rules;
   const wrong = tr.where === 'wasser' && t.legs.some((l) => l.terrain !== 'wasser') ? 'Das Boot braucht Wasser: Stelle das Gelände der Strecken um.' : tr.where === 'land' && t.legs.some((l) => l.terrain === 'wasser') ? 'Eine Strecke führt über Wasser. Dafür braucht die Gruppe ein Boot.' : '';
   return <Page className="rei">

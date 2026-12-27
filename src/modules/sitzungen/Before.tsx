@@ -13,7 +13,7 @@ import type { Entity, SessionData } from '@/core/types';
 import { Button, Chip, EntityChip, EntityPicker, Field, kindInfo, NumberInput, Panel, Select, TextInput } from '@/ui';
 import { toast } from '@/core/store';
 import { download, toIcs } from './ics';
-import { type Check, checks, needsOf, type Session, startSession, TEMPLATES, whenText } from './logic';
+import { type Check, checks, needsOf, planned, type Session, startSession, TEMPLATES, whenText } from './logic';
 import { Candle, CheckList } from './parts';
 
 const local = (ms?: number | null) => { if (!ms) return ''; const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
@@ -30,11 +30,11 @@ export function Before({ session: s, running }: { session: Session; running?: Se
     return { scenes, needs: needsOf(scenes, new Map([...got, ...maps].map((e) => [e.id, e])), extra) };
   }, [sceneIds.join(), extra.join()]);
   const people: string[] = d.participants ?? [], known = heroes.map((h) => h.data.player || h.name).filter((n) => !people.includes(n));
-  const ics = () => { download(`${s.name.replace(/[^\wäöüÄÖÜß-]+/g, '-')}.ics`, toIcs({ uid: s.id, start: d.date!, minutes: d.plannedMin ?? 180, title: `${campaign?.name ?? 'Spielabend'}: ${s.name}`, location: d.place, description: people.length ? `Mit dabei: ${people.join(', ')}` : undefined })); toast('Kalenderdatei gespeichert. Verschick sie an Deine Runde.', { tone: 'gut' }); };
+  const ics = () => { download(`${s.name.replace(/[^\wäöüÄÖÜß-]+/g, '-')}.ics`, toIcs({ uid: s.id, start: d.date!, minutes: planned(d), title: `${campaign?.name ?? 'Spielabend'}: ${s.name}`, location: d.place, description: people.length ? `Mit dabei: ${people.join(', ')}` : undefined })); toast('Kalenderdatei gespeichert. Verschick sie an Deine Runde.', { tone: 'gut' }); };
   return <>
     <section className="sitz-buehne"><Candle rest={1} lit={!!d.date && Math.abs(d.date - Date.now()) < 864e5} />
       <div className="sitz-termin"><h2>{d.date ? whenText(d.date).replace(/^./, (c) => c.toUpperCase()) : 'Noch kein Termin'}</h2>{d.date && <p>{new Date(d.date).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} Uhr</p>}
-        <div className="sitz-felder"><Field label="Wann"><input type="datetime-local" className="eingabe" value={local(d.date)} onChange={(e) => set({ date: e.target.value ? new Date(e.target.value).getTime() : null })} /></Field><Field label="Wo"><TextInput value={d.place} placeholder="Raum, Adresse, online" onChange={(place) => set({ place })} /></Field><Field label="Geplante Minuten"><NumberInput label="Geplante Minuten" min={15} step={15} value={d.plannedMin ?? 180} onChange={(plannedMin) => set({ plannedMin })} /></Field></div></div>
+        <div className="sitz-felder"><Field label="Wann"><input type="datetime-local" className="eingabe" value={local(d.date)} onChange={(e) => set({ date: e.target.value ? new Date(e.target.value).getTime() : null })} /></Field><Field label="Wo"><TextInput value={d.place} placeholder="Raum, Adresse, online" onChange={(place) => set({ place })} /></Field><Field label="Geplante Minuten"><NumberInput label="Geplante Minuten" min={15} step={15} value={planned(d)} onChange={(plannedMin) => set({ plannedMin })} /></Field></div></div>
       <div className="sitz-start">{running && running.id !== s.id ? <p>Gerade läuft {running.name}. Beende sie zuerst.</p> : <Button variant="haupt" size="gross" icon={Play} onClick={() => void startSession(s)}>Sitzung starten</Button>}<Button icon={CalendarPlus} disabled={!d.date} onClick={ics}>Kalenderdatei (.ics)</Button></div></section>
     <div className="sitz-spalten">
       <Panel title="Checkliste" icon={Todo} actions={<Select className="sitz-vorlage" label="Vorlage einfügen" value="" empty="Vorlage einfügen" options={TEMPLATES.map((t) => ({ value: t.id, label: t.label }))} onChange={(v) => { const t = TEMPLATES.find((x) => x.id === v); if (t) { const have = new Set((d.checklist ?? []).map((c) => c.text)); set({ checklist: [...(d.checklist ?? []), ...checks(t.items.filter((x) => !have.has(x)))] }); } }} />}>

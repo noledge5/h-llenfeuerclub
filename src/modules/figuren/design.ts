@@ -19,7 +19,7 @@ export interface Design {
 export type Key = keyof Design;
 type O = [string, string][];
 export const OPTIONS: Partial<Record<Key, O>> = {
-  spezies: [['mensch', 'Mensch'], ['elf', 'Elf'], ['zwerg', 'Zwerg'], ['halbling', 'Halbling'], ['gnom', 'Gnom'], ['ork', 'Ork'], ['tiefling', 'Tiefling'], ['drachenbluetig', 'Drachenblütig'], ['goliath', 'Goliath'], ['goblin', 'Goblin'], ['skelett', 'Skelett']],
+  spezies: [['mensch', 'Mensch'], ['elf', 'Elf'], ['zwerg', 'Zwerg'], ['halbling', 'Halbling'], ['gnom', 'Gnom'], ['ork', 'Ork'], ['tiefling', 'Tiefling'], ['drachenbluetig', 'Drachenblütig'], ['goliath', 'Goliath'], ['goblin', 'Goblin'], ['skelett', 'Skelett'], ['wolf', 'Wolf'], ['drache', 'Drache'], ['spinne', 'Spinne']],
   koerper: [['schmal', 'Schmal'], ['sportlich', 'Sportlich'], ['kraeftig', 'Kräftig'], ['rund', 'Rund'], ['kurvig', 'Kurvig']],
   pose: [['stand', 'Stand'], ['angriff', 'Angriff'], ['zaubern', 'Zaubern'], ['verteidigung', 'Verteidigung'], ['schleichen', 'Schleichen'], ['gefallen', 'Gefallen']],
   gesicht: [['oval', 'Oval'], ['kantig', 'Kantig'], ['rund', 'Rund'], ['schmal', 'Schmal'], ['alt', 'Alt']],
@@ -41,6 +41,8 @@ export const OPTIONS: Partial<Record<Key, O>> = {
   effekt: [['keiner', 'Keiner'], ['glut', 'Leuchten'], ['flammen', 'Flammen'], ['frost', 'Frost'], ['runen', 'Runenkreis'], ['heilig', 'Heiliges Licht'], ['schatten', 'Schatten']],
   sockel: [['stein', 'Stein'], ['gras', 'Gras'], ['holz', 'Holz'], ['lava', 'Lava'], ['schnee', 'Schnee'], ['knochen', 'Knochen']],
 };
+/** species drawn as an animal: no clothes, hair or gear */
+export const KREATUREN = ['wolf', 'drache', 'spinne'];
 export const labelOf = (k: Key, v: string) => OPTIONS[k]?.find(([id]) => id === v)?.[1] ?? v;
 
 export const HAUT = ['#f6d3b3', '#eab78f', '#d39a6a', '#b0744a', '#8a5433', '#5e3823', '#3f271c', '#8fae62', '#5f8a4c', '#5e7d86', '#7f93b5', '#b0474a', '#8d3553', '#7a5aa8', '#c9a13f', '#b7c4cf', '#8d8a92', '#e5dcc3'];
@@ -85,6 +87,9 @@ export const SPEZIES: Record<string, Partial<Design>> = {
   drachenbluetig: { hoerner: 'geschwungen', hornFarbe: '#d8c79a', schwanz: 'drache', koerper: 'kraeftig', haut: '#c9a13f', frisur: 'glatze', bart: 'keiner', augen: '#ff5a4a' },
   goliath: { hoerner: 'keine', schwanz: 'keiner', koerper: 'kraeftig', gesicht: 'kantig', haut: '#8d8a92', frisur: 'glatze', tattoo: 'stamm', tattooFarbe: '#3b3a4a', ausdruck: 'ruhig' },
   goblin: { hoerner: 'keine', schwanz: 'keiner', koerper: 'schmal', gesicht: 'schmal', haut: '#5f8a4c', frisur: 'glatze', bart: 'keiner', augen: '#ffd76b', ausdruck: 'froh', kleidung: 'lumpen' },
+  wolf: { haut: '#7d7686', augen: '#ffd76b', schwanz: 'keiner', fluegel: 'keine', hoerner: 'keine' },
+  drache: { haut: '#a8323a', augen: '#ffd76b', hoerner: 'geschwungen', hornFarbe: '#d8c79a', schwanz: 'keiner', fluegel: 'keine', fluegelFarbe: '#7c2230' },
+  spinne: { haut: '#4c4350', augen: '#ff5a4a', stoff: '#b0442b', schwanz: 'keiner', fluegel: 'keine', hoerner: 'keine' },
   skelett: { hoerner: 'keine', schwanz: 'keiner', koerper: 'schmal', haut: '#e5dcc3', frisur: 'glatze', bart: 'keiner', augen: '#6fc8ff', kleidung: 'lumpen', tattoo: 'keins', narbe: 'keine' },
 };
 /** Gear by class (names as in the character sheet, also English ids). */
@@ -112,6 +117,9 @@ export const TYPEN: { id: string; name: string; w: Partial<Design> }[] = [
   { id: 'skelett', name: 'Skelett', w: { spezies: 'skelett', kleidung: 'lumpen', rechts: 'schwert', links: 'rundschild', kopf: 'helm', umhang: 'zerrissen', stoff: '#4c4350', stoff2: '#241d2c', metall: '#7f9a8c', umhangFarbe: '#3a2f3f', effekt: 'keiner', sockel: 'knochen', pose: 'verteidigung', wappen: 'keins', zubehoer: [] } },
   { id: 'geist', name: 'Geist', w: { spezies: 'mensch', kleidung: 'robe', koerper: 'schmal', rechts: 'nichts', links: 'nichts', kopf: 'nichts', umhang: 'zerrissen', haut: '#b7d4dc', haar: '#dfeef2', frisur: 'lang', stoff: '#7fa3b0', stoff2: '#4c6a78', akzent: '#dff6ff', umhangFarbe: '#5a7f90', augen: '#e8fbff', effekt: 'glut', effektFarbe: '#6fc8ff', unsichtbar: true, pose: 'zaubern', sockel: 'stein', zubehoer: [] } },
 ];
+export const TIERE: { id: string; name: string; w: Partial<Design> }[] = [
+  { id: 'wolf', name: 'Wolf', w: { spezies: 'wolf', sockel: 'gras' } }, { id: 'drache', name: 'Drache', w: { spezies: 'drache', sockel: 'lava', vergroessert: true } }, { id: 'spinne', name: 'Riesenspinne', w: { spezies: 'spinne', sockel: 'knochen' } },
+];
 export function preset(w: Partial<Design>, base: Partial<Design> = {}): Design {
   const s = w.spezies ?? base.spezies ?? 'mensch';
   return complete({ ...SPEZIES[s], ...base, ...w, spezies: s });
@@ -128,6 +136,10 @@ export const GRUPPEN: { id: string; name: string; keys: Key[] }[] = [
   { id: 'extras', name: 'Extras', keys: ['zubehoer', 'fluegel', 'fluegelFarbe', 'schwanz'] },
   { id: 'magie', name: 'Magie & Sockel', keys: ['effekt', 'effektFarbe', 'sockel', 'ring'] },
 ];
+/** the few things a beast can change */
+export const TIERGRUPPEN: typeof GRUPPEN = [{ id: 'volk', name: 'Wesen', keys: ['spezies', 'groesse', 'haut', 'augen', 'hoerner', 'hornFarbe', 'fluegelFarbe', 'stoff'] }, GRUPPEN[7]];
+/** Wild shape: the same person as an animal, in the colour of the hair. Pure. */
+export const wildform = (design: Record<string, any>, tier: string): Design => { const d = complete(design); return KREATUREN.includes(tier) ? { ...d, ...SPEZIES[tier], spezies: tier, haut: tier === 'drache' ? d.haut : d.haar, augen: d.augen } : d; };
 const pickFrom = <T,>(a: T[], r: () => number) => a[Math.floor(r() * a.length)];
 const COLORS: Partial<Record<Key, string[]>> = { haut: HAUT, haar: HAAR, stoff: STOFF, stoff2: STOFF, leder: LEDER, metall: METALL, akzent: METALL.concat(STOFF.slice(0, 4)), umhangFarbe: STOFF, augen: ['#5c3d23', '#3f6b3a', '#3f6fae', '#8b8072', '#c98a2b'], tattooFarbe: STOFF, hornFarbe: ['#3a2a35', '#d8c79a', '#6b5a4a', '#1d1620'], fluegelFarbe: STOFF, effektFarbe: LICHT, ring: ['#e5bd68', '#b9c0cc', '#f0585c', '#63cdaa', '#8fb6ff'] };
 export const colorsFor = (k: Key) => COLORS[k];
@@ -137,6 +149,7 @@ export function randomDesign(opts: { spezies?: string; klasse?: string; keep?: P
   const r = random(opts.seed ?? Math.floor(Math.random() * 1e6)); r();
   const s = opts.keep?.spezies ?? findOption('spezies', opts.spezies) ?? pickFrom(['mensch', 'mensch', 'elf', 'zwerg', 'halbling', 'gnom', 'ork', 'tiefling', 'drachenbluetig', 'goliath'], r);
   const k = findClass(opts.klasse) ?? pickFrom(KLASSEN, r);
+  if (KREATUREN.includes(s)) { const own = SPEZIES[s]; return complete({ ...own, spezies: s, haut: pickFrom(s === 'drache' ? ['#a8323a', '#2c5a45', '#2f4488', '#4c4350', '#dfe6ea', '#c9a13f', '#a8713f'] : s === 'wolf' ? ['#7d7686', '#3a3440', '#a08663', '#e9e4dc', '#6b4a35'] : ['#4c4350', '#3a2519', '#2c5a45', '#5a1622'], r), stoff: pickFrom(STOFF.slice(0, 9), r), fluegelFarbe: pickFrom(STOFF.slice(0, 9), r), sockel: pickFrom(OPTIONS.sockel!, r)[0], vergroessert: s === 'drache', ...opts.keep }); }
   const human = s === 'mensch' || s === 'halbling' || s === 'zwerg' || s === 'gnom' || s === 'elf';
   const base = preset(k.w, { ...SPEZIES[s], spezies: s });
   const own = SPEZIES[s];
@@ -161,7 +174,7 @@ export function randomPart(d: Design, keys: Key[], seed = Math.random() * 1e6): 
   const r = random(seed), out: any = { ...d }; r();
   const src: any = randomDesign({ seed: r() * 1e6, keep: { spezies: d.spezies } });
   for (const k of keys) {
-    if (k === 'spezies') { const s = pickFrom(OPTIONS.spezies!, r)[0]; Object.assign(out, SPEZIES[s], { spezies: s }); }
+    if (k === 'spezies') { const s = pickFrom(OPTIONS.spezies!.filter(([x]) => !KREATUREN.includes(x)), r)[0]; Object.assign(out, SPEZIES[s], { spezies: s }); }
     else if (k === 'groesse') out.groesse = 0.92 + r() * 0.16;
     else if (k === 'zubehoer') out.zubehoer = OPTIONS.zubehoer!.map(([id]) => id).filter(() => r() < 0.22);
     else if (k === 'haut' || k === 'bart') out[k] = src[k];
@@ -176,7 +189,7 @@ export function findOption(k: Key, name?: string): string | undefined {
   if (!name) return undefined;
   const n = norm(name);
   const list = OPTIONS[k] ?? [];
-  return (list.find(([id, l]) => id === n || norm(l) === n) ?? list.find(([id, l]) => n.includes(id) || n.includes(norm(l)) || (k === 'spezies' && ((id === 'drachenbluetig' && /drach|dragon/.test(n)) || (id === 'ork' && /or[ck]/.test(n)) || (id === 'elf' && /elf|elv/.test(n)) || (id === 'mensch' && /human/.test(n)) || (id === 'zwerg' && /dwarf/.test(n)) || (id === 'gnom' && /gnome/.test(n)) || (id === 'skelett' && /skelet/.test(n))))))?.[0];
+  return (list.find(([id, l]) => id === n || norm(l) === n) ?? list.find(([id, l]) => n.includes(id) || n.includes(norm(l)) || (k === 'spezies' && ((id === 'drachenbluetig' && /drach.*blu|dragonborn/.test(n)) || (id === 'ork' && /or[ck]/.test(n)) || (id === 'elf' && /elf|elv/.test(n)) || (id === 'mensch' && /human/.test(n)) || (id === 'zwerg' && /dwarf/.test(n)) || (id === 'gnom' && /gnome/.test(n)) || (id === 'skelett' && /skelet/.test(n)) || (id === 'drache' && /drach|dragon|wyrm|wyvern/.test(n)) || (id === 'spinne' && /spider/.test(n))))))?.[0];
 }
 export function findClass(name?: string) {
   if (!name) return undefined;

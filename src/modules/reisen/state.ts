@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { advanceTime, DAY, formatDuration, minutesUntil } from '@/core/clock';
+import { advanceTime, campaignCalendar, DAY, formatDuration, minutesUntil } from '@/core/clock';
 import { emit } from '@/core/bus';
 import { createEntity, db, newId, updateEntity } from '@/core/db';
 import { useCampaign, useEntities, useEntity } from '@/core/hooks';
@@ -19,6 +19,7 @@ export function useJourneys() { return useEntities('journey', { scope: 'kampagne
 export function useTravel(j?: Journey) {
   const campaign = useCampaign(), map = useEntity<'map'>(j?.data.mapId);
   const party = useLiveQuery(async () => ((await db.entities.bulkGet(campaign?.data.party ?? [])) as (Entity<'character'> | undefined)[]).filter((x): x is Entity<'character'> => !!x && !x.deletedAt), [String(campaign?.data.party)]) ?? [];
+  const cal = useLiveQuery(() => campaignCalendar(campaign), [campaign?.data.calendarId]);
   const scale = map ? kmPerCell(map.data) : null, legs = legsOf(j?.data.stops ?? [], scale);
   const weather: Weather = campaign?.data.weather ?? { kind: 'klar', temperature: 14 }, off = j?.data.off ?? [];
   const fx = off.includes('wetter') ? { ...weatherEffects({ kind: 'klar', temperature: 14 }), travel: [], fight: [] } : weatherEffects(weather);
@@ -28,7 +29,7 @@ export function useTravel(j?: Journey) {
   const have = (campaign?.data.vorraete ?? {}) as { nahrung?: number; wasser?: number };
   const supply = consume(have, need, off.includes('suche') ? 0 : today.forage?.found);
   const watchers = (j?.data.watch.length ? j.data.watch.map((id) => party.find((p) => p.id === id)).filter((x): x is Entity<'character'> => !!x) : party);
-  return { campaign, map, party, scale, legs, total: totalKm(legs), weather, fx, people, need, plan, have, supply, watchers, off, today };
+  return { campaign, cal, map, party, scale, legs, total: totalKm(legs), weather, fx, people, need, plan, have, supply, watchers, off, today };
 }
 export type Travel = ReturnType<typeof useTravel>;
 
@@ -37,13 +38,14 @@ export function trackers(party: Entity<'character'>[]) {
   return party.map((c) => { let bonus = 0, wis = 0; try { const d = deriveCharacter(c); bonus = (d.skills.ueberleben?.value ?? d.mods.wis) + d.d20; wis = d.mods.wis; } catch { /* half-made sheet */ } return { id: c.id, name: c.name, bonus, wis }; }).sort((a, b) => b.bonus - a.bonus);
 }
 
-export const patch = (j: Journey, data: Partial<JourneyData>) => updateEntity<'journey'>(j.id, (e) => { e.data = { ...freshJourney(), ...e.data, ...data }; });
+/** With a function the change starts from what is stored now, so that quick edits after another never overwrite each other. */
+export const patch = (j: Journey, data: Partial<JourneyData> | ((d: JourneyData) => Partial<JourneyData>)) => updateEntity<'journey'>(j.id, (e) => { const d = { ...freshJourney(), ...e.data }; e.data = { ...d, ...(typeof data === 'function' ? data(d) : data) }; });
 
 export async function createJourney(campaign: Entity<'campaign'>): Promise<Journey> {
   const here = campaign.data.locationId ? ((await db.entities.get(campaign.data.locationId)) as Entity<'place'> | undefined) : undefined;
   const atlas = campaign.data.atlasMapId as Id | undefined, pin = here?.data.pin;
   const stops: Stop[] = here ? [{ id: newId(), name: here.name, placeId: here.id, terrain: 'strasse', ...(pin && pin.mapId === atlas ? { x: pin.x, y: pin.y } : {}) }] : [];
-  return createEntity('journey', { name: here ? `Aufbruch von ${here.name}` : 'Neue Reise', campaignId: campaign.id, data: { ...freshJourney(), mapId: atlas ?? null, stops } });
+  return createEntity('journey', { name: here ? `Aufbruch: ${here.name}` : 'Neue Reise', campaignId: campaign.id, data: { ...freshJourney(), mapId: atlas ?? null, stops } });
 }
 
 export interface Close { time: boolean; supplies: boolean; rest: boolean; moved: boolean }
@@ -68,6 +70,8 @@ export async function closeDay(j: Journey, t: Travel, o: Close) {
   const arrivedAt = t.plan.arrived && o.moved && goal?.placeId ? goal : null;
   if (arrivedAt) await moveTo(c, arrivedAt.placeId!, arrivedAt.name);
   toast(t.plan.arrived ? `Angekommen: ${goal.name}.` : `Tag ${j.data.day + 1} ist vorbei${minutes ? `, ${formatDuration(minutes)} sind vergangen` : ''}.`, { tone: 'gut', action: { label: 'Rückgängig', run: () => void (async () => {
+    const cur = (await db.entities.get(j.id)) as Journey | undefined;
+    if (cur?.data.log.length !== j.data.log.length + 1) { toast('Seitdem ging die Reise weiter. Zurücknehmen geht nur mit dem letzten Tag.', { tone: 'warnung' }); return; }
     await updateEntity<'journey'>(j.id, (e) => { e.data = before.journey; });
     if (o.supplies) await updateEntity<'campaign'>(c.id, { data: { vorraete: before.have } });
     if (arrivedAt) await updateEntity<'campaign'>(c.id, { data: { locationId: before.place } });

@@ -1,11 +1,11 @@
 import { memo, useId, useMemo } from 'react';
-import { complete, type Design, type Pose } from './design';
+import { complete, type Design, KREATUREN, type Pose } from './design';
 import { dark, INK, LAYERS, type Layer, light, mix, r1, type Shape } from './geo';
 import { type Built, buildFigure } from './koerper';
 import './figure.css';
 
 export type View = 'ganz' | 'portraet' | 'token' | 'oben';
-export interface FigureProps { design?: Record<string, any> | null; view?: View; /** css width; the height follows the view */ size?: number | string; pose?: Pose; animate?: boolean; /** fewer paths for thumbnails */ simple?: boolean; title?: string; className?: string; /** crop around the head: 1 = bust, larger = closer */ zoom?: number }
+export interface FigureProps { design?: Record<string, any> | null; view?: View; /** css width; the height follows the view */ size?: number | string; pose?: Pose; animate?: boolean; /** fewer paths for thumbnails */ simple?: boolean; title?: string; className?: string; /** crop around the head: 1 = bust, larger = closer */ zoom?: number; /** ganz: crop to the drawing ('eng') or only the empty space above it ('hoehe', keeps the scale) */ fit?: 'eng' | 'hoehe' }
 const BODY: Layer[] = ['fluegel', 'umhang', 'haarHinten', 'beine', 'rumpf', 'armFern', 'kopf', 'armNah'];
 
 function Shapes({ list, id, simple }: { list: Shape[]; id: string; simple?: boolean }) {
@@ -39,20 +39,29 @@ function Defs({ id }: { id: string }) {
   </defs>;
 }
 const f = (n: number) => r1(n);
+/** Box around everything solid. Glows and light rays may be cut. */
+function bounds(b: Built, d: Design): [number, number, number, number] {
+  let x0 = -150, x1 = 150, y0 = -320;
+  for (const l of BODY) for (const s of b.stack[l]) if (s.k !== 'schein') { const n = s.d.match(/-?[\d.]+/g) ?? []; for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, +n[i]); x1 = Math.max(x1, +n[i]); y0 = Math.min(y0, +n[i + 1]); } }
+  const k = d.vergroessert ? 1.12 : 1, [l, r] = d.spiegeln ? [-x1, -x0] : [x0, x1], w = Math.max(l * -1, r) * 2 * k + 20, top = Math.round((y0 - (d.effekt === 'heilig' ? 60 : 0)) * k) - 12;
+  // centred on the base, so that nothing jumps while you try things
+  return [Math.round(-w / 2), top, Math.round(w), 90 * k - top];
+}
 
 /** Layered vector figure, drawn by code. `design` may be incomplete, gaps are filled. */
-export const Figure = memo(function Figure({ design, view = 'ganz', size = '100%', pose, animate, simple, title, className, zoom = 1 }: FigureProps) {
+export const Figure = memo(function Figure({ design, view = 'ganz', size = '100%', pose, animate, simple, title, className, zoom = 1, fit }: FigureProps) {
   const id = `f${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const d = useMemo<Design>(() => { const x = complete(design); return { ...x, pose: view === 'portraet' || view === 'token' ? (pose ?? 'stand') : pose ?? x.pose, ...(view === 'token' || view === 'portraet' ? { bewusstlos: x.bewusstlos } : {}) }; }, [design, pose, view]);
   const b: Built = useMemo(() => buildFigure(d), [d]);
-  if (view === 'oben') return <TopView d={d} size={size} title={title} className={className} />;
+  const box0 = useMemo(() => (fit && view === 'ganz' ? bounds(b, d) : undefined), [b, d, fit, view]);
+  if (view === 'oben' && !KREATUREN.includes(d.spezies)) return <TopView d={d} size={size} title={title} className={className} />;
   const [hx, hy] = b.headPos, s = b.headScale;
   const body = <g opacity={d.unsichtbar ? 0.5 : undefined}>{BODY.map((l) => b.stack[l].length > 0 && <g key={l} className={animate ? `figur-${l}` : undefined}><Shapes list={b.stack[l]} id={`${id}${l}`} simple={simple} /></g>)}</g>;
   // textures live once per figure, layers refer to them by their own prefix
   const defs = BODY.map((l) => b.stack[l].some((x) => x.tex) && <Defs key={l} id={`${id}${l}`} />);
   const flip = d.spiegeln ? 'scale(-1 1)' : undefined;
 
-  if (view === 'ganz') return <svg viewBox="-300 -800 600 890" width={size} role="img" aria-label={title ?? 'Figur'} className={`figur${animate ? ' lebt' : ''}${className ? ` ${className}` : ''}`}>
+  if (view === 'ganz') return <svg viewBox={!box0 ? '-300 -800 600 890' : fit === 'eng' ? box0.join(' ') : `-300 ${box0[1]} 600 ${90 - box0[1]}`} width={size} role="img" aria-label={title ?? 'Figur'} className={`figur${animate ? ' lebt' : ''}${className ? ` ${className}` : ''}`}>
     {defs}
     <g transform={`${d.vergroessert ? 'translate(0 0) scale(1.12) ' : ''}${flip ?? ''}`}>
       <Shapes list={b.stack.sockel} id={`${id}so`} simple={simple} />
@@ -63,7 +72,7 @@ export const Figure = memo(function Figure({ design, view = 'ganz', size = '100%
     </g>
   </svg>;
 
-  const round = view === 'token', w = (round ? 235 : 262) * s / zoom, h = round ? w : (w * 4) / 3, cx = hx + 4 * s, cy = hy + (round ? 22 : 42) * s / (zoom > 1 ? zoom * 1.25 : 1);
+  const round = view === 'token' || view === 'oben', w = (round ? 235 : 262) * s / zoom, h = round ? w : (w * 4) / 3, cx = hx + 4 * s, cy = hy + (round ? 22 : 42) * s / (zoom > 1 ? zoom * 1.25 : 1);
   const back = d.effekt !== 'keiner' ? d.effektFarbe : mix(d.umhangFarbe, d.akzent, 0.35), box = [cx - w / 2, cy - h / 2], ring = w * 0.045;
   return <svg viewBox={`${f(box[0])} ${f(box[1])} ${f(w)} ${f(h)}`} width={size} role="img" aria-label={title ?? 'Porträt'} className={`figur${animate ? ' lebt' : ''}${className ? ` ${className}` : ''}`}>
     {defs}

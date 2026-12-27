@@ -35,7 +35,7 @@ function Grid({ weekdays, offset, children }: { weekdays: string[]; offset: numb
 
 export function MonthView({ campaign, cal, climate, start }: { campaign: Entity<'campaign'>; cal: CalendarData; climate: ClimateId; start: number }) {
   const [mode, setMode] = useState<'welt' | 'echt'>('welt');
-  return <div className="stapel"><Segmented label="Ansicht" value={mode} onChange={setMode} options={[{ value: 'welt', label: 'Spielwelt' }, { value: 'echt', label: 'Echte Termine' }]} />
+  return <div className="stapel"><div><Segmented label="Ansicht" value={mode} onChange={setMode} options={[{ value: 'welt', label: 'Spielwelt' }, { value: 'echt', label: 'Echte Termine' }]} /></div>
     {mode === 'welt' ? <World campaign={campaign} cal={cal} climate={climate} start={start} /> : <Real campaign={campaign} />}</div>;
 }
 
@@ -62,7 +62,7 @@ function World({ campaign, cal, climate, start }: { campaign: Entity<'campaign'>
 }
 
 function DayPanel({ day, campaign, cal, climate, items }: { day: number; campaign: Entity<'campaign'>; cal: CalendarData; climate: ClimateId; items: Item[] }) {
-  const [name, setName] = useState(''), [type, setType] = useState<WorldEventData['type']>(day * DAY > campaign.data.time ? 'geplant' : 'gruppe'), [hour, setHour] = useState(12);
+  const [name, setName] = useState(''), [type, setType] = useState<WorldEventData['type']>(day * DAY + 720 > campaign.data.time ? 'geplant' : 'gruppe'), [hour, setHour] = useState(12);
   const g = gameDate(day * DAY, cal), today = Math.floor(campaign.data.time / DAY), w = day === today ? campaign.data.weather : weatherFor(day, g.season, climate, weatherSeed(campaign)), I = WEATHER_ICONS[w.kind];
   const feasts = cal.holidays.filter((h) => h.month === g.month && h.day === g.day), disaster = disasterById(w.disaster);
   const add = async () => { if (!name.trim()) return; await createEntity('event', { name: name.trim(), campaignId: campaign.id, data: { time: day * DAY + hour * 60, type, placeId: campaign.data.locationId ?? null } }); setName(''); };

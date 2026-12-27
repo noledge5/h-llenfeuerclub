@@ -19,8 +19,8 @@ describe('Generatoren', () => {
     for (let s = 1; s <= 12; s++) { const { doc } = dungeon(s, { stil: 'verlies', groesse: s % 2 ? 'mittel' : 'klein' }), rooms = doc.rooms.filter((r) => r.purpose !== 'gang'), mid = (p: Pt[]): Pt => [Math.floor((p[0][0] + p[2][0]) / 2) + 0.5, Math.floor((p[0][1] + p[2][1]) / 2) + 0.5], seen = flood(doc, mid(rooms[0].pts)); expect(rooms.length).toBeGreaterThan(3); for (const r of rooms) expect(seen.has(mid(r.pts).join()), `Zahl ${s}, ${r.name}`).toBe(true); expect(seen.has('0.5,0.5')).toBe(false); }
   }, 30_000);
   it('jede Höhlenkammer ist erreichbar', () => {
-    for (let s = 1; s <= 12; s++) for (const art of ['hoehle', 'mine'] as const) {
-      const { doc: d } = cave(s, { art }), W = d.w * d.res, seen = new Uint8Array(d.terrain.length), pins = d.marks.filter((m) => m.type === 'pin'), at = (x: number, y: number) => Math.floor(y * d.res) * W + Math.floor(x * d.res), todo = [at(pins[0].x, pins[0].y)];
+    for (let s = 1; s <= 12; s++) for (const art of ['hoehle', 'mine', 'lava'] as const) {
+      const { doc: d } = cave(s, { art, groesse: (['mittel', 'klein', 'gross'] as const)[s % 3] }), W = d.w * d.res, seen = new Uint8Array(d.terrain.length), pins = d.marks.filter((m) => m.type === 'pin'), at = (x: number, y: number) => Math.floor(y * d.res) * W + Math.floor(x * d.res), todo = [at(pins[0].x, pins[0].y)];
       while (todo.length) { const i = todo.pop()!; if (seen[i] || !d.terrain[i]) continue; seen[i] = 1; for (const k of [1, -1, W, -W]) if (i + k >= 0 && i + k < seen.length) todo.push(i + k); }
       for (const p of pins) expect(seen[at(p.x, p.y)], `Zahl ${s}, ${p.name}`).toBe(1);
     }

@@ -1,6 +1,6 @@
 .kal-himmel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(330px, 1fr); gap: 26px; align-items: start; }
 .kal-mitte { display: grid; gap: 18px; justify-items: center; position: sticky; top: calc(var(--kopf-h) + 12px); }
-.kal-astro { width: min(100%, 660px, calc(100dvh - 210px)); min-width: min(100%, 340px); height: auto; filter: drop-shadow(0 24px 50px rgba(0, 0, 0, .65)); user-select: none; }
+.kal-astro { width: min(100%, 660px, calc(100dvh - 350px)); min-width: min(100%, 340px); height: auto; filter: drop-shadow(0 24px 50px rgba(0, 0, 0, .65)); user-select: none; }
 .kal-ring { cursor: grab; touch-action: none; outline: none; } .kal-ring:active { cursor: grabbing; } .kal-ring:hover { filter: brightness(1.18); } .kal-ring:focus-visible { filter: brightness(1.35) drop-shadow(0 0 7px var(--glut-hell)); }
 .kal-monat { font-family: var(--schrift-titel); font-weight: 560; pointer-events: none; }
 .kal-stunde { fill: #fdf6e3; font: 600 16px var(--schrift); text-anchor: middle; dominant-baseline: central; pointer-events: none; } .kal-stunde.gross { font: 640 25px var(--schrift-titel); fill: #ffd98a; }
@@ -9,7 +9,7 @@
 .kal-wolken { animation: kal-zieh 26s ease-in-out infinite alternate; } @keyframes kal-zieh { from { transform: translateX(-9px); } to { transform: translateX(12px); } }
 .kal-regen { animation: kal-fall .7s linear infinite; } .kal-flocken { animation: kal-fall 7s linear infinite; } @keyframes kal-fall { from { transform: translate(6px, -26px); } to { transform: translate(-6px, 26px); } }
 .kal-nebel { animation: kal-zieh 18s ease-in-out infinite alternate; } .kal-blitz { animation: kal-blitz 6s linear infinite; } @keyframes kal-blitz { 0%, 91%, 94%, 100% { opacity: 0; } 92%, 95% { opacity: 1; } }
-.kal-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .kal-knoepfe.eng { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 6px; width: 100%; } .kal-knoepfe.eng .knopf { padding: 3px 7px; font-size: 14.5px; justify-content: flex-start; }
+.kal-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .kal-knoepfe.eng { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; width: 100%; } .kal-knoepfe.eng .knopf { min-height: 31px; padding: 2px 7px; font-size: 14.5px; justify-content: flex-start; }
 .kal-zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .kal-zeile select, .kal-zeile input[type='time'] { flex: 1 1 110px; width: auto; }
 .kal-datum { display: grid; grid-template-columns: 62px minmax(110px, 1fr) 78px 70px auto; gap: 8px; align-items: end; } .kal-datum .eingabe.schmal { width: 100%; }
 .kal-jetzt { display: flex; gap: 16px; align-items: center; } .kal-jetzt > svg { width: 66px; height: 66px; color: var(--gold); flex: none; } .kal-jetzt b { display: block; font: 560 30px/1.1 var(--schrift-titel); } .kal-jetzt span { color: var(--text-2); }

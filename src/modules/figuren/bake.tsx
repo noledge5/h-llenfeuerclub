@@ -72,13 +72,13 @@ export async function releaseFigure(entityId: Id) {
 }
 /** Puts the figure on a map as a free token, next to the middle on an empty field. */
 export async function putOnMap(figureId: Id, mapId: Id): Promise<boolean> {
-  const f = await bakeFigure(figureId), user = await db.entities.where('kind').anyOf(USERS).filter((x) => !x.deletedAt && x.data?.figureId === figureId).first();
+  const f = await bakeFigure(figureId), users = await db.entities.where('kind').anyOf(USERS).filter((x) => !x.deletedAt && x.data?.figureId === figureId).limit(2).toArray(), user = users.length === 1 ? users[0] : undefined;
   if (!f) return false;
   return !!(await updateEntity<'map'>(mapId, (m) => {
     const cx = Math.floor(m.data.w / 2), cy = Math.floor(m.data.h / 2), size = complete(f.data.design).vergroessert ? 2 : 1;
     let spot: [number, number] = [cx, cy];
     find: for (let r = 0; r < 12; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const p: [number, number] = [cx + x + size / 2, cy + y + size / 2]; if (!m.data.tokens.some((t) => Math.hypot(t.x - p[0], t.y - p[1]) < (t.size + size) / 2 - 0.1)) { spot = p; break find; } }
-    m.data.tokens.push({ id: newId(), name: f.name, x: spot[0], y: spot[1], size, side: user?.kind === 'character' ? 'held' : user?.kind === 'monster' ? 'gegner' : 'neutral', entityId: user?.id ?? null, figureId, image: f.data.tokenAsset, ...(user && (user.data.maxHp ?? user.data.hp) ? { hp: user.data.hp, maxHp: user.data.maxHp ?? user.data.hp } : {}) });
+    m.data.tokens.push({ id: newId(), name: user?.name ?? f.name, x: spot[0], y: spot[1], size, side: user?.kind === 'character' ? 'held' : user?.kind === 'monster' ? 'gegner' : 'neutral', entityId: user?.id ?? null, figureId, image: f.data.tokenAsset, ...(user && (user.data.maxHp ?? user.data.hp) ? { hp: user.data.hp, maxHp: user.data.maxHp ?? user.data.hp } : {}) });
   }));
 }
 /** A first design for a character, person or monster from its species, class and equipment. */

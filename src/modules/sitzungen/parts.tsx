@@ -6,11 +6,13 @@ import Plus from '~icons/lucide/plus';
 import Trash from '~icons/lucide/trash';
 import { emit } from '@/core/bus';
 import { newId } from '@/core/db';
-import { useEntities } from '@/core/hooks';
+import { useEntities, useSetting } from '@/core/hooks';
+import { useStage } from '@/core/stage';
+import Play from '~icons/lucide/play';
 import { toast } from '@/core/store';
 import type { Id } from '@/core/types';
 import { Button, IconButton, TextInput } from '@/ui';
-import { type Check, type Session, sessionLog, xCard } from './logic';
+import { type Check, resume, type Session, sessionLog, X_KEY, xCard } from './logic';
 import { groupOf, type LogGroup, sentence } from './sentences';
 
 export const useNow = (on = true, every = 1000) => { const [n, set] = useState(Date.now()); useEffect(() => { if (!on) return; set(Date.now()); const t = setInterval(() => set(Date.now()), every); return () => clearInterval(t); }, [on, every]); return n; };
@@ -30,10 +32,10 @@ export function Candle({ rest, lit, size = 190 }: { rest: number; lit: boolean; 
   </svg>;
 }
 
-export function CheckList({ items, onChange, placeholder, add = 'Punkt' }: { items: Check[]; onChange: (l: Check[]) => void; placeholder: string; add?: string }) {
+export function CheckList({ items, onChange, placeholder, add = 'Punkt', plain }: { /** no tick boxes, for lists that are never done */ plain?: boolean; items: Check[]; onChange: (l: Check[]) => void; placeholder: string; add?: string }) {
   const [t, setT] = useState('');
   const put = () => { if (t.trim()) { onChange([...items, { id: newId(), text: t.trim(), done: false }]); setT(''); } };
-  return <div className="stapel" style={{ '--s': '5px' } as any}>{items.map((c) => <div key={c.id} className={`sitz-punkt${c.done ? ' fertig' : ''}`}><input type="checkbox" aria-label={`${c.text}: erledigt`} checked={c.done} onChange={() => onChange(items.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} /><TextInput aria-label="Text" value={c.text} onChange={(text) => onChange(items.map((x) => (x.id === c.id ? { ...x, text } : x)))} /><IconButton size="klein" icon={Trash} label={`${c.text} entfernen`} onClick={() => onChange(items.filter((x) => x.id !== c.id))} /></div>)}
+  return <div className="stapel" style={{ '--s': '5px' } as any}>{items.map((c) => <div key={c.id} className={`sitz-punkt${c.done ? ' fertig' : ''}`}>{plain ? <span aria-hidden>•</span> : <input type="checkbox" aria-label={`${c.text}: erledigt`} checked={c.done} onChange={() => onChange(items.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />}<TextInput aria-label="Text" value={c.text} onChange={(text) => onChange(items.map((x) => (x.id === c.id ? { ...x, text } : x)))} /><IconButton size="klein" icon={Trash} label={`${c.text} entfernen`} onClick={() => onChange(items.filter((x) => x.id !== c.id))} /></div>)}
     <div className="reihe" style={{ flexWrap: 'nowrap', marginTop: 4 }}><input className="eingabe" aria-label={placeholder} placeholder={placeholder} value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') put(); }} /><Button icon={Plus} disabled={!t.trim()} onClick={put}>{add}</Button></div></div>;
 }
 
@@ -45,6 +47,8 @@ export function NoteField({ autoFocus, rows = 2 }: { autoFocus?: boolean; rows?:
     <div className="reihe"><Button variant="haupt" disabled={!t.trim()} onClick={() => put(false)}>Notieren</Button><Button icon={Star} disabled={!t.trim()} title="Strg und Enter" onClick={() => put(true)}>Wichtige Entscheidung</Button></div></div>;
 }
 export function XCard({ sessionId, size }: { sessionId?: Id | null; size?: 'klein' }) {
+  const [before] = useSetting<unknown>(X_KEY, null), stage = useStage(), up = !!before && stage.mode === 'pause';
+  if (up) return <Button size={size} icon={Play} title="Zeigt den Spielenden wieder, was vor der X-Karte zu sehen war." onClick={() => void resume(sessionId)}>X-Karte aufheben</Button>;
   return <Button className="sitz-x" size={size} variant="gefahr" icon={Halt} title="Hält sofort alles an, was die Spielenden sehen. Niemand muss erklären, warum." onClick={async () => { const back = await xCard(sessionId); toast('X-Karte: Alles steht still. Der Spielerbildschirm zeigt die Pause.', { tone: 'warnung', action: { label: 'Weiter', run: () => void back() } }); }}>X-Karte</Button>;
 }
 

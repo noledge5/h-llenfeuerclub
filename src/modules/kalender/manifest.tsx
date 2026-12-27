@@ -10,6 +10,6 @@ export default {
   kinds: ['calendar'],
   widgets: [{ id: 'zeit', title: 'Zeit & Wetter', icon: Dial, w: 4, h: 3, component: lazy(() => import('./ZeitWidget')) }],
   create: [{ kind: 'calendar', label: 'Kalender' }],
-  seeds: [{ id: 'kalender', version: 1, load: async () => (await import('./presets')).presetEntities() }],
+  seeds: [{ id: 'kalender', version: 2, load: async () => (await import('./presets')).presetEntities() }],
   boot: bootCalendar,
 } satisfies ModuleManifest;

@@ -30,7 +30,7 @@ import RedoIcon from '~icons/lucide/redo-2';
 import UndoIcon from '~icons/lucide/undo-2';
 import UseIcon from '~icons/lucide/user-round-check';
 import { bakeFigure, designForEntity, equip, putOnMap, releaseFigure, useFigureFor as giveFigure } from './bake';
-import { colorsFor, complete, type Design, EFFEKTFARBE, GRUPPEN, type Key, KLASSEN, labelOf, OPTIONS, PALETTEN, type Pose, preset, randomDesign, randomPart, SPEZIES, TYPEN } from './design';
+import { colorsFor, complete, type Design, EFFEKTFARBE, GRUPPEN, type Key, KLASSEN, labelOf, OPTIONS, PALETTEN, type Pose, preset, randomDesign, randomPart, SPEZIES, TIERE, TIERGRUPPEN, KREATUREN, TYPEN } from './design';
 import { Figure } from './Figure';
 import './figuren.css';
 
@@ -73,16 +73,17 @@ function Gallery() {
       {list.length > 60 && <p className="leise">Die 60 neuesten von {list.length}. Suche nach dem Namen, um weitere zu sehen.</p>}{!list.length && <p className="leise">Keine Figur heißt so.</p>}
     </section>}
     {!!open.length && <section className="stapel"><h2>Noch ohne Figur</h2><p className="leise">Spezies, Klasse und Ausrüstung sind der Anfang, den Rest formst du.</p><div className="reihe">{open.map((p) => <Button key={p.id} icon={UseIcon} onClick={() => void design(p)}>{p.name}</Button>)}</div></section>}
-    <section className="stapel"><h2>Mit einer Vorlage beginnen</h2><div className="fg-vorlagen">{[...KLASSEN, ...TYPEN].map((k, i) => { const d = template(k.w, i); return <button type="button" key={k.id} className="fg-stueck" onClick={() => void make(k.name, d, campaignId)}><Figure design={d} simple title={k.name} /><b>{k.name}</b></button>; })}</div></section>
+    <section className="stapel"><h2>Mit einer Vorlage beginnen</h2><div className="fg-vorlagen">{[...KLASSEN, ...TYPEN, ...TIERE].map((k, i) => { const d = template(k.w, i); return <button type="button" key={k.id} className="fg-stueck" onClick={() => void make(k.name, d, campaignId)}><Figure design={d} simple fit="eng" title={k.name} /><b>{k.name}</b></button>; })}</div></section>
     {print && <PrintSheet figures={figures ?? []} onClose={() => setPrint(false)} />}
   </Page>;
 }
 const FOLK = ['ork', 'mensch', 'elf', 'tiefling', 'mensch', 'zwerg', 'mensch', 'goliath', 'mensch', 'halbling', 'elf', 'drachenbluetig'];
 const template = (w: Partial<Design>, i: number) => preset(w, w.spezies ? {} : { spezies: FOLK[i % FOLK.length] });
-const Shown = ({ e }: { e: Fig }) => (e.data.design?.bild ? <PictureToken d={complete(e.data.design)} /> : <Figure design={e.data.design} simple title={e.name} />);
-function PictureToken({ d }: { d: Design }) {
-  const url = useAssetUrl(d.bild), z = d.bildZoom ?? 1;
-  return <span className="fg-bildtoken" style={{ borderColor: d.ring }}>{url && <img src={url} alt="" style={{ objectPosition: `${(d.bildX ?? 0.5) * 100}% ${(d.bildY ?? 0.5) * 100}%`, transform: `scale(${z})`, transformOrigin: `${(d.bildX ?? 0.5) * 100}% ${(d.bildY ?? 0.5) * 100}%` }} />}</span>;
+const Shown = ({ e, fit = 'eng' }: { e: Fig; fit?: 'eng' | 'hoehe' }) => (e.data.design?.bild ? <PictureToken id={e.data.tokenAsset} /> : <Figure design={e.data.design} simple fit={fit} title={e.name} />);
+/** Own picture: exactly the token that was cut from it. */
+function PictureToken({ id }: { id?: Id | null }) {
+  const url = useAssetUrl(id);
+  return <span className="fg-bildtoken">{url && <img src={url} alt="" />}</span>;
 }
 
 // ------------------------------------------------------------------ editor
@@ -102,7 +103,7 @@ function Editor({ e }: { e: Fig }) {
   };
   const step = (from: typeof past, to: typeof past) => { const x = from.current.pop(); if (!x) return; to.current.push(now.current); dirty.current = true; lastKey.current = ''; now.current = x; setD(x); tick((n) => n + 1); };
   useEffect(() => { const f = (ev: KeyboardEvent) => { if (!(ev.ctrlKey || ev.metaKey) || (ev.target as HTMLElement).matches('input:not([type=range]):not([type=color]), textarea')) return; if (ev.key === 'z' && !ev.shiftKey) { ev.preventDefault(); step(past, future); } else if (ev.key === 'y' || (ev.key.toLowerCase() === 'z' && ev.shiftKey)) { ev.preventDefault(); step(future, past); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  const group = GRUPPEN.find((g) => g.id === tab) ?? GRUPPEN[0], isLocked = locked.includes(group.id);
+  const beast = KREATUREN.includes(d.spezies), groups = beast ? TIERGRUPPEN : GRUPPEN, group = groups.find((g) => g.id === tab) ?? groups[0], isLocked = locked.includes(group.id);
   const kept = () => Object.fromEntries(GRUPPEN.filter((g) => locked.includes(g.id)).flatMap((g) => g.keys.map((k) => [k, d[k]]))) as Partial<Design>;
   const remove = async () => { await deleteEntity(e.id); navigate('m/figuren'); toast(`${e.name} liegt im Papierkorb`, { action: { label: 'Rückgängig', run: () => void restoreEntity(e.id) } }); };
   const copy = async () => { await updateEntity<'figure'>(e.id, { data: { design: d } }); const c = await duplicateEntity<'figure'>(e.id); if (c) navigate(`m/figuren/${c.id}`); };
@@ -110,23 +111,23 @@ function Editor({ e }: { e: Fig }) {
     <section className="fg-buehne" aria-label="Bühne" data-effekt={d.effekt}>
       <div className="fg-kopfzeile"><LinkButton href="#/m/figuren" variant="geist" icon={BackIcon}>Vitrine</LinkButton><TextInput className="fg-name" aria-label="Name der Figur" value={e.name} onChange={(name) => void updateEntity(e.id, { name })} />
         <span className="fg-werkzeuge"><IconButton icon={UndoIcon} label="Rückgängig" disabled={!past.current.length} onClick={() => step(past, future)} /><IconButton icon={RedoIcon} label="Wiederholen" disabled={!future.current.length} onClick={() => step(future, past)} /><IconButton icon={CopyIcon} label="Kopieren" onClick={() => void copy()} /><IconButton icon={PrintIcon} label="Papierminiatur drucken" onClick={() => setPrint(true)} /></span></div>
-      {d.bild ? <Crop d={d} set={set} /> : <div className={`fg-figur ${view}`}><Figure design={d} view={view} animate title={e.name} /></div>}
+      {d.bild ? <Crop d={d} set={set} /> : <div className={`fg-figur ${view}`}><Figure design={d} view={view} fit="eng" animate title={e.name} /></div>}
       <div className="fg-fuss">
-        {!d.bild && <><div className="segment" role="group" aria-label="Ansicht">{([['ganz', 'Figur'], ['portraet', 'Porträt'], ['token', 'Token'], ['oben', 'Von oben']] as const).map(([v, l]) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
-          {view === 'ganz' && <div className="segment" role="group" aria-label="Pose">{OPTIONS.pose!.map(([v, l]) => <button type="button" key={v} aria-pressed={d.pose === v} onClick={() => set({ pose: v as Pose })}>{l}</button>)}</div>}</>}
-        <div className="reihe fg-taten">{!d.bild && <Button icon={DiceIcon} onClick={() => set(randomDesign({ keep: kept() }))}>Neu würfeln</Button>}<Button variant="haupt" icon={UseIcon} onClick={() => setUse(true)}>Verwenden</Button></div>
+        {!d.bild && <><div className="segment" role="group" aria-label="Ansicht">{([['ganz', 'Figur'], ['portraet', 'Porträt'], ['token', 'Token'], ...(beast ? [] : [['oben', 'Von oben']] as const)] as const).map(([v, l]) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
+          {view === 'ganz' && <div className="segment" role="group" aria-label="Pose">{OPTIONS.pose!.filter(([v]) => !beast || v === 'stand' || v === 'gefallen').map(([v, l]) => <button type="button" key={v} aria-pressed={d.pose === v} onClick={() => set({ pose: v as Pose })}>{l}</button>)}</div>}</>}
+        <div className="reihe fg-taten">{!d.bild && <Button icon={DiceIcon} onClick={() => set(randomDesign({ keep: kept(), spezies: beast ? d.spezies : undefined }))}>Neu würfeln</Button>}<Button variant="haupt" icon={UseIcon} onClick={() => setUse(true)}>Verwenden</Button></div>
       </div>
     </section>
     <section className="fg-pult" aria-label="Gestaltung">
       {d.bild ? <div className="stapel fg-felder"><h2>Eigenes Bild</h2><p className="leise">Ziehe das Bild unter dem Kreis zurecht. Token und Porträt werden daraus geschnitten.</p>
         <Field label="Zoom"><Slider label="Zoom" min={1} max={5} step={0.05} value={d.bildZoom ?? 1} onChange={(v) => set({ bildZoom: v }, 'zoom')} /></Field><Colors k="ring" d={d} set={set} /><Button icon={Icon} onClick={() => set({ bild: null })}>Lieber eine Figur gestalten</Button></div> : <>
-        <nav className="fg-gruppen" aria-label="Teile der Figur">{GRUPPEN.map((g) => { const I = ICONS[g.id]; return <button type="button" key={g.id} aria-current={g.id === tab || undefined} onClick={() => setTab(g.id)}><I aria-hidden /><span>{g.name}</span>{locked.includes(g.id) && <LockIcon className="fg-schloss" aria-label="festgehalten" />}</button>; })}</nav>
-        <div className="fg-felder stapel" key={tab}>
+        <nav className="fg-gruppen" aria-label="Teile der Figur">{groups.map((g) => { const I = ICONS[g.id]; return <button type="button" key={g.id} aria-current={g === group || undefined} onClick={() => setTab(g.id)}><I aria-hidden /><span>{g.name}</span>{locked.includes(g.id) && <LockIcon className="fg-schloss" aria-label="festgehalten" />}</button>; })}</nav>
+        <div className="fg-felder stapel" key={group.id}>
           <header className="reihe"><h2>{group.name}</h2><Button size="klein" icon={DiceIcon} disabled={isLocked} onClick={() => set(randomPart(d, group.keys))}>Nur das würfeln</Button><Button size="klein" pressed={isLocked} icon={isLocked ? LockIcon : OpenIcon} onClick={() => setLocked(isLocked ? locked.filter((x) => x !== group.id) : [...locked, group.id])}>{isLocked ? 'Bleibt so' : 'Festhalten'}</Button></header>
-          {tab === 'kleidung' && <div><h3>Farbklang</h3><div className="reihe">{PALETTEN.map((p) => <button type="button" key={p.name} className="fg-klang" onClick={() => set(p.w)}><i>{[p.w.stoff, p.w.stoff2, p.w.umhangFarbe, p.w.akzent].map((c, i) => <b key={i} style={{ background: c }} />)}</i>{p.name}</button>)}</div></div>}
+          {group.id === 'kleidung' && <div><h3>Farbklang</h3><div className="reihe">{PALETTEN.map((p) => <button type="button" key={p.name} className="fg-klang" onClick={() => set(p.w)}><i>{[p.w.stoff, p.w.stoff2, p.w.umhangFarbe, p.w.akzent].map((c, i) => <b key={i} style={{ background: c }} />)}</i>{p.name}</button>)}</div></div>}
           {group.keys.map((k) => <Part key={k} k={k} d={d} set={set} />)}
-          {tab === 'volk' && <Toggle checked={d.spiegeln} onChange={(v) => set({ spiegeln: v })}>Schaut in die andere Richtung</Toggle>}
-          {tab === 'magie' && <div className="reihe"><Toggle checked={d.verwundet} onChange={(v) => set({ verwundet: v })}>Verwundet</Toggle><Toggle checked={d.unsichtbar} onChange={(v) => set({ unsichtbar: v })}>Durchscheinend</Toggle><Toggle checked={d.vergroessert} onChange={(v) => set({ vergroessert: v })}>Vergrößert</Toggle></div>}
+          {group.id === 'volk' && <Toggle checked={d.spiegeln} onChange={(v) => set({ spiegeln: v })}>Schaut in die andere Richtung</Toggle>}
+          {group.id === 'magie' && <div className="reihe"><Toggle checked={d.verwundet} onChange={(v) => set({ verwundet: v })}>Verwundet</Toggle><Toggle checked={d.unsichtbar} onChange={(v) => set({ unsichtbar: v })}>Durchscheinend</Toggle><Toggle checked={d.vergroessert} onChange={(v) => set({ vergroessert: v })}>Vergrößert</Toggle></div>}
         </div></>}
       <footer className="reihe fg-felder"><ConfirmButton onConfirm={() => void remove()}>Figur löschen</ConfirmButton></footer>
     </section>
@@ -135,16 +136,17 @@ function Editor({ e }: { e: Fig }) {
   </div>;
 }
 type SetFn = (d: Partial<Design>, key?: string) => void;
-const NEEDS: Partial<Record<Key, (d: Design) => boolean>> = { tattooFarbe: (d) => d.tattoo !== 'keins', hornFarbe: (d) => d.hoerner !== 'keine' || d.spezies === 'drachenbluetig', umhangFarbe: (d) => d.umhang !== 'keiner' || d.kleidung === 'felle', fluegelFarbe: (d) => d.fluegel !== 'keine', wappen: (d) => ['schild', 'rundschild'].includes(d.links) || ['kette', 'platte'].includes(d.kleidung), haar: (d) => d.frisur !== 'glatze' || d.bart !== 'keiner', frisur: (d) => d.spezies !== 'drachenbluetig', bart: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies), gesicht: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies), ausdruck: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies) };
+const beastly = (d: Design) => KREATUREN.includes(d.spezies);
+const NEEDS: Partial<Record<Key, (d: Design) => boolean>> = { hoerner: (d) => !beastly(d) || d.spezies === 'drache', stoff: (d) => !beastly(d) || d.spezies === 'spinne', tattooFarbe: (d) => d.tattoo !== 'keins', hornFarbe: (d) => d.hoerner !== 'keine' || ['drachenbluetig', 'drache'].includes(d.spezies), umhangFarbe: (d) => d.umhang !== 'keiner' || d.kleidung === 'felle', fluegelFarbe: (d) => d.fluegel !== 'keine' || d.spezies === 'drache', wappen: (d) => ['schild', 'rundschild'].includes(d.links) || ['kette', 'platte'].includes(d.kleidung), haar: (d) => d.frisur !== 'glatze' || d.bart !== 'keiner', frisur: (d) => d.spezies !== 'drachenbluetig', bart: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies), gesicht: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies), ausdruck: (d) => !['drachenbluetig', 'skelett'].includes(d.spezies) };
 function Part({ k, d, set }: { k: Key; d: Design; set: SetFn }) {
   if (NEEDS[k] && !NEEDS[k]!(d)) return null;
   if (k === 'groesse') return <Field label="Größe"><Slider label="Größe" min={0.85} max={1.15} step={0.01} value={d.groesse} onChange={(v) => set({ groesse: v }, k)} /></Field>;
   if (colorsFor(k)) return <Colors k={k} d={d} set={set} />;
-  const many = k === 'zubehoer', pick = (v: string): Partial<Design> => (many ? { zubehoer: d.zubehoer.includes(v) ? d.zubehoer.filter((x) => x !== v) : [...d.zubehoer, v] } : k === 'spezies' ? { ...SPEZIES[v], spezies: v, ...(SPEZIES[v].haut ? {} : { haut: '#d39a6a' }), ...(v === 'mensch' ? { frisur: d.frisur } : {}) } : k === 'effekt' && EFFEKTFARBE[v] ? { effekt: v, effektFarbe: EFFEKTFARBE[v] } : { [k]: v });
-  return <div><h3>{TITLES[k]}</h3><div className={`fg-wahl${CLOSE[k] ? ' nah' : ''}`}>{OPTIONS[k]!.map(([v, l]) => <Thumb key={v} design={{ ...d, ...pick(v), ...(many ? { zubehoer: [v], umhang: 'keiner' } : {}), ...(CLOSE[k] && k !== 'kopf' ? { kopf: 'nichts' } : {}), pose: 'stand', effekt: k === 'effekt' ? v : 'keiner' } as Design} zoom={CLOSE[k]} on={many ? d.zubehoer.includes(v) : d[k] === v} label={l} onClick={() => set(pick(v))} />)}</div></div>;
+  const many = k === 'zubehoer', pick = (v: string): Partial<Design> => (many ? { zubehoer: d.zubehoer.includes(v) ? d.zubehoer.filter((x) => x !== v) : [...d.zubehoer, v] } : k === 'spezies' ? { ...SPEZIES[v], spezies: v, ...(beastly(d) && !KREATUREN.includes(v) && !SPEZIES[v].augen ? { augen: '#5c3d23' } : {}), ...(SPEZIES[v].haut ? {} : { haut: '#d39a6a' }), ...(v === 'mensch' ? { frisur: d.frisur } : {}) } : k === 'effekt' && EFFEKTFARBE[v] ? { effekt: v, effektFarbe: EFFEKTFARBE[v] } : { [k]: v });
+  return <div><h3>{TITLES[k]}</h3><div className={`fg-wahl${CLOSE[k] ? ' nah' : ''}`}>{OPTIONS[k]!.map(([v, l]) => <Thumb key={v} design={{ ...d, ...pick(v), ...(many ? { zubehoer: [v], umhang: 'keiner' } : {}), ...(CLOSE[k] ? { rechts: 'nichts', links: 'nichts' } : {}), ...(CLOSE[k] && k !== 'kopf' ? { kopf: 'nichts' } : {}), pose: 'stand', effekt: k === 'effekt' ? v : 'keiner' } as Design} zoom={CLOSE[k]} on={many ? d.zubehoer.includes(v) : d[k] === v} label={l} onClick={() => set(pick(v))} />)}</div></div>;
 }
 function Thumb({ design, zoom, on, label, onClick }: { design: Design; zoom?: number; on: boolean; label: string; onClick: () => void }) {
-  const key = JSON.stringify(design), pic = useMemo(() => <Figure design={design} simple view={zoom ? 'portraet' : 'ganz'} zoom={zoom} title={label} />, [key]);
+  const key = JSON.stringify(design), pic = useMemo(() => <Figure design={design} simple view={zoom ? 'portraet' : 'ganz'} fit="eng" zoom={zoom} title={label} />, [key]);
   return <button type="button" className="fg-bildwahl" aria-pressed={on} onClick={onClick}>{pic}<span>{label}</span></button>;
 }
 function Colors({ k, d, set }: { k: Key; d: Design; set: SetFn }) {
@@ -189,11 +191,11 @@ function PrintSheet({ figures, onClose }: { figures: Fig[]; onClose: () => void 
   const [n, setN] = useState<Record<Id, number>>(() => Object.fromEntries(figures.slice(0, 12).map((f) => [f.id, 1]))), all = figures.slice(0, 60), sheet = all.flatMap((f) => Array.from({ length: n[f.id] ?? 0 }, (_, i) => ({ f, i, of: n[f.id] })));
   useEffect(() => { document.documentElement.classList.add('fg-druckt'); return () => document.documentElement.classList.remove('fg-druckt'); }, []);
   return <><Modal title="Papierminiaturen" onClose={onClose} width={680} footer={<Button variant="haupt" icon={PrintIcon} disabled={!sheet.length} onClick={() => window.print()}>{sheet.length === 1 ? '1 Figur drucken' : `${sheet.length} Figuren drucken`}</Button>}>
-    <div className="stapel"><p>Auf A4 in Originalgröße drucken (100 %), am besten auf festem Papier. Außen schneiden, in der Mitte über dem Kopf falten, die beiden Füße übereinander kleben. Der Fuß passt auf ein Feld von 25 mm.</p>
+    <div className="stapel"><p>Auf A4 in Originalgröße drucken (100 %), am besten auf festem Papier. Außen schneiden, an der gepunkteten Linie über dem Kopf falten, die beiden Füße übereinander kleben. Der Fuß passt auf ein Feld von 25 mm.</p>
       <div className="fg-auswahl">{all.map((f) => <div key={f.id}><Shown e={f} /><b>{f.name}</b><NumberInput label={`Anzahl ${f.name}`} min={0} max={20} value={n[f.id] ?? 0} onChange={(v) => setN({ ...n, [f.id]: Math.round(v) })} /></div>)}</div></div>
   </Modal>{createPortal(<div className="fg-bogen" aria-hidden>{sheet.map(({ f, i, of }) => <Mini key={f.id + i} f={f} label={of > 1 ? `${f.name} ${i + 1}` : f.name} />)}</div>, document.body)}</>;
 }
 function Mini({ f, label }: { f: Fig; label: string }) {
-  const foot = (c: ReactNode, up?: boolean) => <div className={`fg-lasche${up ? ' kopf' : ''}`}>{c}</div>, big = complete(f.data.design).vergroessert;
-  return <div className={`fg-mini${big ? ' gross' : ''}`}>{foot(label, true)}<div className="fg-hinten"><Shown e={f} /></div><div className="fg-vorn"><Shown e={f} /></div>{foot(label)}</div>;
+  const foot = (c: ReactNode, up?: boolean) => <div className={`fg-lasche${up ? ' oben' : ''}`}>{c}</div>, big = complete(f.data.design).vergroessert;
+  return <div className={`fg-mini${big ? ' gross' : ''}`}>{foot(label, true)}<div className="fg-hinten"><Shown e={f} fit="hoehe" /></div><div className="fg-vorn"><Shown e={f} fit="hoehe" /></div>{foot(label)}</div>;
 }

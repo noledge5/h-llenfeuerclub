@@ -14,7 +14,7 @@ const MOONS: CalendarData = {
   weekdays: ['Sichel', 'Quell', 'Glut', 'Wind', 'Stein', 'Stern', 'Rast'],
   moons: [{ name: 'Große Schwester', cycle: 28, shift: 0, color: '#ece6ff' }, { name: 'Kleine Schwester', cycle: 11, shift: 3, color: '#ff9f7a' }],
   holidays: [{ name: 'Tag der leeren Schale', month: 0, day: 1, text: 'Neumond zum Jahresbeginn: Schulden werden erlassen.' }, { name: 'Rosennacht', month: 5, day: 15 }, { name: 'Große Jagd', month: 9, day: 15 }, { name: 'Die Stille', month: 12, day: 28, text: 'Niemand spricht bis Sonnenaufgang.' }],
-  yearName: 'Jahr der Schwestern', sun: { fruehling: [6, 18], sommer: [5, 20], herbst: [7, 18], winter: [8, 16] },
+  yearName: 'im Zeichen der Schwestern', sun: { fruehling: [6, 18], sommer: [5, 20], herbst: [7, 18], winter: [8, 16] },
 };
 export const PRESETS: { id: string; name: string; summary: string; data: CalendarData }[] = [
   { id: 'kalender-standard', name: 'Reichskalender', summary: '12 Monate zu 30 Tagen, ein Mond, 7 Wochentage', data: DEFAULT_CALENDAR },

@@ -17,5 +17,5 @@ describe('Werkzeuge', () => {
   it('Pinsel gräbt eine Höhle mit Wänden', () => { const d = emptyDoc('dungeon', 20, 20), t = d.terrain.slice(); brush(d, t, [6, 10], [14, 10], 2, T.hoehle); const c = compile({ ...d, terrain: t }); expect(c.walls.length).toBeGreaterThan(8); expect(d.terrain.every((x) => x === 0)).toBe(true); });
   it('gesperrte Ebenen lassen sich nicht greifen', () => { expect(hitTest(room, [2, 4])?.layer).toBe('waende'); expect(hitTest({ ...room, layers: { waende: { locked: true } } }, [2, 4], 0.3, false)).toBeNull(); });
   it('Änderungen vom Spieltisch kommen zurück', () => { const c = compile(room), door = { id: 'neu', a: [1, 1] as [number, number], b: [2, 1] as [number, number], kind: 'wand' as const }, d = takeOver(room, { walls: [...c.walls.slice(1), door], lights: [], objects: [] }, c); expect(d.walls.length).toBe(4); expect(d.walls.find((w) => w.id === 'neu')?.hide).toBe(true); });
-  it('Bergwerk für das Beispiel hat Platz im ersten Stollen', () => { const m = mineMap(312); expect(m.gallery.length).toBeGreaterThanOrEqual(9); expect(m.data.walls.length).toBeGreaterThan(30); });
+  it('Bergwerk für das Beispiel hat Platz im ersten Stollen', () => { const m = mineMap(312); expect(m.free('Erster Stollen').length).toBeGreaterThanOrEqual(9); expect(m.data.walls.length).toBeGreaterThan(30); });
 });

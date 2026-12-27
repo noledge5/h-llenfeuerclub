@@ -10,7 +10,7 @@ type Row = Pick<LogEntry, 'type' | 'payload' | 'at' | 'marked' | 'text'>;
 
 const same = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Combat and dice name the acting creature, the character sheet also gives its id. */
-export function heroOf(heroes: Hero[], id?: Id | null, name?: string): Hero | undefined { return heroes.find((h) => h.id === id) ?? (id && heroes.length && !name ? undefined : heroes.find((h) => same(h.name, name))); }
+export const heroOf = (heroes: Hero[], id?: Id | null, name?: string): Hero | undefined => heroes.find((h) => h.id === id) ?? heroes.find((h) => same(h.name, name));
 
 /** Only the parts that were visible at the table. Everything for the players' screen starts here. */
 export const publicLog = <T extends Row>(log: T[]): T[] => log.filter((e) => !(e.type === 'dice.rolled' && (e.payload?.secret || e.payload?.blind)) && e.type !== 'note.logged');
@@ -122,5 +122,5 @@ export function awards(log: Row[], heroes: Hero[], span: Span = ALWAYS): Award[]
 /** What the players' screen gets: names of heroes and numbers, nothing else. */
 export function stageText(list: Award[], minutes: number, n: Numbers): string {
   const facts = [minutes ? `${hours(minutes)} gespielt` : '', n.rolls ? `${n.rolls} ${n.rolls === 1 ? 'offener Wurf' : 'offene Würfe'}` : '', n.defeated ? `${n.defeated} ${n.defeated === 1 ? 'besiegter' : 'besiegte'} Gegner` : ''].filter(Boolean).join(' · ');
-  return [facts, list.map((a) => `${a.title}: ${a.hero}\n${a.why}`).join('\n\n')].filter(Boolean).join('\n\n');
+  return [facts, list.map((a) => (list.length > 4 ? `${a.title}: ${a.hero}, ${a.why}` : `${a.title}: ${a.hero}\n${a.why}`)).join(list.length > 4 ? '\n' : '\n\n')].filter(Boolean).join('\n\n');
 }

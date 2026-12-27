@@ -144,7 +144,7 @@ function beard(id: string, c: string, tie: string, add: Add, ln: Ln, flat: Flat,
   if (id === 'lang') { full(100, 46); mus(); return; }
   full(72 + y, 6); braid(add, [[-14, 62 + y], [-18, 88], [-14, 112]], c, tie, 9); braid(add, [[24, 60 + y], [28, 86], [24, 108]], c, tie, 8); braid(add, [[5, 70 + y], [6, 100], [5, 134]], c, tie, 11); mus();
 }
-function horns(id: string, c: string, add: Add, ln: Ln, to: Shape[], back: boolean) {
+export function horns(id: string, c: string, add: Add, ln: Ln, to: Shape[], back: boolean) {
   const s = dark(c, 0.5), rings = (sp: P[], n: number, w: number) => { for (let i = 1; i <= n; i++) { const k = (i / (n + 1)) * (sp.length - 1), a = sp[Math.floor(k)], b = sp[Math.min(sp.length - 1, Math.floor(k) + 1)], f = k - Math.floor(k), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, r = w * (1 - i / (n + 2)); ln(`M${x - ((b[1] - a[1]) / l) * r} ${y + ((b[0] - a[0]) / l) * r}L${x + ((b[1] - a[1]) / l) * r} ${y - ((b[0] - a[0]) / l) * r}`, s, 2, to); } };
   const horn = (sp: P[], w: number[], n = 4) => { add(tube(sp, w), c, { s: 5 }, to); rings(sp, n, w[1]); };
   if (id === 'widder') { if (back) horn([[30, -42], [50, -58], [66, -36], [58, -10], [42, -14]], [9, 10, 9, 7, 5, 1]); else horn([[-18, -46], [-50, -68], [-74, -40], [-68, -2], [-44, 6], [-36, -12]], [12, 14, 13, 10, 7, 4, 1], 6); }
@@ -159,7 +159,7 @@ function tattoo(id: string, c: string, flat: Flat, ln: Ln) {
   if (id === 'stamm') { flat('M-34 -16C-20 -22 -12 -30 -10 -44C-22 -40 -32 -30 -34 -16Z', c, 0.85); flat('M-33 12C-22 8 -14 14 -12 26C-20 24 -29 22 -33 12Z', c, 0.85); flat('M35 -18C28 -24 24 -32 22 -44C31 -38 36 -28 35 -18Z', c, 0.85); ln('M9 40L9 50', c, 4); ln('M3 -40L9 -24L15 -40', c, 3.2); }
   if (id === 'runen') { ln('M9 -42L9 -20M9 -36L16 -31M9 -29L2 -25', c, 2.8); ln('M-26 10L-26 26M-26 14L-20 18L-26 22', c, 2.6); ln('M30 10L30 24M30 12L26 17', c, 2.4); }
 }
-function dragon(d: Rig['d'], add: Add, ln: Ln, flat: Flat) {
+export function dragon(d: Rig['d'], add: Add, ln: Ln, flat: Flat) {
   const c = d.haut, s = dark(c, 0.5), belly = light(mix(c, '#f0d9a0', 0.4), 0.1), horn = d.hornFarbe;
   for (const p of ['M-30 16L-62 26L-32 34Z', 'M-32 2L-66 4L-34 18Z', 'M-22 32L-44 52L-10 44Z', 'M-32 -14L-60 -20L-35 2Z']) add(p, horn, { s: 4, w: 2.6 });
   add('M-34 6C-40 -34 -20 -54 6 -52C24 -51 34 -42 42 -28C56 -24 74 -14 79 0C82 10 76 20 62 22C54 36 32 47 10 47C-12 46 -30 34 -34 6Z', c, { s: 10, tex: 'schuppen' });

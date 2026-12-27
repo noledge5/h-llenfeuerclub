@@ -1,12 +1,13 @@
 import { drawHead } from './kopf';
+import { buildCreature } from './kreatur';
 import { drawBase, drawCape, drawEffect, drawEmblem, drawOffhand, drawTail, drawWeapon, drawWings } from './dinge';
-import type { Design, Pose } from './design';
+import { type Design, KREATUREN, type Pose } from './design';
 import { along, ap, at, blob, curve, dark, emptyStack, fur, lerp, light, type M, mix, mul, oval, type P, plus, poly, type Shape, type Stack, tf, tube, unit } from './geo';
 
 interface PoseDef { torso: P; sL: P; sR: P; uL: P; fL: P; uR: P; fR: P; tL: P; cL: P; tR: P; cR: P; head: [number, number, number]; wL: number; wR: number; open?: boolean }
 /** Vectors in units of a human of about 575 units: hip to neck, neck to shoulders, upper arm, forearm, thigh, shin. L = main hand (left in the picture). */
 const POSES: Record<Pose, PoseDef> = {
-  stand: { torso: [3, -176], sL: [-66, 22], sR: [64, 17], uL: [-34, 88], fL: [-20, 76], uR: [34, 90], fR: [12, 74], tL: [-22, 136], cL: [-14, 128], tR: [22, 134], cR: [8, 132], head: [3, -2, -2], wL: 14, wR: 0 },
+  stand: { torso: [3, -176], sL: [-66, 22], sR: [64, 17], uL: [-34, 88], fL: [-20, 76], uR: [34, 90], fR: [12, 74], tL: [-22, 136], cL: [-14, 128], tR: [22, 134], cR: [8, 132], head: [3, -2, -2], wL: -15, wR: 0 },
   angriff: { torso: [20, -168], sL: [-62, 6], sR: [58, 32], uL: [-74, -46], fL: [-6, -86], uR: [70, 48], fR: [62, -14], tL: [-52, 108], cL: [-62, 104], tR: [68, 88], cR: [10, 122], head: [12, 2, 6], wL: 38, wR: 0 },
   zaubern: { torso: [-6, -178], sL: [-64, 16], sR: [64, 20], uL: [-66, 46], fL: [-46, -66], uR: [62, 58], fR: [66, -28], tL: [-36, 130], cL: [-20, 126], tR: [36, 128], cR: [16, 128], head: [2, -2, 4], wL: -8, wR: 0, open: true },
   verteidigung: { torso: [-12, -166], sL: [-64, 24], sR: [60, 12], uL: [-62, 62], fL: [-34, -62], uR: [40, 74], fR: [40, -44], tL: [-50, 112], cL: [-30, 122], tR: [54, 106], cR: [24, 124], head: [8, 4, 4], wL: 22, wR: 0 },
@@ -31,6 +32,7 @@ export interface Rig { d: Design; S: Stack; hip: P; hL: P; hR: P; neck: P; sL: P
 
 const scale = (p: P, x: number, y = x): P => [p[0] * x, p[1] * y];
 export function buildFigure(d: Design): Built {
+  if (KREATUREN.includes(d.spezies)) return buildCreature(d);
   const S = emptyStack(), pr = PROPS[d.spezies] ?? PROPS.mensch, b = BUILD[d.koerper] ?? BUILD.sportlich, q = POSES[d.pose] ?? POSES.stand;
   const g = Math.max(0.8, Math.min(1.25, d.groesse || 1)), skel = d.spezies === 'skelett', lying = d.pose === 'gefallen';
   const leg = pr.leg * g, tor = pr.tor * g, w = pr.w * b.sh * g, m = pr.m * b.m * g, arm = pr.arm * g, f = pr.w * g;

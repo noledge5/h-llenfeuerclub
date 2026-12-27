@@ -15,7 +15,7 @@ export default async ({ open, ok }) => {
   ok(await page.locator('.sitz-protokoll li').count() >= 4, 'Protokoll schreibt mit'); await page.evaluate(() => scrollTo(0, 0)); await t.shot('jetzt');
   await page.locator('.sitz-buehne').getByRole('button', { name: 'X-Karte' }).click(); await page.getByText('Pause seit').waitFor();
   ok(await get(page, async () => (await (await import('/src/core/db.ts')).db.kv.get('stage')).value.mode) === 'pause', 'X-Karte hält Bildschirm und Uhr an');
-  await page.locator('.sitz-buehne').getByRole('button', { name: 'Weiterspielen' }).click(); await page.waitForTimeout(200);
+  await page.locator('.sitz-buehne').getByRole('button', { name: 'Weiterspielen' }).click(); await page.waitForTimeout(300); ok(await get(page, async () => (await (await import('/src/core/db.ts')).db.kv.get('stage')).value.mode) === 'titel', 'Weiterspielen zeigt wieder, was vorher zu sehen war');
   await page.getByRole('button', { name: 'Beenden' }).click(); await page.getByRole('button', { name: 'Jetzt beenden?' }).click();
   await page.getByRole('button', { name: 'Entwurf erstellen' }).click(); await page.waitForTimeout(400); const text = await page.locator('.sitz-chronik').innerText();
   ok(text.includes('Den Vorarbeiter verschonen') && !text.includes('Alwine lügt'), 'Entwurf erzählt Entscheidungen, aber keine Notizen'); await page.evaluate(() => scrollTo(0, 0)); await t.shot('nachher');

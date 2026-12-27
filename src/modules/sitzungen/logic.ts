@@ -1,5 +1,5 @@
 import { emit } from '@/core/bus';
-import { createEntity, db, getSetting, newId, updateEntity } from '@/core/db';
+import { createEntity, db, getSetting, newId, setSetting, updateEntity } from '@/core/db';
 import { setStage, STAGE_DEFAULT, type StageState } from '@/core/stage';
 import type { Entity, Id, Kind, LogEntry, SessionData } from '@/core/types';
 
@@ -18,6 +18,8 @@ export const breakTime = (d: Clock, now: number) => (d.pausedMs ?? 0) + (d.pause
 export const clock = (ms: number) => { const s = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
 export const minutesText = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} Std.${m ? ` ${m} Min.` : ''}` : `${m} Min.`; };
 
+/** Until an evening is over, durationMin is the plan of whoever created it. */
+export const planned = (d: SessionData): number => d.plannedMin ?? (d.status !== 'fertig' && d.durationMin ? d.durationMin : 180);
 export async function startSession(s: Session) {
   const now = Date.now();
   await updateEntity<'session'>(s.id, { data: { status: 'laeuft', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0, date: s.data.date ?? now } });
@@ -33,7 +35,7 @@ export async function endSession(s: Session): Promise<() => Promise<void>> {
   const { pausedAt, pausedMs } = s.data;
   await updateEntity<'session'>(s.id, { data: { status: 'fertig', endedAt: now, pausedMs: breakTime(s.data, now), pausedAt: null, durationMin: minutes } });
   emit('session.ended', { sessionId: s.id, number: s.data.number, minutes }, s.campaignId);
-  return async () => { await updateEntity<'session'>(s.id, { data: { status: 'laeuft', endedAt: null, pausedAt, pausedMs, durationMin: undefined } }); await db.log.where('at').aboveOrEqual(now).filter((e) => e.type === 'session.ended' && e.payload?.sessionId === s.id).delete(); };
+  return async () => { await updateEntity<'session'>(s.id, { data: { status: 'laeuft', endedAt: null, pausedAt, pausedMs, durationMin: s.data.durationMin } }); await db.log.where('at').aboveOrEqual(now).filter((e) => e.type === 'session.ended' && e.payload?.sessionId === s.id).delete(); };
 }
 /** The log of a session is what happened between its start and its end. */
 export async function sessionLog(s: Session): Promise<LogEntry[]> {
@@ -71,7 +73,7 @@ export function carryOver(s: Session, doneScenes: Set<Id>, number: number): Part
   let date: number | null = null;
   if (d.date) { const x = new Date(d.date); do x.setDate(x.getDate() + 7); while (x.getTime() < Date.now()); date = x.getTime(); }
   const open = (l?: Check[]) => (l ?? []).filter((c) => !c.done).map((c) => ({ ...c, id: newId() }));
-  return { number, status: 'geplant', date, plannedMin: d.plannedMin, place: d.place, participants: d.participants ?? [], checklist: open(d.checklist), questions: open(d.questions), sceneIds: (d.sceneIds ?? []).filter((id) => !doneScenes.has(id)), extraIds: [] };
+  return { number, status: 'geplant', date, plannedMin: planned(d), place: d.place, participants: d.participants ?? [], checklist: open(d.checklist), questions: open(d.questions), sceneIds: (d.sceneIds ?? []).filter((id) => !doneScenes.has(id)), extraIds: [] };
 }
 export const createSession = (campaignId: Id, list: Session[], data: Partial<SessionData> = {}) => {
   const number = data.number ?? Math.max(0, ...list.map((s) => s.data.number)) + 1;
@@ -90,14 +92,23 @@ export async function giveXp(heroes: Id[], each: number): Promise<() => Promise<
 }
 
 // ------------------------------------------------------------------ X card
+/** What the players saw before the card was raised. Set = the card is up. */
+export const X_KEY = 'sitzung:vor-x-karte';
 /** Stops everything the players see at once. Returns the way back to what was shown. */
 export async function xCard(sessionId?: Id | null): Promise<() => Promise<void>> {
   const before = await getSetting<StageState>('stage', STAGE_DEFAULT);
   const s = sessionId ? ((await db.entities.get(sessionId)) as Session | undefined) : undefined;
   const paused = !!s && s.data.status === 'laeuft' && !s.data.pausedAt;
+  if (before.mode !== 'pause') await setSetting(X_KEY, before);
   await setStage({ mode: 'pause' });
   if (paused) await togglePause(s!.id, true);
-  return async () => { await setStage(before.mode === 'pause' ? { mode: 'titel' } : before); if (paused) await togglePause(s!.id, false); };
+  return () => resume(paused ? s!.id : null);
+}
+/** Play on: the clock runs, and if the X card had stopped the players' screen, it shows what was there before. */
+export async function resume(sessionId?: Id | null) {
+  const before = await getSetting<StageState | null>(X_KEY, null);
+  if (before) { if ((await getSetting('stage', STAGE_DEFAULT)).mode === 'pause') await setStage(before); await setSetting(X_KEY, null); }
+  if (sessionId) await togglePause(sessionId, false);
 }
 
 // ------------------------------------------------------------------ todos

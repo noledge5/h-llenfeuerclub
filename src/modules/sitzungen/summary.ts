@@ -76,7 +76,7 @@ export function summarize(input: SummaryInput): string {
   let scenes = 0;
   const NEXT = ['Danach ging es weiter mit', 'Es folgte', 'Später kam'];
   for (const b of usable) {
-    if (b.k === 'szene') { if (scenes && paras[paras.length - 1].length) paras.push([]); say(scenes ? `${NEXT[(scenes - 1) % NEXT.length]} „${b.text}“.` : `Alles begann mit „${b.text}“.`); scenes++; }
+    if (b.k === 'szene') { if (scenes && paras[paras.length - 1].length) paras.push([]); say(scenes || paras[0].length > (input.heroes.length ? 1 : 0) ? `${NEXT[Math.max(0, scenes - 1) % NEXT.length]} „${b.text}“.` : `Alles begann mit „${b.text}“.`); scenes++; }
     else if (b.k === 'kampf') say(fightText(b.fight));
     else if (b.k === 'ort') say(`Die Gruppe erreichte ${dot(b.text)}`);
     else if (b.k === 'rast') say(b.text === 'lang' ? 'Eine lange Rast gab allen neue Kraft.' : 'Eine kurze Rast musste reichen.');

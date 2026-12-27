@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { complete, designFromEquipment, findClass, findOption, KLASSEN, OPTIONS, preset, randomDesign, randomPart, SPEZIES, TYPEN, withState } from './design';
+import { complete, designFromEquipment, findClass, findOption, KLASSEN, OPTIONS, preset, randomDesign, randomPart, SPEZIES, TIERE, TYPEN, wildform, withState } from './design';
 import { ap, at, LAYERS, tf } from './geo';
 import { buildFigure } from './koerper';
 
@@ -43,5 +43,6 @@ describe('Ausrüstung und Zustand', () => {
     expect([d.kleidung, d.links, d.rechts]).toEqual(['kette', 'schild', 'axt']);
   });
   it('Zweihänder brauchen beide Hände, ohne Angelegtes bleibt alles', () => { expect(designFromEquipment(preset({ links: 'buch' }), [inv('Großschwert')])).toMatchObject({ rechts: 'grossschwert', links: 'nichts' }); const d = preset({ rechts: 'hammer' }); expect(designFromEquipment(d, [])).toEqual(d); });
+  it('Wildgestalt behält Person und Haarfarbe', () => { const d = preset({ haar: '#3a2519', rechts: 'stab' }), w = wildform(d, 'wolf'); expect(w).toMatchObject({ spezies: 'wolf', haut: '#3a2519', rechts: 'stab' }); expect(wildform(d, 'einhorn')).toEqual(d); expect(randomDesign({ spezies: 'Roter Drache' }).spezies).toBe('drache'); for (const t of TIERE) expect(paths(preset({ ...t.w, pose: 'gefallen' })).length).toBeGreaterThan(30); });
   it('Zustände ändern Pose und Aussehen', () => { expect(withState({}, { hp: 0, maxHp: 10 })).toMatchObject({ pose: 'gefallen', bewusstlos: true }); expect(withState({}, { hp: 4, maxHp: 10, conditions: ['unsichtbar'], size: 2 })).toMatchObject({ pose: 'stand', verwundet: true, unsichtbar: true, vergroessert: true }); });
 });

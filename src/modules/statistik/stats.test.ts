@@ -42,7 +42,7 @@ describe('awards for the players', () => {
     const log = [d20(20, { characterId: 'b', secret: true }), d20(20, { characterId: 'b', blind: true, secret: true }), d20(20), ev('note.logged', { text: 'Alwine lügt' }, true)];
     expect(publicLog(log)).toHaveLength(1);
     const a = awards(log, heroes); expect(a.find((x) => x.id === 'glueck')).toMatchObject({ hero: 'Runa', why: 'einmal die 20' });
-    const t = stageText(a, 90, numbers(publicLog(log), heroes)); expect(t).toContain('1 Std. 30 Min. gespielt · 1 offene Würfe'.replace('1 offene Würfe', '1 offener Wurf')); expect(t).toContain('Liebling der Würfel: Runa'); expect(t).not.toMatch(/Bodo|lügt/);
+    const t = stageText(a, 90, numbers(publicLog(log), heroes)); expect(t).toContain('1 Std. 30 Min. gespielt · 1 offener Wurf'); expect(t).toContain('Liebling der Würfel: Runa'); expect(t).not.toMatch(/Bodo|lügt/);
   });
   it('shares ties, but not among everybody, and gives nothing for nothing', () => {
     expect(awards([], heroes)).toEqual([]); expect(awards([d20(20), d20(20, { characterId: 'b' })], heroes)[0].hero).toBe('Runa und Bodo');

@@ -35,6 +35,8 @@ function Detail({ session: s, sessions }: { session: Session; sessions: Session[
     {phase === 'vorher' ? <Before session={s} running={sessions.find((x) => x.data.status === 'laeuft')} /> : phase === 'jetzt' ? <During session={s} onEnded={() => setPicked(null)} /> : <After session={s} sessions={sessions} />}
   </div>;
 }
+/** A played evening counts from its real start, a planned one from its date. */
+const whenOf = (s: Session) => (s.data.status === 'fertig' ? (s.data.startedAt ?? s.data.date) : s.data.date);
 export default function SitzungenView({ id, query }: ModuleViewProps) {
   const cid = useCampaignId(), campaign = useCampaign(), hit = useEntity(id);
   const sessions = useEntities('session', { scope: 'kampagne', sort: (a, b) => b.data.number - a.data.number || b.createdAt - a.createdAt });
@@ -48,7 +50,7 @@ export default function SitzungenView({ id, query }: ModuleViewProps) {
     <Tabs value={view} onChange={(v) => navigate(v === 'sitzungen' ? 'm/sitzungen' : `m/sitzungen?ansicht=${v}`)} tabs={[{ value: 'sitzungen', label: 'Abende', icon: Candle }, { value: 'aufgaben', label: 'Aufgaben', icon: Todo }, { value: 'sicherheit', label: 'Sitzung null', icon: Shield }]} />
     {view === 'aufgaben' && <TodoList focus={id} />}
     {view === 'sicherheit' && <SafetyView />}
-    {view === 'sitzungen' && (sessions.length ? <><ListDetail open={!!id} width={264} list={<nav aria-label="Alle Sitzungen">{sessions.map((x) => <a key={x.id} className="eintrag sitz-abend" href={`#/m/sitzungen/${x.id}`} aria-current={x.id === s?.id}><b className={x.data.status}>{x.data.number}</b><div><b>{x.name}</b><small>{x.data.status === 'laeuft' ? 'Läuft gerade' : x.data.date ? `${whenText(x.data.date)}${x.data.durationMin ? `, ${minutesText(x.data.durationMin)}` : ''}` : 'Ohne Termin'}</small></div></a>)}</nav>}>
+    {view === 'sitzungen' && (sessions.length ? <><ListDetail open={!!id} width={264} list={<nav aria-label="Alle Sitzungen">{sessions.map((x) => <a key={x.id} className="eintrag sitz-abend" href={`#/m/sitzungen/${x.id}`} aria-current={x.id === s?.id}><b className={x.data.status}>{x.data.number}</b><div><b>{x.name}</b><small>{x.data.status === 'laeuft' ? 'Läuft gerade' : whenOf(x) ? `${whenText(whenOf(x)!)}${x.data.status === 'fertig' && x.data.durationMin ? `, ${minutesText(x.data.durationMin)}` : ''}` : 'Ohne Termin'}</small></div></a>)}</nav>}>
       {s ? <>{id && <span className="sitz-zurueck"><LinkButton href="#/m/sitzungen" variant="geist">Alle Abende</LinkButton></span>}<Detail key={s.id} session={s} sessions={sessions} /></> : <EmptyState icon={Candle} title="Diese Sitzung gibt es nicht" action={<LinkButton href="#/m/sitzungen" variant="haupt">Alle Abende</LinkButton>} />}</ListDetail></>
       : <EmptyState icon={Candle} title="Der erste Abend" action={<Button variant="haupt" size="gross" icon={Plus} onClick={() => void plan()}>Erste Sitzung planen</Button>}>Termin, Checkliste, Szenen. Am Tisch läuft die Uhr mit, danach schreibt die App den ersten Entwurf der Zusammenfassung.</EmptyState>)}
   </Page>;
