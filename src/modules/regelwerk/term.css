@@ -1,0 +1,10 @@
+/* rule words anywhere in the app */
+.regel-hof { position: relative; }
+.regel-wort { display: inline; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: inherit; cursor: help; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: .2em; border-radius: 3px; }
+.regel-wort:hover, .regel-wort[aria-expanded='true'] { text-decoration-style: solid; text-decoration-color: var(--bereich); }
+.regel-karte { position: fixed; inset: auto; margin: 0; width: min(330px, calc(100vw - 16px)); padding: 14px 18px 12px; border: 1px solid rgba(92, 58, 24, .55); border-radius: 12px; corner-shape: scoop; background: radial-gradient(120% 90% at 20% 0%, #f6ead0, var(--pergament) 70%); color: var(--tinte); box-shadow: var(--schatten); font: 400 17px/1.42 var(--schrift-lesen); text-align: left; white-space: normal; letter-spacing: 0; animation: regel-auf .14s; z-index: var(--z-dialog); }
+.regel-karte > * { display: block; }
+.regel-karte b { font-family: var(--schrift-titel); font-size: 23px; font-weight: 560; line-height: 1.1; color: #7d1a1f; margin-bottom: 4px; }
+.regel-karte a { margin-top: 8px; display: inline-block; font: 700 16px/1.4 var(--schrift); color: #274f9b; text-underline-offset: 3px; padding: 3px 0; }
+.regel-karte-haus { margin-top: 7px; padding: 5px 9px; background: rgba(159, 31, 38, .11); border-radius: 6px; font: 600 15.5px/1.35 var(--schrift); }
+@keyframes regel-auf { from { opacity: 0; transform: translateY(4px); } }

@@ -23,6 +23,8 @@ declare module '@/core/types' {
     immune?: DamageType[];
     vulnerable?: DamageType[];
     immuneConditions?: ConditionId[];
+    /** combatant id of the last attacker, for the foe hints */
+    lastFoe?: Id;
     /** CON saving throw, for concentration checks */
     conSave?: number;
   }

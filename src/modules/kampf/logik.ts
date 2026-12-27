@@ -135,7 +135,7 @@ export function wirkung(c: Pick<Combatant, 'resist' | 'immune' | 'vulnerable' | 
   if (t.typ && c.vulnerable?.includes(t.typ)) { b *= 2; notiz.push('verwundbar'); }
   return { betrag: b, notiz };
 }
-export interface SchadenOptionen { von?: string; krit?: boolean; /** saving throw made */ halb?: boolean; /** ignore resistance and so on */ roh?: boolean }
+export interface SchadenOptionen { von?: string; vonId?: Id; krit?: boolean; /** saving throw made */ halb?: boolean; /** ignore resistance and so on */ roh?: boolean }
 /** What would really arrive, for the preview on the button. */
 export function vorschau(c: Combatant, was: number | Teil[], o: SchadenOptionen = {}): { betrag: number; notiz: string[] } {
   const teile = typeof was === 'number' ? [{ betrag: was }] : was;
@@ -151,7 +151,7 @@ export function schaden(s: CombatState, id: Id, was: number | Teil[], o: Schaden
   const arten = teile.map((t) => t.typ && damageName(t.typ)).filter(Boolean).join(', ');
   const events: Ereignis[] = [], hints: Hinweis[] = [];
   const temp = Math.min(c.tempHp, betrag), rest = betrag - temp, hp = Math.max(0, c.hp - rest), drueber = rest - c.hp;
-  let n: Combatant = { ...c, hp, tempHp: c.tempHp - temp };
+  let n: Combatant = { ...c, hp, tempHp: c.tempHp - temp, lastFoe: o.vonId && o.vonId !== id ? o.vonId : c.lastFoe };
   let zusatz = '';
   if (betrag > 0 && c.hp <= 0 && c.kind === 'character') {
     // already down: every hit is a failed death save, a critical one counts twice

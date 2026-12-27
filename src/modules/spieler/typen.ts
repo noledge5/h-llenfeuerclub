@@ -1,0 +1,52 @@
+import type { StageView } from '@/core/stage';
+import type { Entity, Id } from '@/core/types';
+import type { PublicRoll } from '@/core/visibility';
+
+/** What a player may do. The game master sets a default for everybody and exceptions per person. */
+export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean }
+export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true };
+export const RECHTE_TEXT: { id: keyof Rechte; name: string; text: string }[] = [
+  { id: 'bewegen', name: 'Figur bewegen', text: 'Eigene Figur auf der Karte ziehen, so weit sie laufen kann' },
+  { id: 'wuerfeln', name: 'Würfeln', text: 'Proben und Schaden vom eigenen Bogen aus würfeln' },
+  { id: 'bogen', name: 'Bogen ändern', text: 'Trefferpunkte, Zauberplätze und Ressourcen selbst abstreichen' },
+  { id: 'notizen', name: 'Notizen teilen', text: 'Einträge für die ganze Gruppe schreiben' },
+];
+export interface Teilnehmer { id: string; name: string; characterId?: Id | null; online: boolean; bereit: boolean; /** time the hand went up */ hand: number | null; rechte?: Partial<Rechte>; seit: number }
+export interface Umfrage { id: string; frage: string; optionen: string[]; stimmen: Record<string, number>; offen: boolean }
+/** The room as the game master's browser remembers it (setting `spieler:runde`). */
+export interface Runde {
+  aktiv: boolean; start: number; code: string; secret: string;
+  /** address of the relay, empty = the server this page came from */
+  server: string;
+  /** address the players type, found by the server (LAN) */
+  adresse?: string;
+  campaignId: Id | null; freieWahl: boolean; rechte: Rechte; teilnehmer: Record<string, Teilnehmer>; umfrage?: Umfrage | null;
+}
+export interface ChatMsg { id: string; at: number; /** player id or 'leitung' */ von: string; name: string; /** empty = everybody, 'leitung' or a player id = private */ an?: string | null; text: string }
+
+/** The parts of a player's projection. Each travels on its own and only when it changed. */
+export interface TeilRunde {
+  kampagne: string; untertitel?: string;
+  du: { id: string; name: string; characterId?: Id | null; bereit: boolean; hand: boolean; rechte: Rechte };
+  gruppe: { id: string; name: string; figur?: string; online: boolean; bereit: boolean; hand: boolean }[];
+  /** heroes nobody plays yet */
+  frei: { id: Id; name: string; text: string; image?: Id | null }[];
+  freieWahl: boolean;
+  umfrage?: { id: string; frage: string; optionen: string[]; meine: number | null; offen: boolean; /** votes per option once the poll is closed */ ergebnis: number[] | null } | null;
+}
+export interface TeilKarte { id: Id; titel?: string; karte: Entity<'map'>; /** picture with the fog baked in, black where nobody has been */ bild: Id | null; zug: { tokenId: Id; max: number; grund?: string } | null }
+export interface Teile { runde: TeilRunde; buehne: StageView; karte: TeilKarte | null; bogen: Entity<'character'> | null; wissen: Entity<any>[]; chat: ChatMsg[]; wuerfe: PublicRoll[]; zettel: { id: string; at: number; blatt: Entity<any> } | null }
+export type TeilKey = keyof Teile;
+
+/** Wishes of a player. The game master's browser checks and applies them. */
+export type Wunsch =
+  | { a: 'hallo' } | { a: 'bereit'; an: boolean } | { a: 'hand'; an: boolean }
+  | { a: 'chat'; text: string; an?: 'leitung' } | { a: 'wurf'; expr: string; label?: string; mode?: 'normal' | 'vorteil' | 'nachteil' }
+  | { a: 'zug'; mapId: Id; tokenId: Id; x: number; y: number } | { a: 'ping'; mapId: Id; x: number; y: number }
+  | { a: 'bogen'; d: BogenWunsch } | { a: 'figur'; characterId: Id | null } | { a: 'notiz'; titel: string; text: string }
+  | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] };
+export interface BogenWunsch { schaden?: number; heilung?: number; tempHp?: number; platz?: { stufe: number; used: number }; ressource?: { id: Id; used: number }; tod?: { success: number; fail: number }; konzentration?: string | null; inspirationWeg?: boolean; zustand?: { id: string; an: boolean } }
+/** Messages of the game master's browser to one player. */
+export type Ansage =
+  | { a: 'teil'; key: TeilKey; v: any } | { a: 'asset'; id: Id; type: string; i: number; n: number; b: string } | { a: 'ruf'; id: string; text: string }
+  | { a: 'nein'; text: string } | { a: 'ping'; mapId: Id; x: number; y: number; by?: string };

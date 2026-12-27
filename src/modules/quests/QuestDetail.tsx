@@ -17,7 +17,7 @@ import Trash from '~icons/lucide/trash';
 import Up from '~icons/lucide/arrow-up';
 import { DAY, formatDate, formatTime, toTime, gameDate } from '@/core/clock';
 import { deleteEntity, newId, restoreEntity, updateEntity } from '@/core/db';
-import { useCampaign, useCampaignId } from '@/core/hooks';
+
 import { navigate } from '@/core/router';
 import { setStage } from '@/core/stage';
 import { toast } from '@/core/store';
@@ -40,7 +40,7 @@ export async function showQuest(q: Quest) {
 }
 
 export function QuestDetail({ quest: q, quests, now, cal }: { quest: Quest; quests: Quest[]; now: number; cal?: CalendarData }) {
-  const campaign = useCampaign(), cid = useCampaignId();
+
   const [finish, setFinish] = useState(false), [goal, setGoal] = useState('');
   const d = q.data, p = progress(d), time = countdown(d.deadline, now);
   const set = (data: Partial<QuestData>) => void updateEntity<'quest'>(q.id, { data });
@@ -100,6 +100,5 @@ export function QuestDetail({ quest: q, quests, now, cal }: { quest: Quest; ques
       </div>
     </div>
     {finish && <CompleteDialog id={q.id} onClose={() => setFinish(false)} />}
-    {void campaign}{void cid}
   </>;
 }

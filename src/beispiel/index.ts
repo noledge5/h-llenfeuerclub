@@ -1,0 +1,41 @@
+import { db } from '@/core/db';
+import type { Entity, Id } from '@/core/types';
+import { remapEntities } from '@/modules/kampagnen/kopie';
+import { EXAMPLE_ID, make, NOW } from './basis';
+import { encounters, heroes, items, monsters, playlists, shops } from './figuren';
+import { adventures, handouts, notes, quests, scenes, sessions, todos, trackers } from './geschichte';
+import { events, factions, lore, npcs, places } from './welt';
+
+export { EXAMPLE_ID } from './basis';
+
+const campaign = () => make('campaign', EXAMPLE_ID, {
+  name: 'Die Mine von Rabengrund', tags: ['Beispiel'], summary: 'Ein Priester fehlt, ein Siegel ist weg, und nachts klopft der Berg', favorite: true,
+  body: 'Rabengrund liegt im Nebel, und seit neun Nächten klopft es aus der stillgelegten Mine. Die Gruppe folgt drei Spuren, die alle nach unten führen.\n\n**Für Neugierige:** Diese Beispielkampagne zeigt, wie alles zusammenhängt. Öffne [[Ashvarra]] und folge den Verknüpfungen: Quest, Ort, Fraktion, Schatz und Musik.',
+  secret: 'Das beste Ende ist kein Sieg im Kampf: Wer der Drachin ihre Schuppe zurückgibt, beendet den Handel in Frieden.',
+  data: {
+    subtitle: 'Drei Spuren, ein Berg und etwas, das atmet', rules: '2024', time: NOW, locationId: 'bsp-ort-mine', weather: { kind: 'nebel', temperature: 7, wind: 1, text: 'Dichter Nebel, kaum neun Meter Sicht' },
+    party: ['bsp-held-thora', 'bsp-held-lioba', 'bsp-held-mirabel', 'bsp-held-elian', 'bsp-held-falk'], partySize: 5, progress: 68, scenery: 'glut', gold: 187,
+    tableRules: '- Handys in die Schatzkiste (für Bogen und Regeln erlaubt).\n- Wer dran ist, redet. Alle anderen helfen mit einem Satz.\n- Figuren dürfen scheitern, niemand wird ausgelacht.\n- Wer „Stopp“ sagt, wird sofort gehört.\n- Zitat des Abends kommt ins Protokoll.',
+  },
+  links: [{ to: 'bsp-abenteuer', rel: 'Abenteuer' }, { to: 'bsp-fraktion-kult', rel: 'Gegner' }],
+});
+
+/** Everything of the example, linked by fixed ids. Pure, for tests too. */
+export function exampleEntities(now = Date.now()): Entity<any>[] {
+  const rows: Entity<any>[] = [campaign(), ...places(), ...factions(), ...npcs(), ...lore(), ...events(), ...adventures(), ...scenes(), ...quests(), ...trackers(), ...handouts(), ...sessions(now), ...todos(now), ...notes(), ...playlists(), ...items(), ...monsters(), ...encounters(), ...shops(), ...heroes()];
+  // staggered, so that "last edited" shows a sensible order: the campaign first, then the newest work
+  return rows.map((e, i) => ({ ...e, createdAt: now - 45 * 86_400_000 + i * 60_000, updatedAt: now - (i + 1) * 90_000 }));
+}
+
+/** Writes the example and returns its campaign id. A second one gets new ids, so nothing you changed is overwritten. */
+export async function createExample(): Promise<Id> {
+  let rows = exampleEntities();
+  let id: Id = EXAMPLE_ID;
+  if (await db.entities.get(EXAMPLE_ID)) {
+    const copy = remapEntities(rows);
+    rows = copy.entities;
+    id = copy.map.get(EXAMPLE_ID)!;
+  }
+  await db.entities.bulkPut(rows);
+  return id;
+}
