@@ -2,15 +2,15 @@ import { emit } from './bus';
 import { getSetting, setSetting } from './db';
 import { useSetting } from './hooks';
 import type { Entity, Id, WeatherKind } from './types';
-import { forPlayers, handoutForPlayers, type PublicCombat, type PublicPuzzle, type PublicRoll } from './visibility';
+import { forPlayers, handoutForPlayers, type PublicCombat, type PublicPuzzle, type PublicRoll, type PublicShop, type PublicStronghold } from './visibility';
 
 /** What the players' screen (second window, beamer, player devices) shows. The game master changes it, everybody else only reads. */
 export interface StageState {
-  mode: 'titel' | 'karte' | 'bild' | 'handout' | 'dialog' | 'raetsel' | 'pause' | 'schwarz';
+  mode: 'titel' | 'karte' | 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung' | 'pause' | 'schwarz';
   mapId?: Id | null;
   /** picture asset */
   assetId?: Id | null;
-  /** handout, npc, scene or puzzle entity */
+  /** handout, npc, scene, puzzle, shop or stronghold entity */
   entityId?: Id | null;
   title?: string;
   text?: string;
@@ -48,13 +48,17 @@ export interface StageView {
   person?: Entity<any>;
   /** the puzzle everybody solves together */
   puzzle?: PublicPuzzle;
+  shop?: PublicShop;
+  stronghold?: PublicStronghold;
+  /** is it dark outside right now */
+  night?: boolean;
   camera?: StageState['camera'];
   combat: PublicCombat | null;
   roll: PublicRoll | null;
   at: number;
 }
 /** Pure. Putting something on the stage reveals exactly what the mode shows, nothing else of the entity. */
-export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; entity?: Entity<any>; combat?: PublicCombat | null; puzzle?: PublicPuzzle | null; roll?: PublicRoll | null }): StageView {
+export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; entity?: Entity<any>; combat?: PublicCombat | null; puzzle?: PublicPuzzle | null; shop?: PublicShop; stronghold?: PublicStronghold; night?: boolean; roll?: PublicRoll | null }): StageView {
   const c = ctx.campaign, e = ctx.entity?.deletedAt ? undefined : ctx.entity;
   const view: StageView = {
     mode: s.mode, at: s.at, camera: s.camera ?? null, combat: s.showInitiative && ['karte', 'titel', 'bild'].includes(s.mode) ? ctx.combat ?? null : null, roll: s.showDice && s.mode !== 'schwarz' ? ctx.roll ?? null : null,
@@ -77,6 +81,8 @@ export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; en
       return { ...view, title: name, text: s.text, image: s.assetId ?? e?.image, role: known ? p?.data.job : undefined, person: p ? { ...p, name: name ?? '', body: undefined, data: known ? p.data : { ...p.data, job: undefined, nickname: undefined } } : undefined };
     }
     case 'raetsel': return { ...view, title: name, puzzle: ctx.puzzle && ctx.puzzle.id === e?.id ? { ...ctx.puzzle, name: name ?? ctx.puzzle.name } : undefined };
+    case 'laden': return { ...view, title: name, shop: ctx.shop?.id === e?.id ? ctx.shop : undefined };
+    case 'festung': return { ...view, title: name, text: s.text, night: ctx.night, stronghold: ctx.stronghold?.id === e?.id ? ctx.stronghold : undefined };
     case 'pause': return { ...view, title: s.title, text: s.text };
     default: return view;
   }

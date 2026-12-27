@@ -4,13 +4,14 @@ import type { PublicRoll } from '@/core/visibility';
 import type { Move } from '@/modules/raetsel/moves';
 
 /** What a player may do. The game master sets a default for everybody and exceptions per person. */
-export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean }
-export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true };
+export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean; handeln: boolean }
+export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true, handeln: true };
 export const RECHTE_TEXT: { id: keyof Rechte; name: string; text: string }[] = [
   { id: 'bewegen', name: 'Figur bewegen', text: 'Eigene Figur auf der Karte ziehen, so weit sie laufen kann' },
   { id: 'wuerfeln', name: 'Würfeln', text: 'Proben und Schaden vom eigenen Bogen aus würfeln' },
   { id: 'bogen', name: 'Bogen ändern', text: 'Trefferpunkte, Zauberplätze und Ressourcen selbst abstreichen' },
   { id: 'raetseln', name: 'Rätsel lösen', text: 'Räder, Hebel und Steine auf der Bühne selbst bedienen' },
+  { id: 'handeln', name: 'Einkaufen', text: 'Im Laden auf der Bühne Waren vormerken und bei Auktionen bieten' },
   { id: 'notizen', name: 'Notizen teilen', text: 'Einträge für die ganze Gruppe schreiben' },
 ];
 export interface Teilnehmer { id: string; name: string; characterId?: Id | null; online: boolean; bereit: boolean; /** time the hand went up */ hand: number | null; rechte?: Partial<Rechte>; seit: number }
@@ -46,7 +47,7 @@ export type Wunsch =
   | { a: 'chat'; text: string; an?: 'leitung' } | { a: 'wurf'; expr: string; label?: string; mode?: 'normal' | 'vorteil' | 'nachteil' }
   | { a: 'zug'; mapId: Id; tokenId: Id; x: number; y: number } | { a: 'ping'; mapId: Id; x: number; y: number }
   | { a: 'bogen'; d: BogenWunsch } | { a: 'figur'; characterId: Id | null } | { a: 'notiz'; titel: string; text: string }
-  | { a: 'raetsel'; id: Id; zug: Move } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] };
+  | { a: 'raetsel'; id: Id; zug: Move } | { a: 'kauf'; id: Id; ware: Id; qty?: number } | { a: 'gebot'; id: Id; betrag: number } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] };
 export interface BogenWunsch { schaden?: number; heilung?: number; tempHp?: number; platz?: { stufe: number; used: number }; ressource?: { id: Id; used: number }; tod?: { success: number; fail: number }; konzentration?: string | null; inspirationWeg?: boolean; zustand?: { id: string; an: boolean } }
 /** Messages of the game master's browser to one player. */
 export type Ansage =

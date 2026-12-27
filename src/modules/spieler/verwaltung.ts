@@ -13,6 +13,7 @@ import { visibleFor } from '@/modules/spieltisch/sicht';
 import { pruefeZug, reichweite } from './bewegung';
 import { CHAT, RUNDE, WUERFE, WURF, ZETTEL } from './boot';
 import { laufenderKampf } from './lokal';
+import { heroBid, wish } from '@/modules/handel/aktionen';
 import { playPuzzle } from '@/modules/raetsel/store';
 import { bilderIn, bogenAenderung, type Quelle, rechteVon, reduceRunde, teileFuer, werte } from './projektion';
 import { httpAddress, type Leitung, type Leitungszustand, stuecke, verbinde, wsAddress } from './sync';
@@ -180,6 +181,17 @@ export function starteLeitung(runde: Runde): () => void {
         const stage = await getSetting<StageState>('stage', STAGE_DEFAULT);
         if (stage.mode !== 'raetsel' || stage.entityId !== w.id) return;
         if (await playPuzzle(w.id, w.zug, name)) toast(`Die Gruppe hat das Rätsel gelöst, die letzte Hand hatte ${name}.`, { tone: 'gut' });
+        return;
+      }
+      case 'kauf': case 'gebot': {
+        if (!rechte.handeln) return void nein(von, 'Gerade kauft jemand anderes ein.');
+        if (!held) return void nein(von, 'Wähle zuerst deine Figur.');
+        const stage = await getSetting<StageState>('stage', STAGE_DEFAULT);
+        if (stage.mode !== 'laden' || stage.entityId !== w.id) return;
+        if (w.a === 'gebot') { const no = typeof w.betrag === 'number' ? await heroBid(w.id, held, w.betrag) : 'Das ist kein Gebot.'; if (no) nein(von, no); return; }
+        const x = await wish(w.id, w.ware, w.qty, held);
+        if (x.no) nein(von, x.no); else if (x.bought) toast(`${held.name} kauft ${x.bought}.`, { tone: 'gut' });
+        else if (x.asked) toast(`${held.name} möchte kaufen: ${x.asked}.`, { action: { label: 'Zum Laden', run: () => { location.hash = `#/m/handel/${w.id}`; } } });
         return;
       }
       case 'notiz': {

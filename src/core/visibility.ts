@@ -81,6 +81,8 @@ export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id
     }
     case 'spell': return shell(e, pick(d, ['level', 'school', 'castingTime', 'range', 'rangeM', 'components', 'duration', 'concentration', 'ritual', 'classes', 'attack', 'save', 'halfOnSave', 'damage', 'heal', 'area', 'higher']));
     case 'monster': return shell(e, { ...pick(d, ['size', 'type']), lore: (d.lore ?? []).filter((l: any) => l.known).map((l: any) => ({ text: l.text, known: true })) });
+    case 'shop': return shell(e, pick(d, ['type', 'open', 'placeId']));
+    case 'stronghold': return shell(e, pick(d, ['type', 'motto', 'placeId']));
     case 'calendar': return shell(e, pick(d, ['months', 'weekdays', 'moons', 'holidays', 'yearName', 'sun']));
     case 'rule': case 'condition': return shell(e, pick(d, ['category', 'chapter']));
     default: return shell(e, {});
@@ -238,6 +240,19 @@ export function puzzleForPlayers<V>(e: Entity<any>, device: V): PublicPuzzle<V> 
   const d = e.data ?? {};
   return { id: e.id, name: e.name, intro: d.intro, hints: (d.hints ?? []).filter((h: any) => h.shown && h.text).map((h: any) => h.text), solved: !!d.solved, consequence: d.solved ? d.consequence : undefined, picture: d.picture, device };
 }
+
+// ------------------------------------------------------------------ shops and strongholds on the stage
+
+/** A shop as the group sees it, drawn up by the trade module: prices that hold right now, nothing from under the counter. */
+export interface PublicShop {
+  id: Id; name: string; type: string; color: string; greeting: string; owner?: string;
+  wares: { id: Id; name: string; qty: number; price: number; category?: string }[];
+  /** what the heroes put on the counter */
+  wishes: { ware: Id; qty: number; name: string; heroId: Id }[];
+  auction?: { ware: Id; name: string; category?: string; bid: number; next: number; by: { name: string; heroId?: Id } | null; call: number };
+}
+/** A stronghold as everybody sees it from the road. */
+export interface PublicStronghold { id: Id; name: string; type: string; motto?: string; color?: string; buildings: { type: string; level: number; damage?: number }[]; besieged?: boolean }
 
 // ------------------------------------------------------------------ dice
 

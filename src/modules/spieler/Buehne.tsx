@@ -12,6 +12,8 @@ const optional = (files: Record<string, () => Promise<any>>, name: string): Comp
 export const MapView = optional(import.meta.glob('../spieltisch/MapView.tsx'), 'MapView');
 export const Handout = optional(import.meta.glob('../handouts/Handout.tsx'), 'Handout');
 export const PuzzleBoard = optional(import.meta.glob('../raetsel/Play.tsx'), 'PuzzleBoard');
+export const Theke = optional(import.meta.glob('../handel/Regal.tsx'), 'Theke');
+const Panorama = optional(import.meta.glob('../festungen/Burg.tsx'), 'Panorama');
 const Portrait = optional(import.meta.glob('../personen/Portrait.tsx'), 'Portrait');
 const HANDOUT_SIZE: Record<string, [number, number]> = { brief: [560, 740], vertrag: [600, 840], steckbrief: [520, 760], tagebuch: [520, 720], zeitung: [760, 980], buch: [980, 660] };
 
@@ -82,6 +84,8 @@ function Ebene({ view, karte, moving, onMove }: { view: StageView; karte?: React
     case 'handout': return <><Himmel view={view} moving={moving} />{view.handout && <Blatt data={view.handout} title={view.title} image={view.image} />}</>;
     case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`rd-dialog${view.text ? '' : ' stumm'}`}><div className="rd-gesicht"><Gesicht view={view} /></div><div className="rd-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
     case 'raetsel': { const p = view.puzzle; return <><Himmel view={view} moving={moving} />{p && PuzzleBoard ? <div className="rd-raetsel"><header><h1>{p.name}</h1>{p.intro && !p.solved && <p>{p.intro}</p>}</header><Suspense fallback={null}><PuzzleBoard key={p.id} puzzle={p} move={onMove} /></Suspense></div> : <div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div>}</>; }
+    case 'laden': return <><Himmel view={view} moving={moving} />{view.shop && Theke ? <Suspense fallback={null}><Theke shop={view.shop} /></Suspense> : <div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div>}</>;
+    case 'festung': return view.stronghold && Panorama ? <Suspense fallback={null}><Panorama view={view.stronghold} night={!!view.night} weather={view.campaign.weather} text={view.text} /></Suspense> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
     case 'pause': return <><Himmel view={view} image={view.campaign.image} moving={moving} /><div className="rd-mitte"><span className="rd-linie" /><h1>{view.title ?? 'Gleich geht es weiter'}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;
     default: return <><Himmel view={view} image={view.image} moving={moving} /><div className={`rd-mitte${(view.text?.length ?? 0) > 90 ? ' lang' : ''}`}><span className="rd-linie" /><h1>{view.title}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;
   }
@@ -105,11 +109,11 @@ export function Wurf({ roll }: { roll: PublicRoll }) {
 
 /** Everything the group sees, in any size: all measures follow the frame. Draws only what is in `view`. */
 export function Buehne({ view, karte, moving = true, onMove }: { view: StageView; /** the map, drawn by the caller */ karte?: ReactNode; moving?: boolean; /** somebody touches the puzzle; without it the puzzle is only to look at */ onMove?: (m: Move) => void }) {
-  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.campaign]), [view]);
+  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.shop?.id, view.stronghold?.id, view.campaign]), [view]);
   const [old, setOld] = useState<{ key: string; view: StageView } | null>(null), last = useRef({ key, view });
   useEffect(() => { if (last.current.key === key) { last.current.view = view; return; } const before = last.current; last.current = { key, view }; setOld(before); const t = setTimeout(() => setOld(null), 1100); return () => clearTimeout(t); }, [key]);
   return <div className="rd-buehne" data-art={view.mode}>
-    {old && old.key !== key && old.view.mode !== 'karte' && old.view.mode !== 'raetsel' && <div key={`alt${old.key}`} className="rd-ebene geht"><Ebene view={old.view} moving={false} /></div>}
+    {old && old.key !== key && old.view.mode !== 'karte' && old.view.mode !== 'raetsel' && old.view.mode !== 'laden' && <div key={`alt${old.key}`} className="rd-ebene geht"><Ebene view={old.view} moving={false} /></div>}
     <div key={key} className="rd-ebene kommt"><Ebene view={view} karte={karte} moving={moving} onMove={onMove} /></div>
     {view.combat && <Reihenfolge combat={view.combat} />}
     {view.roll && <Wurf roll={view.roll} />}

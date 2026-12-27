@@ -17,10 +17,13 @@ import Mask from '~icons/lucide/message-circle';
 import Pause from '~icons/lucide/pause';
 import Projector from '~icons/lucide/projector';
 import Puzzle from '~icons/lucide/puzzle';
+import Shop from '~icons/lucide/store';
+import Castle from '~icons/lucide/castle';
 import Scroll from '~icons/lucide/scroll-text';
 import Send from '~icons/lucide/send';
 import Settings from '~icons/lucide/settings';
 import Title from '~icons/lucide/sparkles';
+import { showShop } from '@/modules/handel/aktionen';
 import { showPuzzle } from '@/modules/raetsel/store';
 import { CHAT, RUNDE } from './boot';
 import { Buehne, MapView } from './Buehne';
@@ -43,7 +46,7 @@ export default function SpielerView() {
 }
 
 // ------------------------------------------------------------------ what the group sees
-type Art = 'bild' | 'handout' | 'dialog' | 'raetsel';
+type Art = 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung';
 function Regie() {
   const campaignId = useApp((s) => s.campaignId), view = useBuehne(campaignId), stage = useStage(), maps = useEntities('map', { scope: 'kampagne' }) ?? [];
   const [wahl, setWahl] = useState<Art | null>(null), mapId = stage.mapId && maps.some((m) => m.id === stage.mapId) ? stage.mapId : maps[0]?.id, m = stage.mode;
@@ -56,6 +59,8 @@ function Regie() {
       <Button icon={Scroll} pressed={m === 'handout'} onClick={() => setWahl('handout')}>Handout</Button>
       <Button icon={Mask} pressed={m === 'dialog'} onClick={() => setWahl('dialog')}>Gespräch</Button>
       <Button icon={Puzzle} pressed={m === 'raetsel'} onClick={() => setWahl('raetsel')}>Rätsel</Button>
+      <Button icon={Shop} pressed={m === 'laden'} onClick={() => setWahl('laden')}>Laden</Button>
+      <Button icon={Castle} pressed={m === 'festung'} onClick={() => setWahl('festung')}>Festung</Button>
       <Button icon={Pause} pressed={m === 'pause'} onClick={() => void zeige({ mode: 'pause' })}>Pause</Button>
       <Button icon={Black} pressed={m === 'schwarz'} onClick={() => void zeige({ mode: 'schwarz' })}>Schwarz</Button>
     </div>
@@ -69,14 +74,16 @@ function Regie() {
 }
 const LEER: Record<Exclude<Art, 'bild'>, { kind: Kind; title: string; make: string; to: string }> = {
   handout: { kind: 'handout', title: 'Noch kein Handout', make: 'Handout anlegen', to: 'handouts' }, dialog: { kind: 'npc', title: 'Noch keine Person', make: 'Person anlegen', to: 'personen' }, raetsel: { kind: 'puzzle', title: 'Noch kein Rätsel', make: 'Rätsel bauen', to: 'raetsel' },
+  laden: { kind: 'shop', title: 'Noch kein Laden', make: 'Laden eröffnen', to: 'handel' }, festung: { kind: 'stronghold', title: 'Noch keine Festung', make: 'Festung gründen', to: 'festungen' },
 };
 function Zeigen({ art, onClose }: { art: Art; onClose: () => void }) {
-  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), leer = art === 'bild' ? null : LEER[art], gibt = useEntities(leer?.kind ?? 'handout'), textlos = art === 'handout' || art === 'raetsel';
-  const go = () => { if (art === 'raetsel') void showPuzzle(id!); else void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
-  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : art === 'raetsel' ? 'Rätsel vorlegen' : 'Jemand spricht'} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
+  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), leer = art === 'bild' ? null : LEER[art], gibt = useEntities(leer?.kind ?? 'handout'), textlos = art !== 'bild' && art !== 'dialog';
+  const go = () => { if (art === 'raetsel') void showPuzzle(id!); else if (art === 'laden') void showShop(id!); else void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
+  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : { raetsel: 'Rätsel vorlegen', laden: 'Einen Laden betreten', festung: 'Festung zeigen', dialog: 'Jemand spricht' }[art]} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
     <div className="stapel" style={{ minHeight: art === 'bild' ? undefined : 330 }}>
       {!leer ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : gibt?.length === 0 ? <EmptyState title={leer.title} action={<Button onClick={() => { onClose(); navigate(`m/${leer.to}`); }}>{leer.make}</Button>}>Leg zuerst etwas an, dann kannst du es hier zeigen.</EmptyState> : <EntityPicker kind={leer.kind} value={id} onChange={setId} allowCreate={false} />}
       {art === 'raetsel' && <p className="leise">Alle sehen das Gerät auf dem Beamer und auf dem Handy und bedienen es gemeinsam. Die Lösung bleibt bei dir. Hinweise gibst du unter „Rätsel & Fallen“ frei.</p>}
+      {art === 'laden' && <p className="leise">Alle sehen die Regale mit den Preisen von heute. Auf dem Handy merken sie Waren vor, du verkaufst sie unter „Handel & Handwerk“.</p>}
       {!textlos && <Field label={art === 'bild' ? 'Überschrift' : 'Anderer Name'} hint={art === 'dialog' ? 'Leer lassen für den echten Namen. Mit anderem Namen bleiben Name und Beruf verborgen.' : undefined}><TextInput value={title} onChange={setTitle} wait={0} /></Field>}
       {!textlos && <Field label={art === 'bild' ? 'Text darunter' : 'Was die Person sagt'}><TextArea rows={3} value={text} onChange={setText} /></Field>}
     </div></Modal>;
@@ -87,7 +94,7 @@ function Zu({ alt }: { alt: Runde | null }) {
   const [server, setServer] = useState(alt?.server ?? ''), [busy, setBusy] = useState(false), [fehler, setFehler] = useState('');
   const go = async () => { setBusy(true); setFehler(''); try { await starteRunde(server.trim()); } catch (e) { setFehler((e as Error).message); } setBusy(false); };
   return <Panel title="Runde mit Handys" icon={Table}><div className="stapel" style={{ '--s': '14px' } as any}>
-    <p>Alle sehen auf dem eigenen Handy ihren Bogen und die Karte, würfeln, bewegen ihre Figur, lösen Rätsel und schreiben mit.</p>
+    <p>Alle sehen auf dem eigenen Handy ihren Bogen und die Karte, würfeln, bewegen ihre Figur, lösen Rätsel, kaufen ein und schreiben mit.</p>
     <Button variant="haupt" size="gross" disabled={busy} onClick={() => void go()}>{busy ? 'Ich suche den Server …' : 'Runde öffnen'}</Button>
     {fehler && <div className="geheim" role="alert"><b>{fehler}</b> Ohne Server bleibt der Beamer. Er braucht nur diesen Rechner.</div>}
     <Field label="Adresse des Servers" hint="Leer lassen, wenn du diese Seite vom Server geöffnet hast."><TextInput value={server} onChange={setServer} wait={0} placeholder="zum Beispiel 192.168.178.20:8787" /></Field>

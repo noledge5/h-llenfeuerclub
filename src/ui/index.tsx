@@ -87,7 +87,9 @@ export function Toggle({ checked, onChange, children }: { checked: boolean | und
   return <label className="schalter"><input type="checkbox" role="switch" checked={!!checked} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden />{children && <span>{children}</span>}</label>;
 }
 export function Slider({ value, onChange, min = 0, max = 100, step = 1, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; label: string }) {
-  return <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />;
+  // the stored value comes back a moment later; without the draft quick key presses would start from the old one
+  const [v, set] = useDraft(value, onChange, 0);
+  return <input type="range" aria-label={label} min={min} max={max} step={step} value={v} onChange={(e) => set(Number(e.target.value))} />;
 }
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: Option<T>[]; label?: string }) {
   return <div className="segment" role="group" aria-label={label}>{options.map((o) => <button type="button" key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.icon && <o.icon aria-hidden />}{o.label}</button>)}</div>;

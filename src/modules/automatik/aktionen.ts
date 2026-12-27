@@ -61,6 +61,7 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
     if (e?.kind === 'map') await setStage({ ...basis, mode: 'karte', mapId: e.id, entityId: null, assetId: null });
     else if (e?.kind === 'handout') await setStage({ ...basis, mode: 'handout', entityId: e.id, assetId: null });
     else if (e?.kind === 'puzzle') await setStage({ ...basis, mode: 'raetsel', entityId: e.id, assetId: null });
+    else if (e?.kind === 'shop' || e?.kind === 'stronghold') await setStage({ ...basis, mode: e.kind === 'shop' ? 'laden' : 'festung', entityId: e.id, assetId: null });
     else if (e?.kind === 'npc') await setStage({ ...basis, mode: 'dialog', entityId: e.id, assetId: e.image ?? null });
     else await setStage({ ...basis, mode: e?.image ? 'bild' : 'titel', entityId: e?.id ?? null, assetId: e?.image ?? null });
   },
