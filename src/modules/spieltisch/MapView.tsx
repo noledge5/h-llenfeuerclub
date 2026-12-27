@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ComponentType, useEffect, useMemo, useRef, useState } from 'react';
 import { assetUrl } from '@/core/assets';
+import { tokenPicture } from './bild';
 import { emit, on } from '@/core/bus';
 import { db, newId } from '@/core/db';
 import { useEntity } from '@/core/hooks';
@@ -99,8 +100,7 @@ export function MapView({ mapId, role, characterId, interactive = true, data, lo
   const pictures = useLiveQuery(async () => {
     const out = new Map<Id, Id>();
     for (const part of missing.split(' ').filter(Boolean)) {
-      const [id, fig, ent] = part.split(':'), e = ent ? await db.entities.get(ent) : undefined, f = fig || e?.data?.figureId ? await db.entities.get(fig || e!.data.figureId) : undefined;
-      const pic = f?.data?.tokenAsset ?? e?.image ?? f?.data?.portraitAsset;
+      const [id, figureId, entityId] = part.split(':'), pic = await tokenPicture({ image: null, figureId: figureId || null, entityId: entityId || null });
       if (pic) out.set(id, pic);
     }
     return out;

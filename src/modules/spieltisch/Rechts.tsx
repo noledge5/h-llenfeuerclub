@@ -22,6 +22,7 @@ import { carryLight, fightOn, freeSpot, hit, setConditions } from './aktionen';
 import { hits } from './flaechen';
 import { LIGHTS, type Tisch, type ToolSettings } from './tisch';
 import { change } from './verlauf';
+import { useTokenPicture } from './bild';
 import { hpColor, initials, OBJECTS, SIDE, SIDE_NAME } from './zeichnen';
 
 export type Pick = { k: 'licht' | 'objekt' | 'flaeche'; id: Id } | null;
@@ -97,7 +98,7 @@ function ManyPanel({ map, tokens }: { map: Entity<'map'>; tokens: Token[] }) {
 }
 function Row({ t, active, ini, onClick }: { t: Token; active?: boolean; ini?: number | null; onClick?: () => void }) {
   const f = t.maxHp ? Math.max(0, (t.hp ?? t.maxHp) / t.maxHp) : null;
-  return <button type="button" className={`st-figur${t.dead ? ' tot' : ''}`} aria-current={active || undefined} style={{ '--s': t.color || SIDE[t.side] } as any} onClick={onClick} disabled={!onClick}><i className="st-muenze">{initials(t.name)}</i><span><b>{t.name}</b>{f !== null && <em style={{ '--f': f, '--l': hpColor(f) } as any} />}</span>{t.hidden && <EyeOffIcon aria-label="versteckt" />}<small>{ini !== undefined ? ini ?? '?' : t.maxHp ? `${t.hp ?? t.maxHp}/${t.maxHp}` : ''}</small></button>;
+  return <button type="button" className={`st-figur${t.dead ? ' tot' : ''}`} aria-current={active || undefined} style={{ '--s': t.color || SIDE[t.side] } as any} onClick={onClick} disabled={!onClick}><Muenze t={t} /><span><b>{t.name}</b>{f !== null && <em style={{ '--f': f, '--l': hpColor(f) } as any} />}</span>{t.hidden && <EyeOffIcon aria-label="versteckt" />}<small>{ini !== undefined ? ini ?? '?' : t.maxHp ? `${t.hp ?? t.maxHp}/${t.maxHp}` : ''}</small></button>;
 }
 function Order({ map, onSelect }: { map: Entity<'map'>; onSelect: (ids: Id[]) => void }) {
   const fight = useLiveQuery(() => fightOn(map.id), [map.id]), order = fight ? initiativeOrder(fight.data) : [], running = fight?.data.status === 'laeuft', tokens = map.data.tokens;
@@ -169,4 +170,5 @@ function LogPanel() {
   if (!log.length) return <div className="st-nichts"><p>Hier erscheinen Würfe, Schaden und Szenen, sobald etwas geschieht.</p></div>;
   return <ol className="st-log">{log.map((e) => <li key={e.id} data-art={e.type.split('.')[1]}><time>{new Date(e.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time>{LINE[e.type](e.payload ?? {})}</li>)}</ol>;
 }
-
+/** Round picture of a token, its initials when there is none. */
+function Muenze({ t }: { t: Token }) { const url = useAssetUrl(useTokenPicture(t)); return <i className="st-muenze">{url ? <img src={url} alt="" /> : initials(t.name)}</i>; }

@@ -18,13 +18,17 @@ export function welt(seed: number, o: WeltOpts = {}): GenResult {
   const SEA = 0.47, at = (x: number, y: number) => Math.max(0, Math.min(H - 1, Math.floor(y * res))) * W + Math.max(0, Math.min(W - 1, Math.floor(x * res))), hAt = (x: number, y: number) => height[at(x, y)];
   const landCells: number[] = []; for (let i = 0; i < N; i++) if (height[i] > SEA) landCells.push(height[i]); landCells.sort((x, y) => x - y); const q = (p: number) => landCells[Math.floor(landCells.length * p)] ?? 1, HILL = q(0.7), MOUNT = q(0.84);
   for (let i = 0; i < N; i++) { const y = Math.floor(i / W) / H; if (height[i] <= SEA) { d.terrain[i] = 0; continue; } d.terrain[i] = height[i] > MOUNT ? T.bergland : y < 0.13 + wet[i] * 0.12 ? T.eis : wet[i] > 0.545 ? T.forst : wet[i] > 0.515 && height[i] < SEA + 0.05 ? T.moor : wet[i] < 0.41 && y > 0.45 ? T.wueste : T.land; }
-  // rivers: from the heights down to the sea, digging through hollows
+  // rivers: the water is followed backwards from the sea and the rim of the map, so every place has one way down without loops
+  const down = new Int32Array(N).fill(-1), level = new Float64Array(N).fill(Infinity), heap: [number, number][] = [];
+  const push = (v: number, c: number) => { let n = heap.push([v, c]) - 1; while (n) { const u = (n - 1) >> 1; if (heap[u][0] <= heap[n][0]) break; [heap[u], heap[n]] = [heap[n], heap[u]]; n = u; } };
+  const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; for (let n = 0; ; ) { let k = 2 * n + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[n][0] <= heap[k][0]) break; [heap[k], heap[n]] = [heap[n], heap[k]]; n = k; } } return top; };
+  for (let c = 0; c < N; c++) { const x = c % W, y = (c / W) | 0, rim = !x || !y || x === W - 1 || y === H - 1; if (height[c] <= SEA || rim) { level[c] = height[c]; push(height[c], c); } }
+  while (heap.length) { const [v, c] = pop(); if (v > level[c]) continue; const x = c % W, y = (c / W) | 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const X = x + di, Y = y + dj, e = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || level[e] !== Infinity) continue; level[e] = Math.max(v, height[e]) + Math.hypot(di, dj) * (0.001 + 0.002 * fbm(X * 0.35, Y * 0.35, seed + 77)); down[e] = c; push(level[e], e); } }
   const rivers: Pt[][] = [], taken = new Uint8Array(N);
   for (let k = 0; k < 400 && rivers.length < (art === 'region' ? 5 : 7); k++) {
     const i0 = r.int(6, W - 7), j0 = r.int(6, H - 7); if (height[j0 * W + i0] < HILL || rivers.some((l) => dist(l[0], [(i0 + 0.5) / res, (j0 + 0.5) / res]) < 6)) continue;
-    const seen = new Set<number>(), pts: Pt[] = []; let i = i0, j = j0, ok = false;
-    for (let s = 0; s < 260; s++) { const c = j * W + i; seen.add(c); pts.push([(i + 0.5) / res, (j + 0.5) / res]); if (height[c] <= SEA || taken[c]) { ok = true; break; } let best = -1, m = Infinity; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const X = i + di, Y = j + dj, c2 = Y * W + X; if ((!di && !dj) || X < 0 || Y < 0 || X >= W || Y >= H || seen.has(c2)) continue; const v = height[c2] + Math.hypot(di, dj) * 0.002; if (v < m) { m = v; best = c2; } } if (best < 0) break; i = best % W; j = (best / W) | 0; }
-    if (!ok || pts.length < 12) continue; pts.forEach((p) => { taken[at(p[0], p[1])] = 1; }); const thin = pts.filter((_, n) => n % 3 === 0 || n === pts.length - 1); rivers.push(thin); d.paths.push({ id: b.id('p'), kind: 'fluss', width: 0.16, pts: spline(thin, 3) });
+    const pts: Pt[] = []; for (let c = j0 * W + i0; c >= 0; c = down[c]) { pts.push([((c % W) + 0.5) / res, (((c / W) | 0) + 0.5) / res]); if (height[c] <= SEA || taken[c]) break; }
+    if (pts.length < 12) continue; pts.forEach((p) => { taken[at(p[0], p[1])] = 1; }); const thin = pts.filter((_, n) => n % 3 === 0 || n === pts.length - 1); rivers.push(thin); d.paths.push({ id: b.id('p'), kind: 'fluss', width: 0.16, pts: spline(thin, 3) });
   }
   const land = (x: number, y: number) => x > 0 && y > 0 && x < w && y < h && hAt(x, y) > SEA, coast = (x: number, y: number, R = 1.4) => [[R, 0], [-R, 0], [0, R], [0, -R]].some(([a, c]) => !land(x + a, y + c)), nearRiver = (x: number, y: number) => rivers.some((l) => l.some((p) => dist(p, [x, y]) < 1.1));
   // towns

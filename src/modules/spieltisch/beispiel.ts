@@ -120,7 +120,7 @@ export async function createExampleMap(campaignId: Id | null): Promise<Entity<'m
   };
   return createEntity('map', { name: 'Krypta unter der Kapelle', summary: 'Beispielkarte mit Fackeln, Türen, einer Falle und einer geheimen Kammer', campaignId, image: asset.id, tags: ['beispiel', 'dungeon'], data, source: 'beispiel' });
 }
-export const heroToken = (e: Entity<any>, [x, y]: Pt): Token => ({ id: newId(), name: e.name, x, y, size: 1, side: 'held', entityId: e.id, image: e.image, figureId: e.data.figureId, hp: e.data.hp, maxHp: e.data.maxHp, conditions: (e.data.conditions ?? []).map((c: any) => c.id), vision: { range: 60, dark: darkvision(e) } });
+export const heroToken = (e: Entity<any>, [x, y]: Pt): Token => ({ id: newId(), name: e.name, x, y, size: 1, side: 'held', entityId: e.id, image: e.data.figureId ? null : e.image, figureId: e.data.figureId, hp: e.data.hp, maxHp: e.data.maxHp, conditions: (e.data.conditions ?? []).map((c: any) => c.id), vision: { range: 60, dark: darkvision(e) } });
 /** Darkvision in cells: from the sheet if a feature names it ("Dunkelsicht 18 m"). */
 export function darkvision(e: Entity<any>): number {
   if (e.data.senses?.dunkelsicht) return e.data.senses.dunkelsicht / 1.5;

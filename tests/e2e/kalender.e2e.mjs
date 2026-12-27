@@ -19,4 +19,5 @@ export default async ({ open, ok }) => {
   await p.getByRole('tab', { name: 'Himmel' }).click(); await p.waitForTimeout(500); await t.shot('kalender-monde');
   await p.setViewportSize({ width: 400, height: 800 }); await p.waitForTimeout(500); await t.shot('kalender-handy'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 400), 'Kein Querscrollen: Himmel');
   await p.getByRole('tab', { name: 'Monat' }).click(); await p.waitForTimeout(400); await t.shot('kalender-monat-handy'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 400), 'Kein Querscrollen: Monat');
+  for (const name of ['Voriger Monat', 'Nächster Monat', 'Heute']) { const b = await p.getByRole('button', { name, exact: true }).boundingBox(); ok(b && b.x >= 14 && b.x + b.width <= 386, `${name} ist am Handy ganz zu sehen`); }
 };
