@@ -2,8 +2,8 @@ import type { Pt } from '@/core/types';
 import { contours, distanceField, lerp } from '../geo';
 import { T, TERRAINS, type Doc } from '../model';
 import { hash2, noise2 } from '../rng';
-import { INK, linePath, makeCanvas, polyPath, ringPath, stains, wobble, type Ctx } from './drawkit';
-import { texture } from './textures';
+import { INK, linePath, makeCanvas, polyPath, ringPath, wobble, type Ctx } from './ink';
+import { stains, texture } from './textures';
 
 export interface Region { x0: number; y0: number; x1: number; y1: number }
 const M = 6;
@@ -142,7 +142,7 @@ function walls(ctx: Ctx, d: Doc, k: number, roomPath: Path2D) {
     if (w.kind === 'fenster') { ctx.fillStyle = INK; ctx.fillRect(-L / 2, -0.15 * u, L, 0.3 * u); ctx.fillStyle = wood ? '#7a5130' : '#8b7f6d'; ctx.fillRect(-L / 2, -0.1 * u, L, 0.2 * u); ctx.fillStyle = '#cfe3dc'; ctx.strokeStyle = INK; ctx.lineWidth = 0.03 * u; ctx.beginPath(); ctx.rect(-L * 0.4, -0.055 * u, L * 0.8, 0.11 * u); ctx.fill(); ctx.stroke(); }
     else {
       ctx.fillStyle = '#6f6455'; ctx.fillRect(-L / 2, -0.12 * u, L, 0.24 * u); ctx.fillStyle = 'rgba(30,16,8,.35)'; ctx.fillRect(-L / 2, -0.12 * u, L, 0.24 * u);
-      ctx.beginPath(); ctx.rect(-L * 0.4, -0.085 * u, L * 0.8, 0.17 * u); ctx.fillStyle = '#9a6234'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.035 * u; ctx.stroke(); ctx.beginPath(); for (const t of [-0.2, 0, 0.2]) { ctx.moveTo(t * L, -0.085 * u); ctx.lineTo(t * L, 0.085 * u); } ctx.lineWidth = 0.02 * u; ctx.stroke(); ctx.fillStyle = '#e0b25a'; ctx.beginPath(); ctx.arc(L * 0.3, 0, 0.035 * u, 0, 7); ctx.fill();
+      // the leaf belongs to the table, which draws it open or closed
       ctx.fillStyle = wood ? '#5d3c22' : '#a39783'; ctx.strokeStyle = INK; ctx.lineWidth = 0.035 * u; for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(s * L * 0.5 - 0.1 * u, -0.19 * u, 0.2 * u, 0.38 * u); ctx.fill(); ctx.stroke(); }
     }
     ctx.restore();

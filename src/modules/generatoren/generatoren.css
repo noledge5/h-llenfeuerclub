@@ -39,7 +39,7 @@
 .zufall-tab { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
 .zufall-zeile { display: grid; grid-template-columns: 74px 66px minmax(0, 1fr) 40px; gap: 8px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--linie); } .zufall-zeile.treffer { background: color-mix(in srgb, var(--glut) 22%, transparent); }
 .zufall-zeile .augen { font-family: var(--schrift-titel); font-size: 23px; color: var(--gold); text-align: center; padding-top: 6px; white-space: nowrap; }
-.zufall-zeile .bedingung { grid-column: 3; } .zufall-zeile textarea.eingabe { min-height: 42px; field-sizing: content; }
+.zufall-zeile .eingabe.schmal { width: 100%; padding-inline: 4px; } .zufall-zeile .bedingung { grid-column: 3; } .zufall-zeile textarea.eingabe { min-height: 42px; field-sizing: content; }
 .zufall-kopfzeile { display: grid; grid-template-columns: 74px 66px 1fr 40px; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--text-3); padding-bottom: 4px; text-align: center; } .zufall-kopfzeile span:nth-child(3) { text-align: left; }
 .zufall-probe { min-height: 120px; display: grid; place-items: center; text-align: center; }
 .zufall-verteilung { display: flex; align-items: flex-end; gap: 2px; height: 90px; } .zufall-verteilung i { flex: 1; background: var(--bereich); border-radius: 2px 2px 0 0; min-height: 2px; } .zufall-verteilung i.an { background: var(--glut); }
@@ -49,6 +49,6 @@
 @media (max-width: 760px) {
   .zufall-raum { grid-template-columns: minmax(0, 1fr); } .zufall-raum:not(.offen) .zufall-maschine, .zufall-raum:not(.offen) .zufall-verlauf, .zufall-raum.offen .zufall-wahl { display: none; } .zufall-wahl { position: static; max-height: none; overflow: visible; } .zufall-gruppe > div { grid-template-columns: 1fr 1fr; } .zufall-gruppe button { min-height: 48px; }
   .zufall-verlauf { grid-column: 1; } .zufall-zurueck { display: inline-flex; position: absolute; top: 18px; left: 18px; } .zufall-rad { display: none; } .zufall-maschine { padding: 8px; } .zufall-maschine::before { inset: 8px; } .zufall-giebel { flex-wrap: wrap; gap: 10px; padding: 48px 12px 4px; } .zufall-giebel h1 { font-size: 29px; } .zufall-auge { width: 54px; height: 54px; } .zufall-auge svg { width: 32px; height: 32px; } .zufall-giebel > .knopf.nur-icon { position: absolute; top: 16px; right: 16px; }
-  .zufall-kern { padding: 4px 8px 10px; } .zufall-pult { flex-direction: column-reverse; align-items: stretch; padding: 8px 10px 12px; bottom: 62px; } .zufall-ablage { justify-content: center; } .zufall-wurf { justify-content: center; min-height: 58px; } .zufall-trommel { grid-template-columns: 34px minmax(0, 1fr) 34px; }
+  .zufall-kern { padding: 4px 8px 10px; } .zufall-pult { flex-direction: column-reverse; align-items: stretch; padding: 8px 10px 12px; bottom: 62px; } .zufall-ablage { padding-right: 62px; } .zufall-wurf { justify-content: center; min-height: 58px; } .zufall-trommel { grid-template-columns: 34px minmax(0, 1fr) 34px; }
   .zufall-zeile, .zufall-kopfzeile { grid-template-columns: 52px 54px minmax(0, 1fr) 36px; gap: 5px; } .zufall-zeile .augen { font-size: 19px; }
 }

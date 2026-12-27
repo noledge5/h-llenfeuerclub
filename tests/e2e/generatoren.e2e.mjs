@@ -1,0 +1,43 @@
+// Oracle: roll, lock, save with links; own table: create, paste, roll.
+export default async ({ open, ok: check }) => {
+  const ok = (text, cond) => check(cond, text);
+  const t = await open('#/m/generatoren?g=taverne');
+  const { page } = t;
+  await page.waitForSelector('.zufall-trommel');
+  const title = () => page.locator('.zufall-titel').innerText();
+  const first = await title();
+  await t.shot('orakel');
+  await page.getByRole('button', { name: 'Name festhalten' }).click();
+  await page.getByRole('button', { name: 'Würfeln' }).click();
+  await page.waitForTimeout(400);
+  ok('locked part stays, others change', (await title()) === first);
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await page.waitForTimeout(500);
+  const saved = await page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const p = (await db.entities.where('kind').equals('place').toArray()).at(-1); return { name: p?.name, links: p?.links.length, secret: !!p?.secret }; });
+  ok('tavern becomes a place with host and rumour', saved.name === first && saved.links === 2 && saved.secret);
+  const names = await page.locator('.zufall-gruppe button').count();
+  ok('at least 36 generators', names >= 36);
+  for (const g of ['schatz', 'quest', 'wildmagie', 'brief', 'haendler', 'abenteuer']) { await page.goto(page.url().split('#')[0] + `#/m/generatoren?g=${g}`); await page.waitForTimeout(250); }
+  await page.waitForTimeout(700);
+  await t.shot('orakel-abenteuer');
+  await page.getByRole('tab', { name: 'Eigene Tabellen' }).click();
+  await page.getByRole('button', { name: /Mit einem Beispiel|^Beispiel$/ }).click();
+  await page.waitForSelector('.zufall-zeile');
+  ok('dice column', (await page.locator('.zufall-zeile .augen').first().innerText()) === '1–6');
+  await page.getByRole('button', { name: 'Zeilen einfügen' }).click();
+  await page.locator('.dialog textarea').fill('1-3 Regen\n4 Nebel');
+  await page.getByRole('button', { name: /Zeilen übernehmen/ }).click();
+  await page.waitForTimeout(300);
+  ok('pasted rows', (await page.locator('.zufall-zeile').count()) === 8);
+  await page.getByRole('button', { name: 'Würfeln' }).click();
+  await page.getByRole('button', { name: '1000 Würfe auswerten' }).click();
+  await page.waitForTimeout(400);
+  ok('result shown', (await page.locator('.zufall-probe').innerText()).length > 4);
+  await t.shot('tabelle');
+  ok('no console errors', !t.errors.length);
+  await t.close();
+  const m = await open('#/m/generatoren?g=begegnung', { width: 400, height: 800 });
+  await m.page.waitForTimeout(900); await m.shot('mobil');
+  ok('no sideways scroll on a phone', await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await m.close();
+};

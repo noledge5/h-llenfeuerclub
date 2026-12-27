@@ -375,8 +375,8 @@ export const orte: Pack = {
       Das Schiff fährt ein Rennen, von dem die Passagiere nichts wissen.`),
   },
   specs: {
-    taverne: { pre: '{{#wirtname=Wer}}', title: '{{$haus}}', parts: P(`haus:Name={{TaverneName}}
-      wirt:Hinter dem Tresen={{$wirtname}}, {{Rolle}}, {{Aussehen}}
+    taverne: { title: '{{$haus}}', parts: P(`haus:Name={{TaverneName}}
+      wirt:Hinter dem Tresen={{Wer}}, {{Rolle}}, {{Aussehen}}
       stimmung:Beim Eintreten={{TavStimmung}}
       essen:Heute auf dem Herd={{^Gericht}}. Dazu {{Getränk}}.
       preis:Übernachten={{TavPreis}}
@@ -422,7 +422,7 @@ export const orte: Pack = {
       stadt:Hauptstadt={{StadtVorn}}{{StadtHinten}}. {{StadtBild}}.
       brauch:Brauch={{ReichBrauch}}
       !riss:Der Riss={{ReichRiss}}`) },
-    religion: { title: '{{Der Glaube an|Im Namen von|Der Tempel von}} {{Morgenlicht und Asche|Salz und Stille|Fluss und Feder|Schwelle und Schlüssel|den drei Kerzen|der tiefen Glocke}}', parts: P(`gott:Verehrt wird={{Gottheit}}
+    religion: { title: '{{Morgenlicht und Asche|Salz und Stille|Fluss und Feder|Schwelle und Schlüssel|Die drei Kerzen|Die tiefe Glocke|Das erste Brot|Der neunte Knoten}}', parts: P(`gott:Verehrt wird={{Gottheit}}
       zeichen:Zeichen={{RelZeichen}}
       gebot:Wichtigstes Gebot={{RelGebot}}
       zweites:Zweites Gebot={{RelGebot}}

@@ -82,8 +82,8 @@ export function Reihenfolge({ combat }: { combat: PublicCombat }) {
   // seven at most, starting with the one who acts, so that the bar never overflows
   const live = combat.order.filter((c) => c.state !== 'besiegt'), at = Math.max(0, live.findIndex((c) => c.active)), max = 7;
   const list = live.length <= max ? live : Array.from({ length: max }, (_, i) => live[(at + i) % live.length]);
-  return <ol className="rd-reihe" aria-label="Reihenfolge im Kampf"><li className="runde"><small>Runde</small><b>{combat.round}</b></li>
-    {list.map((c) => <li key={c.id} className={`${c.side}${c.active ? ' dran' : ''}`} aria-current={c.active || undefined}><b>{c.name}</b><small>{c.conditions.length ? c.conditions.slice(0, 2).map(conditionName).join(', ') : c.hero ? `${c.hp} von ${c.maxHp} TP` : c.state}</small>{c.hero && <i style={{ width: `${Math.max(0, Math.min(1, (c.hp ?? 0) / (c.maxHp || 1))) * 100}%` }} />}</li>)}
+  return <ol className="rd-reihe" aria-label="Reihenfolge im Kampf"><li className="ist-runde"><small>Runde</small><b>{combat.round}</b></li>
+    {list.map((c) => <li key={c.id} className={`ist-${c.side}${c.active ? ' ist-dran' : ''}`} aria-current={c.active || undefined}><b>{c.name}</b><small>{c.conditions.length ? c.conditions.slice(0, 2).map(conditionName).join(', ') : c.hero ? `${c.hp} von ${c.maxHp} TP` : c.state}</small>{c.hero && <i style={{ width: `${Math.max(0, Math.min(1, (c.hp ?? 0) / (c.maxHp || 1))) * 100}%` }} />}</li>)}
   </ol>;
 }
 const w = (expr: string) => expr.replace(/d(?=\d|%)/g, 'W');

@@ -98,7 +98,7 @@ export const leute: Pack = {
     Wesen: L(`großzügig, solange jemand zusieht
       misstrauisch gegen alle, die zu nett sind
       neugierig bis zur Dummheit
-      stur wie ein Esel, aber auf seine Art gerecht
+      stur wie ein Esel, aber auf eigene Art gerecht
       immer hungrig und nie peinlich berührt
       schwermütig, mit plötzlichen Anfällen guter Laune
       liebt Ordnung und leidet an der Welt
@@ -119,8 +119,7 @@ export const leute: Pack = {
       sammelt Beweise gegen den eigenen Herrn
       träumt von einem Lokal mit genau vier Tischen
       will einen Schwur loswerden, der im Rausch geschworen wurde
-      möchte in die Gilde aufgenommen werden, die ihn schon zweimal abgelehnt hat ~ g=m
-      möchte in die Gilde aufgenommen werden, die sie schon zweimal abgelehnt hat ~ g=w
+      möchte in die Gilde, trotz zweier Absagen
       will das letzte Rezept der Großmutter entschlüsseln
       sucht einen würdigen Gegner im Brettspiel
       will fort, bevor die Vergangenheit eintrifft`),
@@ -148,7 +147,7 @@ export const leute: Pack = {
       wird bei Vollmond zu etwas, das Hühner mag
       kennt den zweiten Eingang zum Grab der Gründer
       hat eine Prophezeiung gekauft und sie ist eingetroffen
-      ist gar nicht {{$beruf}}, sondern auf der Flucht ~ beruf!=x
+      lebt unter falschem Namen und schläft nie zweimal im selben Bett
       züchtet im Keller etwas, das nicht mehr in den Keller passt`),
     Auftraggeber: L(`eine Schmugglerbande
       den Baron
@@ -190,8 +189,7 @@ export const leute: Pack = {
       Ein Fund im Acker, eine Hand aus Metall, änderte alles.
       Die große Liebe heiratete den Feind. Es gab ein Fest, dann ein Feuer.
       Ein Geist gab einen Auftrag, der bis heute nicht erfüllt ist.`),
-    Heute: L(`Heute lebt sie von kleinen Aufträgen und schläft mit dem Rücken zur Wand. ~ g=w
-      Heute lebt er von kleinen Aufträgen und schläft mit dem Rücken zur Wand. ~ g=m
+    Heute: L(`Heute reicht es für kleine Aufträge und ein Bett mit dem Rücken zur Wand.
       Heute kennt fast jeder in der Gegend den Namen, aber kaum jemand die Geschichte.
       Seitdem führt jeder Weg zurück an diesen Ort, egal wie weit die Reise geht.
       Geblieben sind eine Narbe, ein Lied und eine offene Rechnung.
@@ -205,8 +203,8 @@ export const leute: Pack = {
       ein Würfel, der immer die Drei zeigt
       ein verkohltes Stück Geigenholz
       ein Brief, der nie abgeschickt wurde`),
-    Verflossen: L(`{{Wer}}, einst engste Verbündete, heute die Rivalin
-      {{Wer}}, der noch immer jeden Herbst schreibt
+    Verflossen: L(`{{Wer}}, einst engste Freundschaft, heute offene Rivalität
+      {{Wer}}: Jeden Herbst kommt noch immer ein Brief
       ein Hauptmann der Wache, der den Fall nie abgeschlossen hat
       die eigene Schwester, die auf der anderen Seite steht
       ein Lehrmeister, der spurlos verschwand

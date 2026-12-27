@@ -9,7 +9,7 @@ async function styles() {
     for (const r of rules) {
       if (r instanceof CSSFontFaceRule) {
         const range = r.style.getPropertyValue('unicode-range');
-        if (!/Alegreya Variable|Grenze Gotisch Variable/.test(r.style.fontFamily) || (range && !/U\+0{0,4}-0?0?FF/i.test(range))) continue;
+        if (!/Alegreya Variable|Grenze Gotisch Variable/.test(r.style.getPropertyValue('font-family')) || (range && !/U\+(0-FF|0000-00FF|20-7E)/i.test(range))) continue;
         const src = r.style.getPropertyValue('src').match(/url\("?([^")]+)"?\)/)?.[1];
         if (src) out.push(r.cssText.replace(/url\("?[^")]+"?\)/, `url("${await toData(new URL(src, sheet.href ?? location.href).href)}")`));
       } else if (r instanceof CSSStyleRule && /\.ho\b|\.ho-|:root|^\*/.test(r.selectorText)) out.push(r.cssText);

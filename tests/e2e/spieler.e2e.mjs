@@ -59,7 +59,7 @@ export default async ({ open, ok }) => {
     ok(true, 'Bereit und Melden kommen an');
     // ---- map and movement
     await stage({ mode: 'karte', mapId: ids.map }); await p.page.getByRole('tab', { name: 'Bühne' }).click();
-    await p.page.waitForSelector('.rd-geraet .st-tisch canvas'); await p.page.waitForTimeout(2200); await shot(p.page, 'handy-karte');
+    await p.page.waitForSelector('.rd-geraet .st-tisch canvas', { timeout: 9000 }).catch(async (e) => { console.log('DEBUG', dm.errors, p.errors, (await p.page.innerHTML('.rd-geraet')).slice(-1500), await dm.page.evaluate(async () => (await (await import('/src/core/db.ts')).db.kv.get('stage')))); throw e; }); await p.page.waitForTimeout(2200); await shot(p.page, 'handy-karte');
     const box = await p.page.locator('.rd-geraet .st-tisch').boundingBox(), cam = await p.page.evaluate(() => window.__tisch.cam), at = (x, y) => [box.x + (x - cam.x) * cam.zoom, box.y + (y - cam.y) * cam.zoom];
     const drag = async (a, b) => { await p.page.mouse.move(...at(...a)); await p.page.mouse.down(); await p.page.mouse.move(...at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), { steps: 4 }); await p.page.mouse.move(...at(...b), { steps: 4 }); await p.page.mouse.up(); await p.page.waitForTimeout(700); };
     const pos = () => dm.page.evaluate(async (id) => { const t = (await (await import('/src/core/db.ts')).db.entities.get(id)).data.tokens[0]; return `${t.x},${t.y}`; }, ids.map);
@@ -73,6 +73,20 @@ export default async ({ open, ok }) => {
     await dm.page.getByRole('button', { name: 'Alle zusammenrufen' }).click(); await p.page.waitForSelector('.rd-ruf'); await p.page.getByRole('button', { name: 'Ich komme' }).click(); ok(true, 'Alle zusammenrufen');
     await p.page.reload(); await p.page.waitForSelector('.rd-leben'); ok((await p.page.textContent('.rd-leben strong')) === '13', 'Nach dem Neuladen ist alles wieder da');
     await p.page.getByRole('tab', { name: 'Wissen' }).click(); await p.page.getByRole('button', { name: /Berta/ }).click(); await p.page.waitForTimeout(300); await shot(p.page, 'handy-wissen');
+    // ---- only for one person, a map with sight, the widget, throwing out
+    await dm.page.evaluate(async (c) => { const { createEntity } = await import('/src/core/db.ts'), { useApp } = await import('/src/core/store.ts'); await createEntity('handout', { name: 'Zerknüllter Zettel', campaignId: useApp.getState().campaignId, secret: 'GEHEIM', data: { text: 'Traue dem Müller nicht.', solution: 'GEHEIM Lösung' } }); }, 0);
+    await dm.page.getByRole('button', { name: 'Lea verwalten' }).click(); await dm.page.getByLabel('Geheime Nachricht an Lea').fill('Du hörst ein Flüstern.'); await dm.page.locator('.rd-person').getByRole('button', { name: 'Senden' }).click();
+    await dm.page.locator('.rd-person').getByLabel('Handout suchen').click(); await dm.page.getByText('Zerknüllter Zettel').click(); await dm.page.waitForTimeout(200); await dm.shot('leitung-person'); await dm.page.getByRole('button', { name: 'Zustecken' }).click();
+    await p.page.getByText('Traue dem Müller nicht.').waitFor(); await shot(p.page, 'handy-zettel'); ok(true, 'Handout nur für eine Person');
+    await p.page.keyboard.press('Escape'); await p.page.getByRole('tab', { name: 'Runde' }).click(); await p.page.getByText('Du hörst ein Flüstern.').waitFor(); ok(true, 'Geheime Nachricht');
+    await dm.page.evaluate(async (id) => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(id, (m) => { m.data.vision = true; m.data.fog = { enabled: false, ops: [] }; m.data.ambient = 1; m.data.tokens.push({ id: 't9', x: 15.5, y: 5.5, size: 1, name: 'GEHEIM hinter der Wand', side: 'gegner' }); }); }, ids.map);
+    await p.page.getByRole('tab', { name: 'Bühne' }).click(); await p.page.waitForTimeout(2500); await shot(p.page, 'handy-sicht');
+    const farben = await p.page.evaluate(async () => { const t = window.__tisch, c = document.querySelector('.rd-geraet .st-tisch canvas'); return [!!t, !!c]; }); ok(farben[1], 'Karte mit Sicht erscheint');
+    await dm.page.evaluate(() => { location.hash = '#/'; }); await dm.page.waitForTimeout(900);
+    ok((await p.page.locator('.rd-band').count()) === 0, 'Die Runde läuft weiter, wenn die Spielleitung die Seite wechselt');
+    await dm.page.evaluate(() => { location.hash = '#/m/spieler'; }); await dm.page.getByRole('button', { name: 'Lea verwalten' }).click();
+    const raus = dm.page.locator('.rd-person').getByRole('button', { name: 'Entfernen' }); await raus.click(); await dm.page.locator('.rd-person .mehr .reihe').last().getByRole('button').last().click();
+    await p.page.waitForSelector('.rd-tuer [role=alert]'); await shot(p.page, 'handy-raus'); ok(true, 'Entfernen');
     ok(bytes.length > 2000 && !bytes.includes('GEHEIM') && !bytes.includes('geheimtuer'), `Kein Geheimnis in ${Math.round(bytes.length / 1000)} kB an das Handy`);
     await dm.page.evaluate(() => { location.hash = '#/m/spieler'; });
     await dm.page.setViewportSize({ width: 400, height: 800 }); await dm.page.waitForTimeout(400); await dm.shot('leitung-schmal');

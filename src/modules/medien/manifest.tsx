@@ -7,3 +7,4 @@ export default {
   view: () => import('./MedienView'),
   commands: [{ id: 'medien-credits', label: 'Quellen und Lizenzen', hint: 'Wer steckt dahinter?', icon: Copyright, run: () => { location.hash = '#/m/medien/quellen'; } }],
 } satisfies ModuleManifest;
+// opens the library; #/m/medien/quellen is the credits page

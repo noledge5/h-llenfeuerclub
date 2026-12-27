@@ -13,7 +13,7 @@ export function Rad() {
   useEffect(() => {
     const c = canvas.current!, g = c.getContext('2d')!, data = new Uint8Array(1024), shown = new Float32Array(72); let raf = 0;
     const draw = () => {
-      raf = requestAnimationFrame(draw); spectrum(data); const color = getComputedStyle(box.current!).getPropertyValue('--glanz-farbe') || '#ff8a3c';
+      raf = requestAnimationFrame(draw); spectrum(data); const color = getComputedStyle(box.current!).color;
       g.clearRect(0, 0, 400, 400); g.strokeStyle = color; g.lineCap = 'round'; g.lineWidth = 5;
       for (let i = 0; i < 72; i++) { const x = i < 36 ? i : 71 - i, bin = Math.floor(2 + (x / 36) ** 2.1 * 300), v = data[bin] / 255; shown[i] += (v - shown[i]) * 0.35; const a = (i / 72) * Math.PI * 2 + Math.PI / 2, r = 142, l = 3 + shown[i] * 46; g.globalAlpha = 0.3 + shown[i] * 0.7; g.beginPath(); g.moveTo(200 + Math.cos(a) * r, 200 + Math.sin(a) * r); g.lineTo(200 + Math.cos(a) * (r + l), 200 + Math.sin(a) * (r + l)); g.stroke(); }
     };

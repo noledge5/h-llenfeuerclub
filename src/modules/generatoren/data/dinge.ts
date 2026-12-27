@@ -260,7 +260,7 @@ export const dinge: Pack = {
       hiermit kündige ich. Die Bezahlung war gut, die Kollegen freundlich. Aber niemand hat mir gesagt, dass die Statuen nach Feierabend die Plätze tauschen.`),
     BriefEnde: L(`In Liebe und Eile, {{Kurzname}}
       Verbrenne diesen Brief. {{Kurzname}}
-      Dein {{Kurzname}}. Nachtrag: Trau dem Boten nicht. ~ g=m
+      In alter Freundschaft, {{Kurzname}}. Nachtrag: Trau dem Boten nicht.
       Gezeichnet mit drei Kreuzen und einem Fettfleck
       Auf bald, so oder so. {{Kurzname}}`),
     BriefForm: L(`auf der Rückseite einer Speisekarte, hastig geschrieben

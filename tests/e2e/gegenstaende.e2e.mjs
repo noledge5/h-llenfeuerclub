@@ -27,7 +27,7 @@ export default async ({ open, ok }) => {
 
   for (const [id, n] of [['srd-ding-nimmervoller-beutel', 1], ['srd-ding-heiltrank', 3], ['srd-ding-plattenpanzer', 1]]) {
     await page.goto(page.url().split('#')[0] + `#/m/gegenstaende/${id}`); await page.getByRole('button', { name: 'In die Gruppenkasse' }).click();
-    await page.getByRole('dialog').getByLabel('Anzahl').last().fill(String(n)); await page.getByRole('button', { name: 'In die Truhe legen' }).click(); await page.waitForTimeout(500);
+    await page.getByRole('dialog').locator('input').first().fill(String(n)); await page.getByRole('button', { name: 'In die Truhe legen' }).click(); await page.waitForTimeout(500);
   }
   await t.shot('karte');
 
@@ -46,7 +46,7 @@ export default async ({ open, ok }) => {
   ok((await inv(a)).find((e) => e.name === 'Klinge der Asche').unidentified === false, 'Klinge ist erkannt');
 
   // purse
-  await page.getByLabel('Betrag in Gold').last().fill('101'); await page.getByRole('button', { name: 'Einnehmen' }).click(); await page.waitForTimeout(500);
+  await page.locator('.gg-buchen input').first().fill('101'); await page.getByRole('button', { name: 'Einnehmen' }).click(); await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Aufteilen' }).click(); await page.getByRole('button', { name: /Je 50 GM/ }).click(); await page.waitForTimeout(500);
   const gold = await db(page, 'async (m, c, id) => [(await m.db.entities.get(c)).data.gold, (await m.db.entities.get(id)).data.coins.gm]', b);
   ok(gold[0] === 1 && gold[1] === 50, `Gold ist geteilt (${gold})`);

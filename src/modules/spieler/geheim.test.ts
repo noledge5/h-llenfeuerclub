@@ -69,7 +69,7 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     expect(t.karte!.zug).toMatchObject({ tokenId: 'mira', max: 0 });
     expect(t.bogen!.data.inventory[0]).toMatchObject({ name: 'Matter Ring', unidentified: true });
     expect(t.wissen.map((e) => e.name).sort()).toEqual(['Blauer Trank', 'Brief', 'Die Mine', 'Goblin', 'Ritual', 'Runen', 'Wirt']);
-    expect(t.buehne.combat!.order.map((c) => [c.name, c.state, c.active])).toEqual([['Mira', 'verletzt', false], ['Goblin', 'verletzt', false]]);
+    expect(teileFuer('p1', quelle({ mode: 'karte', mapId: 'karte' })).buehne.combat!.order.map((c) => [c.name, c.state, c.active])).toEqual([['Mira', 'verletzt', false], ['Goblin', 'verletzt', false]]);
     expect(t.runde.umfrage).toMatchObject({ meine: null, ergebnis: null });
     expect(bilderIn(t).has('k-1')).toBe(true); expect(bilderIn(t).has('voll-ohne-nebel')).toBe(false);
   });

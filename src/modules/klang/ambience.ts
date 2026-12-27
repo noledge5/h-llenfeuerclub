@@ -111,8 +111,10 @@ export const HAS_AMBIENCE = (id: string) => id in BUILD;
 /** recordings an ambience needs, names in public/klang/ton */
 export const ambienceFiles = (id: string): string[] => ({ wald: ['wind'], nacht: ['wind'], gewitter: ['rain', 'thunder'] } as Record<string, string[]>)[id] ?? (LOOPS[id] ? [LOOPS[id]] : []);
 /** brings every layer to about the same loudness at fader 1 */
-const LEVEL: Record<string, number> = {};
+const LEVEL: Record<string, [synth: number, recorded: number]> = {
+  taverne: [1.3, 1.3], stadt: [1.5, 1.5], wald: [1.2, 1.7], nacht: [1.8, 2.2], wind: [0.8, 0.9], regen: [0.6, 1.5], gewitter: [0.9, 0.6], meer: [0.7, 0.7], hoehle: [0.7, 0.7], verlies: [1.3, 1.3], feuer: [0.6, 1.5], schlachtfeld: [1, 1], magisch: [0.75, 1.2],
+};
 export function makeAmbience(k: Kit, id: string, out: AudioNode): Generator {
-  const b = new Bench(k), level = b.gain(LEVEL[id] ?? 1, out), hall = b.hall(0.9, level), events = (BUILD[id] ?? BUILD.wind)(b, level, hall), people = talkers.get(b) ?? [];
+  const b = new Bench(k), level = b.gain((LEVEL[id] ?? [1, 1])[ambienceFiles(id).some((f) => k.loops[f]) ? 1 : 0], out), hall = b.hall(0.9, level), events = (BUILD[id] ?? BUILD.wind)(b, level, hall), people = talkers.get(b) ?? [];
   return { schedule: (from, to) => { for (const e of events) e.run(from, to); for (const p of people) p.run(from, to); }, stop: () => { b.stop(); try { level.disconnect(); } catch { /* gone */ } } };
 }

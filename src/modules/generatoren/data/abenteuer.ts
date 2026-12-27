@@ -19,7 +19,7 @@ export const abenteuer: Pack = {
       Der Leuchtturm sendet Hilferufe, obwohl er vor Jahren ins Meer gestürzt ist.
       Eine Karawane heuert sie an. Am ersten Abend zählt jemand nach: Es ist ein Reisender zu viel.
       Ein Drache bittet um Hilfe. Jemand hat ihm seinen Schatz geschenkt, und er will ihn nicht.`),
-    AbGegner: L(`{{Wer}}, der die Toten zurückholt, weil er allein nicht leben kann ~ g=m
+    AbGegner: L(`jemand, der die Toten zurückholt, um nicht länger allein zu sein: {{Wer}}
       {{Wer}}, {{Beruf}}, freundlich, beliebt und seit hundert Jahren nicht gealtert
       eine Hexe, die Erinnerungen sammelt und dafür Wünsche erfüllt
       ein General, der den verlorenen Krieg noch einmal führen will, diesmal mit Golems
@@ -151,8 +151,8 @@ export const abenteuer: Pack = {
       Eine Werkstatt voller halb fertiger Puppen
       Ein Treppenhaus, dessen Stufen Namen tragen
       Ein leerer Raum. Die Kratzspuren beginnen an der Decke`),
-    RaumRiecht: W('kalter Rauch und Veilchen,nasser Stein,Eisen wie vor einem Gewitter,frisch gebackenes Brot,Lampenöl und altes Papier,gar nichts und das fällt auf,verbranntes Haar,Pilze und Honig'),
-    RaumHoert: W('ein Tropfen in viel zu gleichmäßigem Takt,fernes Kinderlachen,Ketten hinter der Wand,das eigene Herz doppelt,ein Kratzen das aufhört sobald man lauscht,leise Orgelmusik,Wind obwohl nichts sich bewegt'),
+    RaumRiecht: L(`kalter Rauch und Veilchen;nasser Stein;Eisen, wie vor einem Gewitter;frisch gebackenes Brot;Lampenöl und altes Papier;gar keiner, und das fällt auf;verbranntes Haar;Pilze und Honig`.replace(/;/g, '\n')),
+    RaumHoert: L(`ein Tropfen in viel zu gleichmäßigem Takt;fernes Kinderlachen;Ketten hinter der Wand;das eigene Herz, aber doppelt;ein Kratzen, das aufhört, sobald man lauscht;leise Orgelmusik;Wind, obwohl nichts sich bewegt`.replace(/;/g, '\n')),
     RaumDing: L(`eine Statue, deren Hand zum Schütteln ausgestreckt ist
       ein Schreibpult mit einem angefangenen Brief: „Wenn ihr das lest, seid ihr zu früh.“
       eine Truhe mit drei Schlössern und nur einem Schlüsselloch
@@ -172,7 +172,7 @@ export const abenteuer: Pack = {
       ein Trank ohne Etikett, er riecht nach Erdbeeren
       {{Fundstück}}`),
     BossVor: W('Morvath,Ysolde,Karnak,Vexaria,Grimmhild,Ossian,Belisar,Nachtmar,Thessaly,Urgoth,Mirelle,Zarathan'),
-    BossName: L(`{{BossVor}} {{der Aschekönig|der Vielstimmige|der Ungekrönte|der letzte Riese|der Zahnsammler}} ~ x!=1
+    BossName: L(`{{BossVor}} {{der Aschekönig|der Vielstimmige|der Ungekrönte|der letzte Riese|der Zahnsammler}}
       {{BossVor}}, {{Klinge der Dämmerung|Stimme aus dem Brunnen|Schrecken von Rabenstein|Krone aus Knochen|Auge des Sturms}}`),
     BossArt: L(`ein Hauptmann der Goblins mit einer viel zu großen Krone ~ stufe<=4
       ein Nekromant im ersten Lehrjahr, überfordert und gefährlich ~ stufe<=4
@@ -405,7 +405,7 @@ export const abenteuer: Pack = {
       !folge:Folgen={{QuestFolge}}`) },
     dungeon: { title: '{{$ort}}', parts: P(`ort:Name={{DunName}}
       eingang:Der Eingang={{DunEingang}}
-      raum:Der erste Raum={{RaumArt}}. Es riecht: {{RaumRiecht}}.
+      raum:Der erste Raum={{RaumArt}}. Geruch: {{RaumRiecht}}.
       !zweck:Einst war es={{DunZweck}}
       !bewohner:Heute hausen hier={{DunBewohner}}
       !mechanik:Das Besondere={{DunMechanik}}
@@ -413,8 +413,8 @@ export const abenteuer: Pack = {
       !herr:Ganz unten={{DunHerr}}
       !schatz:Der Schatz={{DunSchatz}}`) },
     raum: { title: '{{Hinter der nächsten Tür|Ein Schritt weiter|Die Tür schwingt auf|Am Ende des Ganges}}', parts: P(`bild:Auf den ersten Blick={{RaumArt}}.
-      riecht:Es riecht={{RaumRiecht}}
-      hoert:Zu hören ist={{RaumHoert}}
+      riecht:Geruch={{RaumRiecht}}
+      hoert:Geräusch={{RaumHoert}}
       ding:Mittendrin={{RaumDing}}
       !gefahr:Gefahr={{RaumGefahr}}
       !fund:Wer sucht, findet={{RaumFund}}`) },

@@ -166,7 +166,7 @@ export interface GenSpec { /** template for the headline, may use {{$part}} */ t
 export interface Part { k: string; label: string; text: string; secret?: boolean }
 export interface GenResult { gen: string; name: string; parts: Part[]; vars: Vars; seed: string; opts: Vars; /** markdown of the open parts */ text: string; /** markdown of the secret parts */ secret: string; summary: string }
 
-const tidy = (s: string) => s.replace(/ {2,}/g, ' ').replace(/ ([,.;:!?])/g, '$1').replace(/\.\.(?!\.)/g, '.').trim();
+const tidy = (s: string) => s.replace(/\b1 (Gold|Silber|Kupfer|Platin)münzen/g, '1 $1münze').replace(/\b1 (Heiltr|Tr)änke/g, '1 $1ank').replace(/\b1 (Mondstein|Granat|Smaragd|Achat)e, je/g, '1 $1, Wert').replace(/ {2,}/g, ' ').replace(/ ([,.;:!?])/g, '$1').replace(/\.\.(?!\.)/g, '.').trim();
 export function runSpec(gen: string, spec: GenSpec, lookup: Ctx['lookup'], opts: Vars = {}, o: { seed?: string; prev?: GenResult; keep?: Set<string> } = {}): GenResult {
   const seed = o.seed ?? newSeed();
   const same = !!o.prev && !!o.keep?.size;
@@ -174,14 +174,20 @@ export function runSpec(gen: string, spec: GenSpec, lookup: Ctx['lookup'], opts:
   const used = new Map<string, Set<number>>();
   const run = (t: string, salt: string) => tidy(resolve(t, { rng: seedRng(`${seed}:${gen}:${salt}`), lookup, vars, used }));
   if (spec.pre && !same) run(spec.pre, 'pre');
+  // people drawn inside one part must not change gender or culture of the next one
+  const { g, kultur } = vars;
+  const settle = () => { for (const [k, v] of Object.entries({ g, kultur })) if (v === undefined) delete vars[k]; else vars[k] = v; };
   const parts = spec.parts.map((p): Part => {
+    settle();
     const old = o.keep?.has(p.k) ? o.prev?.parts.find((x) => x.k === p.k) : undefined;
     const text = old?.text ?? upper(run(p.t, p.k));
     vars[p.k] = text;
     return { k: p.k, label: p.l, text, secret: p.s };
   }).filter((p) => p.text);
   const md = (list: Part[]) => list.map((p) => `**${p.label}:** ${p.text}`).join('\n\n');
+  settle();
   const name = upper(run(spec.title, 'title'));
+  settle();
   const open = parts.filter((p) => !p.secret);
   return { gen, name, parts, vars, seed, opts, text: md(open), secret: md(parts.filter((p) => p.secret)), summary: (open.find((p) => p.text !== name) ?? open[0])?.text.slice(0, 160) ?? '' };
 }
@@ -208,12 +214,13 @@ export function fitToDie(weights: number[], sides: number): number[] {
 }
 /** Pasted lines: "1-3 Text", "4: Text", "05–12 | Text", "2x Text", "- Text" or plain text. */
 export function parseLines(text: string): { weight: number; text: string }[] {
+  const numbered = /^\s*\d+\s*[-–—]\s*\d+/m.test(text); // with ranges around, "4 Nebel" means the 4 on the die
   return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
     let m = /^(\d+)\s*[-–—]\s*(\d+)\s*[.:|)\t ]\s*(.+)$/.exec(l);
     if (m) { const a = Number(m[1]), b = Number(m[2]) || 100; return { weight: Math.max(1, b - a + 1), text: m[3].replace(/^[|:\s]+/, '') }; }
     m = /^(\d+)\s*[x×]\s+(.+)$/i.exec(l);
     if (m) return { weight: Math.max(1, Number(m[1])), text: m[2] };
-    m = /^\d+\s*[.:|)\t]\s*(.+)$/.exec(l);
+    m = (numbered ? /^\d+\s*[.:|)\t ]\s*(.+)$/ : /^\d+\s*[.:|)\t]\s*(.+)$/).exec(l);
     if (m) return { weight: 1, text: m[1].replace(/^[|:\s]+/, '') };
     return { weight: 1, text: l.replace(/^[-*•]\s+/, '') };
   }).filter((r) => r.text);

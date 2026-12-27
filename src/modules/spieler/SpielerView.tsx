@@ -1,9 +1,10 @@
 import { Suspense, useState } from 'react';
 import { useEntities, useEntity, useSetting } from '@/core/hooks';
 import { setStage, type StageState, useStage } from '@/core/stage';
+import { navigate } from '@/core/router';
 import { toast, useApp } from '@/core/store';
 import type { Id } from '@/core/types';
-import { Button, ConfirmButton, EntityPicker, Field, IconButton, ImagePicker, Meter, Modal, Page, PageHead, Panel, Select, TextArea, TextInput, Toggle } from '@/ui';
+import { Button, ConfirmButton, EmptyState, EntityPicker, Field, IconButton, ImagePicker, Meter, Modal, Page, PageHead, Panel, Select, TextArea, TextInput, Toggle } from '@/ui';
 import Table from '~icons/game-icons/round-table';
 import Bell from '~icons/lucide/bell-ring';
 import Black from '~icons/lucide/monitor-off';
@@ -63,11 +64,11 @@ function Regie() {
   </>;
 }
 function Zeigen({ art, onClose }: { art: 'bild' | 'handout' | 'dialog'; onClose: () => void }) {
-  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState('');
+  const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), kind = art === 'dialog' ? 'npc' : 'handout', gibt = useEntities(kind);
   const go = () => { void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
   return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : 'Jemand spricht'} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
     <div className="stapel" style={{ minHeight: art === 'bild' ? undefined : 330 }}>
-      {art === 'bild' ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : <EntityPicker kind={art === 'handout' ? 'handout' : 'npc'} value={id} onChange={setId} allowCreate={false} />}
+      {art === 'bild' ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : gibt?.length === 0 ? <EmptyState title={art === 'handout' ? 'Noch kein Handout' : 'Noch keine Person'} action={<Button onClick={() => { onClose(); navigate(`m/${art === 'handout' ? 'handouts' : 'personen'}`); }}>{art === 'handout' ? 'Handout anlegen' : 'Person anlegen'}</Button>}>Leg zuerst etwas an, dann kannst du es hier zeigen.</EmptyState> : <EntityPicker kind={kind} value={id} onChange={setId} allowCreate={false} />}
       {art !== 'handout' && <Field label={art === 'bild' ? 'Überschrift' : 'Anderer Name'} hint={art === 'dialog' ? 'Leer lassen für den echten Namen. Mit anderem Namen bleiben Name und Beruf verborgen.' : undefined}><TextInput value={title} onChange={setTitle} wait={0} /></Field>}
       {art !== 'handout' && <Field label={art === 'bild' ? 'Text darunter' : 'Was die Person sagt'}><TextArea rows={3} value={text} onChange={setText} /></Field>}
     </div></Modal>;

@@ -55,7 +55,7 @@ export interface StageView {
 export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; entity?: Entity<any>; combat?: PublicCombat | null; roll?: PublicRoll | null }): StageView {
   const c = ctx.campaign, e = ctx.entity?.deletedAt ? undefined : ctx.entity;
   const view: StageView = {
-    mode: s.mode, at: s.at, camera: s.camera ?? null, combat: s.showInitiative && s.mode !== 'schwarz' && s.mode !== 'pause' ? ctx.combat ?? null : null, roll: s.showDice && s.mode !== 'schwarz' ? ctx.roll ?? null : null,
+    mode: s.mode, at: s.at, camera: s.camera ?? null, combat: s.showInitiative && ['karte', 'titel', 'bild'].includes(s.mode) ? ctx.combat ?? null : null, roll: s.showDice && s.mode !== 'schwarz' ? ctx.roll ?? null : null,
     campaign: { name: c?.name ?? 'Höllenfeuerclub', subtitle: c?.data?.subtitle, image: c?.image, scenery: c?.data?.scenery, weather: c?.data?.weather?.kind },
   };
   // the real name of a person or thing stays at home when the game master typed another title

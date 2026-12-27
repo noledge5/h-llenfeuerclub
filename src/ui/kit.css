@@ -51,7 +51,7 @@ input[type='range'] { accent-color: var(--bereich); width: 100%; min-height: 28p
 input[type='checkbox'] { accent-color: var(--bereich); width: 19px; height: 19px; flex: none; }
 /* ---- Auswahlleiste, Reiter ---- */
 .segment { display: inline-flex; border: 1px solid var(--linie-stark); border-radius: 8px; overflow: hidden; background: var(--nacht-1); max-width: 100%; overflow-x: auto; }
-.segment button { border: 0; background: none; padding: 7px 14px; min-height: 40px; color: var(--text-2); font-weight: 600; white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; }
+.segment button { border: 0; background: none; padding: 7px 14px; min-height: 40px; color: var(--text-2); font-weight: 600; white-space: nowrap; flex: none; display: inline-flex; gap: 7px; align-items: center; }
 .segment button svg { width: 18px; height: 18px; }
 .segment button[aria-pressed='true'] { background: color-mix(in srgb, var(--bereich) 26%, var(--nacht-3)); color: var(--text); box-shadow: inset 0 -2px var(--bereich); }
 .reiter { display: flex; gap: 2px; border-bottom: 1px solid var(--linie); overflow-x: auto; }

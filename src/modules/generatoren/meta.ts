@@ -17,7 +17,14 @@ const rarity = opt('seltenheit', 'Seltenheit', 'egal', [['egal', 'egal'], ['unge
 const shop = opt('laden', 'Laden', 'gemischt', [['gemischt', 'Gemischtwaren'], ['schmiede', 'Schmiede'], ['alchemie', 'Alchemie'], ['magie', 'Zauberbedarf'], ['fahrend', 'Fahrender Händler']]);
 
 /** Generators whose tables exist. A new pack in data/ adds its ids here, everything else stays invisible. */
-export const READY = new Set(('npc name persoenlichkeit hintergrund geruecht geheimnis beleidigung').split(' '));
+export const READY = new Set([
+  'npc name persoenlichkeit hintergrund geruecht geheimnis beleidigung', // leute
+  'taverne speisekarte gericht dorf stadt koenigreich religion fraktion haendler schiff', // orte
+  'abenteuer quest dungeon raum boss begegnung hinterhalt falle raetsel konflikt', // abenteuer
+  'schatz gegenstand taschen buch brief', // dinge
+  'wildmagie magie-ereignis fluch traum', // magie
+  'wetter naturereignis krankheit', // natur
+].flatMap((s) => s.split(' ')));
 
 const ALL: GenMeta[] = [
   { id: 'npc', title: 'Person', group: 'Leute', save: 'npc', options: [culture, gender] },

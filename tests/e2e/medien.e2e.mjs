@@ -29,6 +29,6 @@ export default async ({ open, ok }) => {
   await p.goto(`${p.url().split('#')[0]}#/m/medien/quellen`); await p.waitForTimeout(500); await t.shot('quellen');
   const text = await p.locator('.md-urkunde').innerText();
   ok(['SRD 5.1', 'SRD 5.2', 'game-icons.net', 'CC BY 3.0', 'Lucide', 'ISC', 'SIL Open Font License', 'Kevin MacLeod', 'freesound.org', 'Selbst gemacht'].every((x) => text.includes(x)), 'Quellen sind vollständig');
-  await p.setViewportSize({ width: 400, height: 800 }); await p.goto(`${p.url().split('#')[0]}#/m/medien`); await p.waitForTimeout(500); await t.shot('klein');
+  await p.setViewportSize({ width: 400, height: 800 }); await p.goto(`${p.url().split('#')[0]}#/m/medien`); await p.waitForSelector('.md-bild img'); await p.waitForTimeout(400); await t.shot('klein');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 401), 'Passt auf 400 Pixel Breite');
 };
