@@ -8,7 +8,7 @@ const a = (type: string, params: Record<string, any> = {}, delay?: number) => ({
 
 export const FERTIG: Fertig[] = [
   r('kette', 'Der Fall eines Mächtigen', 'Sammelt alles, was am Gefallenen hängt: Beute, Quests, Ruf, Szenen, Weltgeschichte und Orte', true, 'creature.defeated', { wichtig: true, side: 'gegner' }, [], [a('kette')], true),
-  r('schwelle', 'Ein Maß ist voll', 'Meldet jede Schwelle eines Trackers und bietet einen Eintrag in der Weltgeschichte an', true, 'tracker.reached', {}, [], [a('meldung', { text: '{name}: {text}' }), a('klang', { sound: 'glocke' }), a('chronik', { name: '{name}: {text}', text: 'Am {datum} in {ort}.', tage: 0 })]),
+  r('schwelle', 'Ein Maß ist voll', 'Jede überschrittene Schwelle kann ein Eintrag in der Weltgeschichte werden', true, 'tracker.reached', {}, [], [a('chronik', { name: '{name}: {text}', text: 'Am {datum} in {ort}.', tage: 0 })]),
   r('phase', 'Boss: Phase 2', 'Bei halber Lebenskraft sagt Dir ein Zettel die nächste Phase an, dazu bebt die Erde', true, 'creature.hp', { percent: 50, boss: true, side: 'gegner' }, [], [a('phase', { text: '{name} ist schwer getroffen. Phase 2 beginnt!' }), a('effekt', { effect: 'erdbeben', size: 6 }), a('klang', { sound: 'bruellen' })]),
   r('sieg', 'Nach dem Sieg', 'Nach einem gewonnenen Kampf: zehn Minuten vergehen, und das Journal bekommt eine Zeile', true, 'combat.ended', { ausgang: 'sieg' }, [], [a('zeit', { minuten: 10 }), a('notiz', { name: 'Sieg in {ort}', text: 'Am {datum} gegen {uhrzeit} Uhr hat die Gruppe einen Kampf gewonnen.', journal: true })]),
   r('gilde', 'Tote reden in der Gilde', 'Stirbt ein Mitglied einer Fraktion, sinkt dort der Ruf der Gruppe', true, 'npc.status', { status: 'tot' }, [], [a('ruf', { id: '$wesen', delta: -10 })]),

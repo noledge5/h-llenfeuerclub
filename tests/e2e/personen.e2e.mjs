@@ -27,6 +27,9 @@ export default async ({ open, ok }) => {
   ok((await p.locator('.personen-hier .personen-rahmen').count()) >= 3, 'Wer am Ort ist, hängt oben'); await t.shot('saal');
   await p.getByLabel('Haltung', { exact: true }).selectOption('schlecht'); ok((await p.locator('.personen-rahmen').count()) < 8, 'Filter nach Haltung'); await p.getByLabel('Haltung', { exact: true }).selectOption('');
   await p.goto(p.url().split('#')[0] + `#/m/personen/${ids[0]}`); await p.waitForSelector('.personen-band'); await p.waitForTimeout(500); await t.shot('karte');
+  // a line of a suggestion can be switched off and stays off
+  await p.evaluate(async (id) => { const { createEntity } = await import('/src/core/db.ts'), { useApp } = await import('/src/core/store.ts'); await createEntity('proposal', { name: 'Probe', campaignId: useApp.getState().campaignId, data: { status: 'offen', reason: '', actions: [{ type: 'haltung', text: 'Haltung sinkt', on: true, params: { id, delta: -10 } }] } }); }, ids[0]);
+  await p.goto(p.url().split('#')[0] + '#/m/personen'); const haken = p.locator('.personen-vorschlaege section[aria-label="Probe"] input'); await haken.waitFor(); await haken.click(); await p.waitForTimeout(500); ok(!(await haken.isChecked()), 'Vorschlag lässt sich zeilenweise abwählen');
   const m = await open('#/m/personen', { width: 400, height: 800 }); const mids = await seedPeople(m.page); await m.page.goto(m.page.url().split('#')[0] + `#/m/personen/${mids[1]}/gespraech`); await m.page.waitForTimeout(700); await m.shot('handy-gespraech');
   ok(await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Handy läuft nicht über');
 };

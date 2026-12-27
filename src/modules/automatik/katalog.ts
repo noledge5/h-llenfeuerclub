@@ -300,7 +300,7 @@ export const KETTENTEILE: Wahl[] = [
 ];
 const belohnung = (l?: { xp?: number; gold?: number }) => { const t = [l?.xp && `${l.xp} EP`, l?.gold && `${l.gold} GM`].filter(Boolean).join(', '); return t ? ` (Belohnung: ${t})` : ''; };
 const vz = (v: any) => signed(Number(v ?? 0));
-const kurz = (s: any, n = 60) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t || '…'; };
+const kurz = (s: any, n = 60) => { const t = String(s ?? '').replace(/\{(\w)(\w*)\}/g, (_a, x: string, y: string) => `[${x.toUpperCase()}${y}]`).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t || '…'; };
 const wem = (id: any, n: Namen, sonst: string) => (id === '$wesen' ? 'wer es ausgelöst hat' : id ? n(id) : sonst);
 const ziel = (label: string, kinds: Kind[], extra: Partial<Param> = {}): Param => ({ id: 'id', label, typ: 'eintrag', kinds, pflicht: true, ...extra });
 export const AKTIONEN: AktionDef[] = [

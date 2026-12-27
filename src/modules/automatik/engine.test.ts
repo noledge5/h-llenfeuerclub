@@ -5,6 +5,8 @@ import { createEntity, db, updateEntity } from '@/core/db';
 import type { Entity, Id } from '@/core/types';
 import { setTracker, startTracker } from '@/modules/tracker/service';
 import { completeQuest, planCompletion } from '@/modules/quests/logic';
+import { beendeKampf, bereiteKampf, tu } from '@/modules/kampf/aktionen';
+import * as K from '@/modules/kampf/logik';
 import { listenLiving } from '@/modules/personen/living';
 import { kannAusfuehren, useZettel } from './aktionen';
 import { type Automatik, lehneAb, macheRueckgaengig, nimmAn, probelauf, ruhe, schalte, setzeAn, startEngine, type Vorschlag } from './engine';
@@ -30,12 +32,11 @@ describe('catalogue', () => {
 });
 
 describe('real chains in the example campaign', () => {
-  it('tracker passes a threshold: slip at once, chronicle only after the yes', async () => {
+  it('tracker passes a threshold: the chronicle grows only after the yes', async () => {
     const events = () => db.entities.where('[campaignId+kind]').equals([cid, 'event']).filter((e) => !e.deletedAt).count(), vorher = await events();
     await setTracker('bsp-tracker-ritual', 8); await warte();
-    expect(useZettel.getState().zettel[0].text).toContain('Raben vom Himmel');
     expect(await events()).toBe(vorher);
-    const [b] = await briefe('Ein Maß ist voll'); expect(b.data.actions.map((a) => a.type)).toEqual(['chronik']);
+    const [b] = await briefe('Ein Maß ist voll'); expect(b.data.actions[0].params.name).toContain('Raben vom Himmel');
     expect(await nimmAn(b.id)).toBe(1); expect(await events()).toBe(vorher + 1);
     expect(await macheRueckgaengig(b.id)).toBe(true); expect(await events()).toBe(vorher); expect((await get(b.id)).data.status).toBe('offen');
   });
@@ -58,6 +59,22 @@ describe('real chains in the example campaign', () => {
     const [b] = await briefe('Nach dem Sieg'); expect((await get(cid)).data.time).toBe(zeit);
     await updateEntity<'proposal'>(b.id, (e) => { e.data.actions[0].on = false; }); await nimmAn(b.id);
     const c = await get(cid); expect(c.data.time).toBe(zeit); expect(c.data.journal.at(-1).text).toContain('Sieg in');
+  });
+  it('the boss is hit below half: the phase of the monster is announced once', async () => {
+    const treffer = (hp: number, amount: number) => emit('creature.damaged', { entityId: 'bsp-monster-ashvarra', name: 'Ashvarra', amount, hp, maxHp: 127 }, cid);
+    treffer(70, 57); treffer(60, 10); treffer(40, 20); await warte();
+    expect(useZettel.getState().zettel.map((z) => z.text.split(':')[0])).toEqual(['Die Glut erwacht']); expect(await briefe()).toHaveLength(0);
+  });
+  it('a whole fight in the combat module: phase, fall of the boss, victory; what Kampf hands out itself is not ticked', async () => {
+    const enc = (await get('bsp-begegnung-boss')) as Entity<'encounter'>, k = await bereiteKampf({ campaignId: cid, encounter: enc, gegner: enc.data.foes, party: ['bsp-held-thora', 'bsp-held-lioba'] });
+    await tu(k.id, (s) => K.starte(s));
+    const boss = async () => (await get(k.id)).data.combatants.find((c: any) => c.entityId === 'bsp-monster-ashvarra');
+    const b0 = await boss(); await tu(k.id, (s) => K.schaden(s, b0.id, 80)); await warte();
+    expect(useZettel.getState().zettel).toHaveLength(1); expect(await briefe()).toHaveLength(0);
+    await tu(k.id, (s) => K.schaden(s, b0.id, 80)); await warte();
+    const [b] = await briefe('Ashvarra ist gefallen'), an = (t: string) => b.data.actions.filter((a) => a.type === t).map((a) => a.on);
+    expect(an('ep')).toEqual([false]); expect(an('gegenstand')).toEqual([false, false]); expect(an('besiegt')).toEqual([true]);
+    await beendeKampf(k.id, true); await warte(); expect(await briefe('Nach dem Sieg')).toHaveLength(1);
   });
   it('the dragon falls: everything linked is suggested, accepted and taken back', async () => {
     const vorher = await db.entities.where('campaignId').equals(cid).toArray(), heldXp = (await get('bsp-held-thora')).data.xp;

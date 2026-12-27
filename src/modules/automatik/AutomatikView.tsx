@@ -64,9 +64,9 @@ function RegelSeite({ a }: { a: Automatik }) {
     <p className="vorlesen au-spruch"><Satz a={a} /></p>
     {!eigen && a.summary && <p>{a.summary}</p>}
     {!!fehlt.length && <p className="au-hinweis">Damit sie laufen kann, wähle noch {fehlt.join(', ')}.</p>}
-    <Kette a={a} bearbeiten={eigen} probe={probe} />
-    <div className="au-fragen"><h3>Stimmung und Ansagen</h3>{eigen ? <Segmented label="Stimmung und Ansagen" value={a.data.confirm ? 'frage' : 'sofort'} onChange={(v) => void updateEntity<'automation'>(a.id, { data: { confirm: v === 'frage' } })} options={[{ value: 'sofort', label: 'Sofort ausführen' }, { value: 'frage', label: 'Auch erst vorlegen' }]} /> : <b>{a.data.confirm ? 'Werden erst vorgelegt' : 'Laufen sofort'}</b>}<p>Musik, Klang, Effekte, Würfe und Zettel an Dich. Alles, was Einträge verändert, wartet immer auf Dein Ja.</p></div>
-    <Probelauf a={a} cid={s.cid} probe={probe} setProbe={setProbe} />
+    <div className="au-flaeche"><Kette a={a} bearbeiten={eigen} probe={probe} />
+    <aside>    <div className="au-fragen"><h3>Stimmung und Ansagen</h3>{eigen ? <Segmented label="Stimmung und Ansagen" value={a.data.confirm ? 'frage' : 'sofort'} onChange={(v) => void updateEntity<'automation'>(a.id, { data: { confirm: v === 'frage' } })} options={[{ value: 'sofort', label: 'Sofort ausführen' }, { value: 'frage', label: 'Auch erst vorlegen' }]} /> : <b>{a.data.confirm ? 'Werden erst vorgelegt' : 'Laufen sofort'}</b>}<p>Musik, Klang, Effekte, Würfe und Zettel an Dich. Alles, was Einträge verändert, wartet immer auf Dein Ja.</p></div>
+    <Probelauf a={a} cid={s.cid} probe={probe} setProbe={setProbe} /></aside></div>
   </Page>;
 }
 
