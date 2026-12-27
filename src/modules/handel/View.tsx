@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { gameDate } from '@/core/clock';
 import { updateEntity } from '@/core/db';
-import { useEntity } from '@/core/hooks';
+import { useEntity, useSetting } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
 import type { Id } from '@/core/types';
-import { Button, Chip, EmptyState, EntityPicker, Field, Modal, Page, PageHead, Panel, Select, Slider, Tabs, TextInput } from '@/ui';
+import { Button, Chip, EmptyState, EntityPicker, Field, Modal, Page, PageHead, Panel, Select, Slider, Tabs, TextInput, Toggle } from '@/ui';
 import Icon from '~icons/game-icons/shop';
 import Anvil from '~icons/game-icons/anvil-impact';
 import Scales from '~icons/game-icons/scales';
@@ -13,7 +13,7 @@ import Bank from '~icons/game-icons/bank';
 import Hand from '~icons/lucide/hand';
 import Plus from '~icons/lucide/plus';
 import Truck from '~icons/lucide/package-plus';
-import { makeShop } from './aktionen';
+import { AUTO_CALM, makeShop } from './aktionen';
 import { Daecher, Fassade, SIGN } from './Gasse';
 import { type Trade, useTrade } from './hooks';
 import { Laden } from './Laden';
@@ -66,10 +66,10 @@ const GROUPS = [['waffe', 'Waffen'], ['ruestung', 'Rüstungen'], ['trank', 'Trä
 const count = (n: number) => (n === 1 ? '1 Laden' : `${n} Läden`);
 const pct = (f = 1) => { const n = Math.round((f - 1) * 100); return n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} %` : 'normal'; };
 function Markets({ t }: { t: Trade }) {
-  const with_ = t.places.filter((p) => p.data.market), [open, setOpen] = useState<Id | null>(with_[0]?.id ?? null), p = t.get(open), m = p?.data.market as Market | undefined;
+  const with_ = t.places.filter((p) => p.data.market), [open, setOpen] = useState<Id | null>(with_[0]?.id ?? null), [calm, setCalm] = useSetting(AUTO_CALM, true), p = t.get(open), m = p?.data.market as Market | undefined;
   const set = (id: Id, x: Partial<Market>) => updateEntity<'place'>(id, (e) => { e.data.market = { all: 1, ...(e.data.market ?? {}), ...x }; });
   const add = async (id: Id | null) => { if (!id) return; await set(id, {}); setOpen(id); };
-  return <div className="hd-maerkte"><div className="stapel"><p className="leise">Ein Ort mit eigenen Preisen gibt sie an alle Läden darin weiter, auch an die in seinen Dörfern und Gassen. Es zählt immer der nächste.</p>
+  return <div className="hd-maerkte"><div className="stapel"><p className="leise">Ein Ort mit eigenen Preisen gibt sie an alle Läden darin weiter, auch an die in seinen Dörfern und Gassen. Es zählt immer der nächste.</p><Toggle checked={calm} onChange={setCalm}>Gefragte Ware wird mit der Zeit wieder billiger</Toggle>
     {with_.map((x) => <button key={x.id} type="button" className="eintrag" aria-current={open === x.id} onClick={() => setOpen(x.id)}><div><b>{x.name}</b><small>{[pct(x.data.market.all), x.data.market.note].filter(Boolean).join(', ')}</small></div><span className="leise">{count(t.shops!.filter((s) => marketOf(s.data.placeId, t.get)?.place.id === x.id).length)}</span></button>)}
     <Field label="Ort mit eigenen Preisen hinzufügen"><EntityPicker kind="place" value={null} exclude={with_.map((x) => x.id)} onChange={(id) => void add(id)} /></Field></div>
     {p && m ? <Panel title={`Preise in ${p.name}`} icon={Scales} actions={<Button size="klein" variant="geist" onClick={() => { void updateEntity<'place'>(p.id, (e) => { delete e.data.market; }); setOpen(null); }}>Wieder normal</Button>}><div className="stapel" style={{ '--s': '14px' } as any}>

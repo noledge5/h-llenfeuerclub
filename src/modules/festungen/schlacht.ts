@@ -3,8 +3,8 @@ import { mightOf, type StrongholdData, type Troop, unitOf } from './bau';
 
 /** Mass combat in rounds of an hour. House rule: strength, luck of the day and tactics. Heroes tip the scales with deeds. */
 export interface Regiment { id: Id; unit: string; name: string; count: number; start: number; skill: number; troopId?: Id }
-export interface Side { name: string; morale: number; regiments: Regiment[]; tactic: Tactic; /** bonus of leader and heroes for the coming round */ bonus: number; roll?: number; lost?: number }
-export interface Battle { kind: 'feld' | 'belagerung'; round: number; ours: Side; theirs: Side; /** who sits behind the walls */ inside: 'ours' | 'theirs' | null; walls: number; wallsStart: number; log: string[]; over?: 'sieg' | 'niederlage' | 'patt' | null }
+export interface Side { name: string; morale: number; regiments: Regiment[]; tactic: Tactic; /** bonus of leader and heroes for the coming round */ bonus: number; /** somebody who knows what to do: counts every round */ leader?: number; roll?: number; lost?: number }
+export interface Battle { kind: 'feld' | 'belagerung'; round: number; ours: Side; theirs: Side; /** who sits behind the walls */ inside: 'ours' | 'theirs' | null; walls: number; wallsStart: number; log: string[]; /** heroes who already did their deed this round */ deeds?: Id[]; over?: 'sieg' | 'niederlage' | 'patt' | null }
 export type Tactic = 'angriff' | 'halten' | 'zange' | 'beschuss' | 'rueckzug';
 export const TACTICS: { value: Tactic; label: string; text: string; deal: number; take: number }[] = [
   { value: 'angriff', label: 'Angreifen', text: 'Mehr Schaden, mehr Verluste', deal: 1.3, take: 1.2 }, { value: 'halten', label: 'Stellung halten', text: 'Weniger Verluste, weniger Schaden', deal: 0.75, take: 0.65 },
@@ -22,7 +22,7 @@ const num = (n: number) => Math.round(n).toLocaleString('de-DE');
 /** One round. The two d20 come from outside, so the table sees them roll. */
 export function fight(b: Battle, d20: { ours: number; theirs: number }): Battle {
   if (b.over) return b;
-  const a = b.ours, e = b.theirs, ra = d20.ours + a.bonus, re = d20.theirs + e.bonus, wallsUp = b.wallsStart ? b.walls / b.wallsStart : 0;
+  const a = b.ours, e = b.theirs, ra = d20.ours + a.bonus + (a.leader ?? 0), re = d20.theirs + e.bonus + (e.leader ?? 0), wallsUp = b.wallsStart ? b.walls / b.wallsStart : 0;
   // behind walls: up to three quarters less harm, and shooters count more
   const cover = (who: 'ours' | 'theirs') => (b.inside === who ? 1 - Math.min(0.75, 0.2 + b.wallsStart / 40) * wallsUp : 1);
   const lossOf = (me: Side, foe: Side, mine: number, his: number, who: 'ours' | 'theirs') => { const ratio = Math.max(0.2, Math.min(4, strength(foe) / Math.max(1, strength(me)))); return Math.max(0, Math.min(60, 8 * ratio ** 0.8 * dealing(foe) * tactic(me.tactic).take * cover(who) * (1 + (his - mine) / 24))); };
@@ -34,7 +34,7 @@ export function fight(b: Battle, d20: { ours: number; theirs: number }): Battle 
   ours = { ...ours, morale: Math.max(0, Math.min(100, Math.round(a.morale - drop(la, ra, re)))), roll: d20.ours, lost: before.a - alive(ours), bonus: 0 }; theirs = { ...theirs, morale: Math.max(0, Math.min(100, Math.round(e.morale - drop(le, re, ra)))), roll: d20.theirs, lost: before.e - alive(theirs), bonus: 0 };
   const gone = (s: Side) => alive(s) <= 0 || s.morale < 15, over: Battle['over'] = a.tactic === 'rueckzug' ? (e.tactic === 'rueckzug' ? 'patt' : 'niederlage') : e.tactic === 'rueckzug' ? 'sieg' : gone(theirs) && gone(ours) ? 'patt' : gone(theirs) ? 'sieg' : gone(ours) ? 'niederlage' : null;
   const lines = [`Runde ${b.round + 1}: ${a.name} verliert ${num(ours.lost!)}, ${e.name} ${num(theirs.lost!)}.`]; if (b.walls > 0 && walls <= 0) lines.unshift('Die Mauer bricht!'); if (over) lines.unshift({ sieg: `${e.name} weicht. Das Feld gehört euch.`, niederlage: a.tactic === 'rueckzug' ? `${a.name} zieht sich zurück.` : `${a.name} hält nicht mehr stand.`, patt: 'Beide Seiten lassen voneinander ab.' }[over]);
-  return { ...b, round: b.round + 1, ours, theirs, walls, log: [...lines, ...b.log].slice(0, 60), over };
+  return { ...b, deeds: [], round: b.round + 1, ours, theirs, walls, log: [...lines, ...b.log].slice(0, 60), over };
 }
 /** The one in charge over there. Attack when stronger, hold when weaker, flee when lost. */
 export function foeTactic(b: Battle): Tactic { const r = strength(b.theirs) / Math.max(1, strength(b.ours)); if (b.theirs.morale < 25 && r < 0.6) return 'rueckzug'; if (share(b.theirs, 'schuetzen') > 0.45) return 'beschuss'; if (share(b.theirs, 'reiter') > 0.4 && b.inside !== 'ours') return 'zange'; return r < 0.7 || b.inside === 'theirs' ? 'halten' : 'angriff'; }

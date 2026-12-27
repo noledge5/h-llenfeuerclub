@@ -3,7 +3,8 @@ const hero = (page) => page.evaluate(async () => { const { db } = await import('
 export default async ({ open, ok }) => {
   const t = await open('#/m/charaktere'), { page } = t;
   await page.evaluate(async () => { const { on } = await import('/src/core/bus.ts'); window.__rolls = []; window.__ev = []; on('*', (p, m) => { window.__ev.push(m.type); if (m.type === 'dice.rolled') window.__rolls.push(p); }); });
-  const rolls = () => page.evaluate(() => window.__rolls);
+  // the event follows the click, so wait for the expected number of rolls instead of reading at once
+  let seen = 0; const rolls = () => page.evaluate(() => window.__rolls), rolled = () => page.waitForFunction((n) => window.__rolls.length > n, seen, { timeout: 4000 }).then(async () => { seen = (await rolls()).length; }, () => {});
   await page.click('.cb-schnell button:has-text("Magier")');
   await page.waitForSelector('.cb-bogen');
   let h = await hero(page);
@@ -12,10 +13,10 @@ export default async ({ open, ok }) => {
   ok(await page.evaluate(async (id) => { const { db } = await import('/src/core/db.ts'); const c = await db.entities.get(localStorage.getItem('hfc-campaign')); return c.data.party.includes(id); }, h.id), 'steht in der Gruppe');
   await page.waitForTimeout(500);
   await t.shot('bogen');
-  await page.click('.cb-fertigkeit:has-text("Arkane Kunde") .cb-wurf');
+  await page.click('.cb-fertigkeit:has-text("Arkane Kunde") .cb-wurf'); await rolled();
   ok((await rolls()).at(-1)?.label === 'Arkane Kunde' && (await rolls()).at(-1).characterId === h.id, 'Fertigkeit würfelt mit Namen');
   await page.click('.cb-fertigkeit:has-text("Heimlichkeit") .cb-wurf', { modifiers: ['Shift'] });
-  await page.click('.cb-menue button:has-text("Mit Vorteil")');
+  await page.click('.cb-menue button:has-text("Mit Vorteil")'); await rolled();
   ok((await rolls()).at(-1).dice.length === 2, 'Umschalttaste bietet Vorteil an');
   await page.fill('.cb-lebenwerk input', '4'); await page.click('.cb-schaden'); await page.waitForTimeout(200);
   ok((await hero(page)).data.hp === h.data.maxHp - 4, 'Schaden wird abgezogen');

@@ -10,7 +10,7 @@ export default async ({ open, ok }) => {
   ok(await p.locator('.wu-flug canvas').count() === 1, 'roll() aus jedem Modul zeigt 3D-Würfel');
   ok((await p.locator('.wu-summe').innerText()) === '24', 'die Tafel zeigt die Summe');
   await t.shot('ueberall');
-  await p.mouse.click(700, 300); await p.waitForTimeout(700);
+  await p.mouse.click(700, 300); await p.locator('.wu-schau .wu-tafel').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}); // software rendering needs seconds for the last frames
   ok(await p.locator('.wu-schau .wu-tafel').count() === 0, 'ein Tipp räumt das Ergebnis weg');
 
   await p.keyboard.press('r');

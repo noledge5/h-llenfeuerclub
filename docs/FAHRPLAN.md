@@ -47,11 +47,11 @@ Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann T
 | 13 | 3D-Tisch und Miniaturen | `tisch3d` | 4, 5, 6, 33 |
 | 14 | Gemeinschaft und Erweiterungen | `gemeinschaft` | 32, 33 |
 
-Die Phasen 1 bis 11 (`reisen`) laufen parallel, weil alle Module denselben Vertrag nutzen ([ARCHITEKTUR.md](ARCHITEKTUR.md)). Die Startseite zeigt den echten Stand: Was fehlt, trägt ein Wachssiegel mit seiner Phase.
+Die Phasen 1 bis 11 laufen parallel, weil alle Module denselben Vertrag nutzen ([ARCHITEKTUR.md](ARCHITEKTUR.md)). Die Startseite zeigt den echten Stand: Was fehlt, trägt ein Wachssiegel mit seiner Phase.
 
 ## Stand am 27.12.2026
 
-33 Module sind gebaut: alle aus den Phasen 1 bis 10, dazu `reisen`. Versiegelt bleiben `handel`, `festungen`, `assistent`, `tisch3d` und `gemeinschaft`.
+35 Module sind gebaut: alle aus den Phasen 1 bis 11. Versiegelt bleiben `assistent`, `tisch3d` und `gemeinschaft`.
 
 Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 
@@ -60,6 +60,8 @@ Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 3. Spieltisch: Trefferpunkte sind nicht im Rückgängig-Verlauf.
 4. Eigene Ressourcen und Schadensarten (Homebrew) fehlen in der Automatik.
 5. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft.
+6. Aus den Abschnitten 17, 21 und 28 fehlen noch: Schiffe und Kämpfe auf See oder in der Luft, Tätigkeiten zwischen den Abenteuern, Training, Kopfgelder und Strafen.
+7. Schlachten laufen als eigene Rechnung mit Bild, nicht als Figuren auf dem Spieltisch.
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
@@ -81,3 +83,9 @@ Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 | 27.12.2026 | Eine Spielfigur mit `figureId` trägt kein eigenes Bild, der Spieltisch holt das runde Bild der Figur. | Änderungen an der Figur erscheinen sofort überall. |
 | 27.12.2026 | Rätsel stehen als eigener Modus auf der Bühne. Beamer und Handys zeigen dasselbe Gerät, alle bedienen es gemeinsam. | Eine Gruppe rät zusammen, und niemand muss ein Tablet herumreichen. |
 | 27.12.2026 | Ein Handy bekommt nur die öffentliche Ansicht eines Rätsels und schickt einzelne Züge. Ob ein Zug gilt, entscheidet das Gerät der Spielleitung. | Aus der Startzahl folgt die Lösung, beim Flammenfeld ist sogar der Spielstand die Lösung. |
+| 27.12.2026 | Regionale Preise stehen am Ort, nicht am Laden. Der nächste Ort mit eigenen Preisen gilt. | Ein verschneiter Pass trifft alle Läden im Tal, und man ändert ihn an einer Stelle. |
+| 27.12.2026 | Einkäufe vom Handy sind Wünsche. Verkauft wird mit dem Ja der Spielleitung, außer der Laden erlaubt den Schnellkauf. | Der Handel bleibt ein Gespräch, und niemand leert nebenbei die Regale. |
+| 27.12.2026 | Obergrenzen der Mitbietenden bleiben auf dem Gerät der Spielleitung. | Sonst weiß die Gruppe, wann sie aufhören muss. |
+| 27.12.2026 | Magisches Handwerk, Festungen und Massenschlachten folgen Hausregeln der App. | Das SRD regelt sie nicht oder nur knapp, offizielle Bücher sind geschützt. |
+| 27.12.2026 | Festungen rechnen monatlich ab, und zwar erst auf Knopfdruck. Bauzeit läuft mit der Spielzeit, abschaltbar. | Geld, Stimmung und Treue sind dauerhafte Folgen. Bauzeit ist nur Kalender. |
+| 27.12.2026 | Die Festung ist ein Bild aus denselben Daten wie die Liste. Jede Ausbaustufe hat eine eigene Zeichnung. | Die Gruppe soll sehen, wofür sie ihr Gold ausgibt. |

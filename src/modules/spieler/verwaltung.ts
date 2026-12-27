@@ -65,7 +65,8 @@ async function sammle(): Promise<Quelle | null> {
     laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}),
   ]);
   const all = entities.filter((e) => e.kind === 'character' && !e.deletedAt), party: Id[] = campaign?.data.party ?? [], characters = party.length ? all.filter((c) => party.includes(c.id)) : all;
-  const itemIds = [...new Set(characters.flatMap((c) => (c.data.inventory ?? []).map((i: any) => i.itemId)).filter(Boolean))] as Id[];
+  // goods on the counter come from the library: without them the price lacks its category and an unidentified thing would show its real name
+  const itemIds = [...new Set([...characters.flatMap((c) => c.data.inventory ?? []), ...((stageEntity?.kind === 'shop' && (stageEntity as Entity<any>).data.stock) || [])].map((i: any) => i.itemId).filter(Boolean))] as Id[];
   const items = new Map((await db.entities.bulkGet(itemIds)).filter(Boolean).map((e) => [e!.id, e!]));
   // pictures for figures without an own one
   const bilder = new Map<Id, Id>();
