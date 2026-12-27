@@ -25,9 +25,9 @@ export default async ({ open, ok }) => {
   ok(await p.evaluate(async () => (await (await import('/src/core/db.ts')).db.entities.where('name').equals('Vharzul ist gefallen').toArray()).some((e) => e.kind === 'event')), 'Weltgeschichte ergänzt');
   await p.getByRole('button', { name: 'Rückgängig' }).click(); await p.waitForTimeout(600); ok((await lies(ids.quest)).status === 'aktiv' && (await lies(ids.faction)).reputation === 10 && !(await lies(ids.place)).state, 'Alles zurückgenommen');
 
-  // tracker module -> slip
-  await p.evaluate(async () => { const { setTracker } = await import('/src/modules/tracker/service.ts'); await setTracker('bsp-tracker-ritual', 8); });
-  ok(await seen(p.locator('.au-zettel', { hasText: 'Raben vom Himmel' })), 'Tracker-Schwelle meldet sich'); await p.waitForTimeout(400); await p.getByRole('tab', { name: /Vorschläge/ }).click(); await p.waitForTimeout(400); await t.shot('post');
+  // tracker module -> letter, boss phase -> slip
+  await p.evaluate(async () => { const { setTracker } = await import('/src/modules/tracker/service.ts'); await setTracker('bsp-tracker-ritual', 8); const { emit } = await import('/src/core/bus.ts'); emit('creature.damaged', { entityId: 'bsp-monster-ashvarra', name: 'Ashvarra', amount: 30, hp: 50, maxHp: 127 }); });
+  ok(await seen(p.locator('.au-zettel', { hasText: 'Die Glut erwacht' })), 'Boss-Phase wird angesagt'); await p.waitForTimeout(400); await p.getByRole('tab', { name: /Vorschläge/ }).click(); ok(await seen(p.locator('.au-briefe').getByText('Ein Maß ist voll')), 'Tracker-Schwelle wird zum Brief'); await p.waitForTimeout(400); await t.shot('post');
   await p.locator('.au-zettel').getByRole('button', { name: 'Zettel weglegen' }).first().click();
 
   // editor
@@ -43,7 +43,7 @@ export default async ({ open, ok }) => {
   // switches and log
   await p.goto(p.url().replace(/#.*/, '#/m/automatik')); const s = p.getByRole('switch', { name: 'Nach dem Sieg eingeschaltet' }); await s.click({ force: true }); await p.waitForTimeout(300); ok(!(await s.isChecked()), 'Einzelner Schalter');
   await p.locator('.au-haupt .schalter').click(); ok(await seen(p.getByText('Alles pausiert')), 'Hauptschalter'); await p.locator('.au-haupt .schalter').click();
-  await p.getByRole('tab', { name: 'Verlauf' }).click(); ok((await p.locator('.au-verlauf li').count()) >= 3, 'Verlauf'); await p.waitForTimeout(300); await t.shot('verlauf');
+  await p.getByRole('tab', { name: 'Verlauf' }).click(); ok(await seen(p.locator('.au-verlauf li').nth(2)), 'Verlauf'); await p.waitForTimeout(300); await t.shot('verlauf');
   await p.setViewportSize({ width: 400, height: 800 }); await p.goto(p.url().replace(/#.*/, '#/m/automatik')); await p.waitForTimeout(500); await t.shot('regeln-400');
   await p.goto(p.url().replace(/#.*/, '#/m/automatik/automatik-schwelle')); await p.waitForTimeout(600); await t.shot('regel-400'); await siegel.click(); await p.waitForTimeout(500); await t.shot('fenster-400');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Nichts ragt bei 400 px hinaus');

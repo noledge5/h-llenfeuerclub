@@ -8,7 +8,7 @@ export default async function ({ open, ok }) {
   await t.shot('1-vitrine-leer');
   await p.locator('.fg-vorlagen button', { hasText: 'Kämpfer' }).click(); await p.locator('.fg-editor').waitFor();
   await p.getByLabel('Name der Figur').fill('Prüfstein'); await p.getByLabel('Name der Figur').press('Enter');
-  await t.shot('2-werkbank');
+  await p.waitForTimeout(300); await t.shot('2-werkbank');
   const id = p.url().split('/').pop();
   await p.locator('.fg-bildwahl', { hasText: 'Zwerg' }).click();
   await p.getByRole('button', { name: 'Hände' }).click(); await p.locator('.fg-bildwahl', { hasText: /^Axt$/ }).click(); await t.shot('3-haende');
@@ -32,7 +32,7 @@ export default async function ({ open, ok }) {
   // on a map
   const mapId = await p.evaluate(async () => { const { createEntity } = await import('/src/core/db.ts'), { useApp } = await import('/src/core/store.ts'); return (await createEntity('map', { name: 'Prüfkarte', campaignId: useApp.getState().campaignId, data: { background: { color: '#4b4458' } } })).id; });
   await p.locator('.dialog').getByRole('button', { name: 'Ändern' }).click().catch(() => {}); await p.getByPlaceholder('Karte suchen').fill('Prüfkarte'); await p.locator('.dialog .eintrag', { hasText: 'Prüfkarte' }).click(); await p.getByRole('button', { name: 'Als Token auf die Karte' }).click(); await p.waitForTimeout(700);
-  const tok = await read(async (db, [m, x]) => { const k = (await db.entities.get(m)).data.tokens[0], f = await db.entities.get(x); return !!k && k.figureId === x && k.image === f.data.tokenAsset && k.entityId === 'bsp-held-thora' && k.side === 'held'; }, [mapId, id]);
+  const tok = await read(async (db, [m, x]) => { const k = (await db.entities.get(m)).data.tokens[0], f = await db.entities.get(x); return !!k && k.figureId === x && k.image === f.data.tokenAsset && k.entityId === 'bsp-held-thora' && k.side === 'held' && k.name.startsWith('Thora'); }, [mapId, id]);
   ok(tok, 'Token steht mit Bild und Charakter auf der Karte');
   await p.goto(p.url().replace(/#.*/, `#/m/spieltisch/${mapId}`)); await p.waitForTimeout(1500); await t.shot('7-spieltisch');
   // paper miniatures

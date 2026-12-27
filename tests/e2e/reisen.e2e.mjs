@@ -1,6 +1,7 @@
 export default async ({ open, ok }) => {
   const t = await open('#/'); const p = t.page;
   await p.evaluate(async () => { const { createExample } = await import('/src/beispiel/index.ts'); const { useApp } = await import('/src/core/store.ts'); const id = await createExample(); useApp.getState().setCampaign(id); const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(id, { data: { vorraete: { nahrung: 12, wasser: 50 } } }); });
+  await p.addStyleTag({ content: '.au-post { display: none !important }' }); // proposals of the automation module may cover the head
   const state = () => p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const { campaignId } = await import('/src/core/store.ts'); const c = (await db.entities.get(campaignId())).data; const j = (await db.entities.where('kind').equals('journey').toArray()).find((x) => !x.deletedAt); return { time: c.time, have: c.vorraete, place: c.locationId, j: j?.data }; });
   await p.evaluate(() => { location.hash = '#/m/reisen'; }); await p.getByText('Noch ist niemand unterwegs').waitFor(); await t.shot('reisen-leer');
   await p.getByRole('button', { name: 'Neue Reise' }).click();
@@ -33,7 +34,7 @@ export default async ({ open, ok }) => {
   // map: measured distances, free waypoint, hexes
   await p.evaluate(async () => { const { createEntity, updateEntity, db } = await import('/src/core/db.ts'); const { campaignId } = await import('/src/core/store.ts'); const c = campaignId(); const m = await createEntity('map', { name: 'Falkenmark', campaignId: c, data: { type: 'welt', w: 64, h: 40, cell: 20, grid: { type: 'keins', visible: false, unit: 10000 } } }); const by = async (n) => (await db.entities.where('name').equals(n).toArray()).find((e) => e.kind === 'place').id; await updateEntity(await by('Rabengrund'), { data: { pin: { mapId: m.id, x: 20, y: 20 } } }); await updateEntity(await by('Hohenfalk'), { data: { pin: { mapId: m.id, x: 32, y: 11 } } }); await updateEntity(c, { data: { atlasMapId: m.id } }); });
   await p.getByRole('button', { name: 'Neue Reise' }).click(); await p.waitForTimeout(600);
-  await p.locator('.rei-pin').nth(1).click(); await p.waitForTimeout(500);
+  await p.locator('.rei-pin circle').nth(1).click(); await p.waitForTimeout(500);
   ok(await p.locator('.seitenkopf').getByText('150 km').isVisible(), 'Die Karte misst: 15 Felder zu 10 km');
   await p.getByText('Hexfelder erkunden').click(); await p.locator('.rei-karte > .inhalt > svg').click({ position: { x: 200, y: 200 } }); await p.getByLabel('Was gibt es hier?').fill('Eine Ruine'); await p.waitForTimeout(700); await t.shot('reisen-karte');
   ok(Object.values((await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.where('kind').equals('journey').toArray()).find((x) => x.data.hex)?.data.hex.cells; })) ?? {}).some((c) => c.note === 'Eine Ruine'), 'Hexfeld merkt sich den Fund');
