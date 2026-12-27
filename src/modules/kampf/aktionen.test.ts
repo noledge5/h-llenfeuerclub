@@ -3,6 +3,7 @@ import { on } from '@/core/bus';
 import { createEntity, db, updateEntity } from '@/core/db';
 import type { Entity } from '@/core/types';
 import { bereiteKampf, gleicheAb, rueckgaengig, tu, UNDO_MAX, verteile } from './aktionen';
+import { nachRettung } from './aktionswerte';
 import * as L from './logik';
 
 const get = async (id: string) => (await db.entities.get(id)) as Entity<any>;
@@ -34,4 +35,10 @@ describe('Kampf in der Datenbank', () => {
   it('takes over changes of the character sheet', async () => { const { k, held } = await bau(); await updateEntity(held.id, { data: { hp: 3 } }); await gleicheAb(k.id); expect((await get(k.id)).data.combatants.find((c: any) => c.name === 'Mira').hp).toBe(3); });
   it('keeps the last 30 steps', async () => { const { k } = await bau(); for (let i = 0; i < UNDO_MAX + 5; i++) await tu(k.id, (s) => L.notiere(s, String(i))); expect(await db.versions.where('entityId').equals(k.id).count()).toBe(UNDO_MAX); });
   it('hands out the rewards', async () => { const { k, held } = await bau(); const item = await createEntity('item', { name: 'Trank' }); await verteile(k.id, { xp: 50, helden: [held.id], gold: 20, gegenstaende: [{ itemId: item.id, characterId: held.id }] }); expect((await get(held.id)).data).toMatchObject({ xp: 50, inventory: [{ name: 'Trank' }] }); expect((await get('c1')).data.gold).toBe(20); });
+});
+
+describe('Schaden nach einem Rettungswurf', () => {
+  it('ganz, halb oder gar nicht', () => {
+    expect(nachRettung(9, 'misslungen', true)).toBe(9); expect(nachRettung(9, 'geschafft', true)).toBe(4); expect(nachRettung(9, 'geschafft')).toBe(0); expect(nachRettung(9, 'offen', true)).toBe(0);
+  });
 });

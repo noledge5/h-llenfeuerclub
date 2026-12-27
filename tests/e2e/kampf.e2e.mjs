@@ -53,4 +53,22 @@ export default async ({ open, ok }) => {
   await p.getByRole('button', { name: 'Verteilen' }).first().click(); await p.waitForTimeout(400);
   await t.shot('ende');
   ok(await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.filter((e) => e.name === 'Mira').first()).data.xp; }) === 37, 'EP verteilt (150 durch 4)');
+
+  // poison hangs on a saving throw after the hit
+  const g2 = await open('#/m/kampf'), q = g2.page;
+  await gruppe(q);
+  await q.getByLabel('Monster suchen').fill('riesenspinne'); await q.getByRole('button', { name: 'Riesenspinne hinzufügen', exact: true }).click();
+  await q.getByText('Auch für die Gruppe würfeln').click(); await q.getByRole('button', { name: 'Initiative würfeln' }).click(); await q.getByRole('button', { name: 'Der Kampf beginnt' }).click(); await q.locator('.kampf-reihe').waitFor();
+  for (let i = 0; i < 6 && !(await q.locator('.kampf-kopf h2').innerText()).startsWith('Riesenspinne'); i++) { await q.keyboard.press('n'); await q.waitForTimeout(250); }
+  await q.locator('.kampf-aktionen button', { hasText: 'Biss' }).first().click(); await q.locator('.kampf-ziele button', { hasText: 'Borin' }).click(); await q.locator('.kampf-ergebnis').waitFor();
+  const trifft = q.getByRole('button', { name: 'Trifft doch, Schaden würfeln' }); if (await trifft.count()) await trifft.click();
+  ok(await q.getByRole('button', { name: 'Erst den Rettungswurf eintragen' }).isDisabled(), 'Gift wartet auf den Rettungswurf');
+  const betrag = async () => { await q.waitForTimeout(300); return Number(await q.locator('.kampf-schaden input').first().inputValue()); };
+  await q.locator('.kampf-rettung button', { hasText: 'Geschafft' }).click(); const halb = await betrag();
+  await q.locator('.kampf-rettung button', { hasText: 'Misslungen' }).click(); const ganz = await betrag();
+  await g2.shot('gift');
+  ok(ganz > halb, `misslungen tut mehr weh (${ganz} statt ${halb})`);
+  await q.locator('.kampf-anwenden').click(); await q.waitForTimeout(400);
+  const rest = await q.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.filter((e) => e.name === 'Borin' && !e.deletedAt).last()).data.hp; });
+  ok(rest === Math.max(0, 31 - ganz), `Gift kommt am Charakter an (${rest})`);
 };

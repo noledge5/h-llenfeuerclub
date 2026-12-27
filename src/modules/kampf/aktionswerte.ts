@@ -36,3 +36,7 @@ export function rettung(e: Entity<any> | undefined, c: Combatant, a: Ability): n
   if (e?.kind === 'character') return mod(e.data.abilities?.[a] ?? 10) + (e.data.saves?.includes(a) ? e.data.derived?.pb ?? 2 : 0);
   return e?.data?.saves?.[a] ?? (e?.data?.abilities ? mod(e.data.abilities[a] ?? 10) : a === 'dex' ? c.dex ?? 0 : a === 'con' ? c.conSave ?? 0 : 0);
 }
+
+export type Rettungsstand = 'offen' | 'geschafft' | 'misslungen';
+/** Damage after a hit that hangs on a saving throw, like the poison of a bite: all of it, half or nothing. */
+export const nachRettung = (betrag: number, stand: Rettungsstand, half?: boolean) => (stand === 'misslungen' ? betrag : stand === 'geschafft' && half ? Math.floor(betrag / 2) : 0);
