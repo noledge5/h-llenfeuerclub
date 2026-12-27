@@ -120,6 +120,6 @@ it('players learn nothing from secret rolls and only the fact of a blind one', a
   const { rollForPlayers } = await import('./visibility');
   const base = { id: 'a', expr: '1d20', total: 17, label: 'Schleichen', by: 'Mira', dice: [{ sides: 20, value: 17 }] };
   expect(rollForPlayers({ ...base, secret: true })).toBeNull();
-  expect(JSON.stringify(rollForPlayers({ ...base, secret: true, blind: true }))).not.toMatch(/17|Schleichen|Mira/);
+  expect(JSON.stringify(rollForPlayers({ ...base, secret: true, blind: true }, 0))).not.toMatch(/17|Schleichen|Mira/);
   expect(rollForPlayers(base)?.total).toBe(17);
 });

@@ -1,5 +1,4 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { sound } from '@/core/sound';
 import Prev from '~icons/lucide/chevron-left';
 import Next from '~icons/lucide/chevron-right';
 import { CipherText } from './Handout';
@@ -23,7 +22,7 @@ export function Book({ title, text, age, seed, font, language, translated, page,
     const t = setTimeout(() => setTurn(null), 760);
     return () => { clearTimeout(t); setTurn(null); };
   }, [at, still]);
-  const go = (n: number) => { const p = Math.max(0, Math.min(last, n)); if (p === at) return; sound.sfx('seite'); if (page === undefined) setOwn(p); onPage?.(p); };
+  const go = (n: number) => { const p = Math.max(0, Math.min(last, n)); if (p === at) return; if (page === undefined) setOwn(p); onPage?.(p); };
   const bg = useMemo(() => paper({ w: 470, h: 620, seed, age, damage: 6, color: '#efe1bf', fibre: 0.6 }), [seed, age]);
   const leaf = (i: number): ReactNode => { const p = pages[i]; if (p === undefined) return <div className="ho-seite leer-seite" style={{ backgroundImage: bg }} />; return <div className="ho-seite" style={{ backgroundImage: bg }}><div className={`ho-seitentext ${language ? '' : font} ${i === 0 && !language ? 'ho-initial-verziert' : ''}`}>{language && !translated ? <CipherText text={p} script={language} size={27} /> : p}</div><span className="ho-seitenzahl">{i + 1}</span></div>; };
   const cover = <div className="ho-deckel"><div className="ho-deckel-rahmen"><h2>{title}</h2>{sigil && <Seal sigil={sigil} size={92} color="gold" />}</div></div>;

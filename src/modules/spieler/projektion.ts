@@ -1,0 +1,140 @@
+import { ABILITIES } from '@/core/rules';
+import { stageForPlayers, type StageState } from '@/core/stage';
+import type { CharacterData, Entity, Id, Kind, Pt } from '@/core/types';
+import { combatForPlayers, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
+import { deriveCharacter } from '@/modules/charaktere/regeln';
+import { reichweite } from './bewegung';
+import { lesbar } from './sync';
+import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
+
+/** Everything the game master's browser knows. Raw, with all secrets. It goes into teileFuer() and never anywhere else. */
+export interface Quelle {
+  runde: Runde; stage: StageState; campaign?: Entity<any>; stageEntity?: Entity<any>; map?: Entity<'map'>; combat?: Entity<'combat'>; roll?: PublicRoll | null; rolls: PublicRoll[];
+  /** entities of the campaign */
+  entities: Entity<any>[]; characters: Entity<'character'>[]; items: Map<Id, Entity<any>>; chat: ChatMsg[];
+  /** picture of a token or hero without an own one */
+  bilder: Map<Id, Id>;
+  /** picture of the map with the fog baked in */
+  kartenbild?: Id | null; erkundet?: (p: Pt) => boolean;
+  /** handouts pushed to one person */
+  zettel: Record<string, { id: Id; at: number }>;
+}
+const WISSEN: ReadonlySet<Kind> = new Set<Kind>(['quest', 'npc', 'place', 'faction', 'lore', 'handout', 'event', 'item', 'monster', 'session', 'note', 'tracker']);
+export const rechteVon = (r: Runde, t?: Teilnehmer): Rechte => ({ ...RECHTE, ...r.rechte, ...(t?.rechte ?? {}) });
+
+/** A handout in another script that is not translated: the text does not travel, or anybody could read it in the page source. */
+function handoutFuer(e: Entity<any>): Entity<any> {
+  const d = e.data ?? {};
+  if (e.kind !== 'handout' || !d.language || d.translated) return e;
+  return { ...e, body: undefined, summary: undefined, data: { style: d.style, text: '', fremd: true } };
+}
+/** The projection of one player. Pure. Everything that leaves the game master's browser is built here. */
+export function teileFuer(id: string, q: Quelle): Teile {
+  const ich = q.runde.teilnehmer[id], cid = ich?.characterId ?? null, alle = Object.values(q.runde.teilnehmer), rechte = rechteVon(q.runde, ich);
+  const held = q.characters.find((c) => c.id === cid && !c.deletedAt), itemOf = (x: Id) => q.items.get(x);
+  const taken = new Set(alle.map((t) => t.characterId).filter(Boolean)), u = q.runde.umfrage;
+  const clean = (e: Entity<any>): Entity<any> => ({ ...e, updatedAt: e.createdAt, campaignId: null, source: undefined });
+  const see = (e: Entity<any>): Entity<any> | null => { const p = forPlayers(e, cid, itemOf); return p && clean(handoutFuer(p)); };
+
+  const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), roll: q.roll });
+  if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>).data; buehne.handout = h; }
+  if (buehne.person) buehne.person = clean(buehne.person);
+
+  let karte: Teile['karte'] = null;
+  if (q.stage.mode === 'karte' && q.map && !q.map.deletedAt) {
+    const data = mapForDevice(q.map.data, q.erkundet), own = data.tokens.find((t) => cid && t.entityId === cid);
+    data.tokens = data.tokens.map((t) => ({ ...t, image: t.image ?? q.bilder.get(t.id) ?? null, figureId: undefined }));
+    data.background = { color: data.background?.color, assetId: q.kartenbild ?? null };
+    const raw = own && q.map.data.tokens.find((t) => t.id === own.id);
+    karte = {
+      id: q.map.id, titel: q.stage.title, bild: q.kartenbild ?? null,
+      karte: { id: q.map.id, kind: 'map', campaignId: null, name: 'Karte', tags: [], links: [], visibility: 'players', createdAt: 0, updatedAt: 0, data },
+      zug: own && raw && held ? { tokenId: own.id, ...(rechte.bewegen ? reichweite(q.map.data, raw, held.data, q.combat) : { max: 0, grund: 'Die Spielleitung bewegt gerade die Figuren.' }) } : null,
+    };
+  }
+  let bogen: Teile['bogen'] = null;
+  if (held) {
+    const p = forPlayers(held, held.id, itemOf) as Entity<'character'>;
+    bogen = { ...clean(p), image: p.image ?? q.bilder.get(p.id), data: { ...p.data, werte: werte(p, q.items) } } as Entity<'character'>;
+  }
+  const z = q.zettel[id], blatt = z && q.entities.find((e) => e.id === z.id), sheet = blatt ? forPlayers({ ...blatt, visibility: 'players' }, cid, itemOf) : null;
+  return {
+    runde: {
+      kampagne: q.campaign?.name ?? 'Runde', untertitel: q.campaign?.data?.subtitle,
+      du: { id, name: ich?.name ?? '', characterId: held ? cid : null, bereit: !!ich?.bereit, hand: !!ich?.hand, rechte },
+      gruppe: alle.map((t) => ({ id: t.id, name: t.name, figur: q.characters.find((c) => c.id === t.characterId)?.name, online: t.online, bereit: t.bereit, hand: !!t.hand })),
+      frei: q.runde.freieWahl ? q.characters.filter((c) => !c.deletedAt && !taken.has(c.id)).map((c) => ({ id: c.id, name: c.name, text: heldText(c.data), image: c.image ?? q.bilder.get(c.id) })) : [],
+      freieWahl: q.runde.freieWahl,
+      umfrage: u ? { id: u.id, frage: u.frage, optionen: u.optionen, meine: u.stimmen[id] ?? null, offen: u.offen, ergebnis: u.offen ? null : zaehle(u) } : null,
+    },
+    buehne, karte, bogen,
+    wissen: q.entities.filter((e) => WISSEN.has(e.kind)).sort((a, b) => b.updatedAt - a.updatedAt).map(see).filter((e): e is Entity<any> => !!e).slice(0, 300),
+    chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
+    wuerfe: q.rolls.slice(0, 20),
+    zettel: sheet ? { id: `${z.id}:${z.at}`, at: z.at, blatt: clean(handoutFuer(sheet)) } : null,
+  };
+}
+export const heldText = (d: Partial<CharacterData>) => [d.species, (d.classes ?? []).map((c) => `${c.name} ${c.level}`).join(', ')].filter(Boolean).join(', ');
+export const zaehle = (u: Umfrage) => u.optionen.map((_, i) => Object.values(u.stimmen).filter((v) => v === i).length);
+
+/** Numbers for the phone, computed from the filtered sheet, so nothing unidentified shines through. */
+export interface Werte { ac: number; initiative: number; speed: number; passive: number; pb: number; d20: number; mods: Record<string, number>; saves: Record<string, { value: number; prof: boolean }>; skills: Record<string, { value: number; prof: number }>; attacks: { id: string; name: string; bonus: number; damage: string; type?: string; range?: string }[]; slots: { level: number; max: number }[]; casting: { name: string; dc: number; attack: number }[] }
+export function werte(e: Entity<'character'>, items: Map<Id, Entity<any>>): Werte | null {
+  try {
+    const known = new Map([...items].filter(([, i]) => !i.data?.unidentified)), x = deriveCharacter(e, known);
+    const slots = x.slots.map((max, i) => ({ level: i + 1, max })).filter((s) => s.max > 0);
+    if (x.pact && !slots.some((s) => s.level === x.pact!.level)) slots.push({ level: x.pact.level, max: x.pact.count });
+    return {
+      ac: x.ac, initiative: x.initiative, speed: x.speed, passive: x.passive, pb: x.pb, d20: x.d20, mods: Object.fromEntries(ABILITIES.map((a) => [a.id, x.mods[a.id]])), saves: x.saves, skills: x.skills,
+      attacks: x.attacks.slice(0, 12).map((a) => ({ id: a.id, name: a.name, bonus: a.bonus, damage: a.damage, type: a.type, range: a.range })), slots, casting: x.casting.map((c) => ({ name: c.name, dc: c.dc, attack: c.attack })),
+    };
+  } catch { return null; }
+}
+
+/** Ids of the pictures a projection shows. A device gets these and no others. */
+export function bilderIn(teile: Teile): Set<Id> {
+  const out = new Set<Id>();
+  const walk = (o: any) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (typeof v === 'string') { if (k === 'image' || k === 'bild' || k === 'assetId' || k === 'picture') out.add(v); } else walk(v); } };
+  walk(teile);
+  return out;
+}
+
+// ------------------------------------------------------------------ wishes
+const int = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : null);
+/** Wishes that only touch the room. Returns the same object when nothing changes. */
+export function reduceRunde(r: Runde, von: string, w: Wunsch, partei: Id[], jetzt = Date.now()): Runde {
+  const t = r.teilnehmer[von];
+  if (!t) return r;
+  const mit = (p: Partial<Teilnehmer>): Runde => ({ ...r, teilnehmer: { ...r.teilnehmer, [von]: { ...t, ...p } } });
+  switch (w?.a) {
+    case 'bereit': return mit({ bereit: !!w.an });
+    case 'hand': return mit({ hand: w.an ? t.hand ?? jetzt : null });
+    case 'figur': {
+      if (!r.freieWahl) return r;
+      if (w.characterId === null) return mit({ characterId: null });
+      const other = Object.values(r.teilnehmer).some((x) => x.id !== von && x.characterId === w.characterId);
+      return other || !partei.includes(w.characterId) ? r : mit({ characterId: w.characterId });
+    }
+    case 'stimme': {
+      const u = r.umfrage, i = int(w.wahl, 0, 20);
+      if (!u?.offen || u.id !== w.umfrage || i === null || i >= u.optionen.length) return r;
+      return { ...r, umfrage: { ...u, stimmen: { ...u.stimmen, [von]: i } } };
+    }
+    default: return r;
+  }
+}
+/** What a player may change on the own sheet, checked and clamped. null = nothing valid in it. */
+export function bogenAenderung(c: CharacterData, w: BogenWunsch, slotMax: (level: number) => number = () => 9): Partial<CharacterData> | null {
+  const out: Partial<CharacterData> = {};
+  const hurt = int(w?.schaden, 0, 999), heal = int(w?.heilung, 0, 999), temp = int(w?.tempHp, 0, 999);
+  if (hurt) { const soak = Math.min(c.tempHp ?? 0, hurt); out.tempHp = (c.tempHp ?? 0) - soak; out.hp = Math.max(0, c.hp - (hurt - soak)); }
+  else if (heal) { out.hp = Math.min(c.maxHp, c.hp + heal); if (c.hp <= 0) { out.deathSaves = { success: 0, fail: 0 }; out.conditions = (c.conditions ?? []).filter((x) => x.id !== 'bewusstlos'); } }
+  else if (temp !== null) out.tempHp = temp;
+  if (w?.platz) { const l = int(w.platz.stufe, 1, 9); if (l !== null) { const n = int(w.platz.used, 0, slotMax(l)); if (n !== null) out.slotsUsed = { ...c.slotsUsed, [l]: n }; } }
+  if (w?.ressource) { const r = (c.resources ?? []).find((x) => x.id === w.ressource!.id), n = r ? int(w.ressource.used, 0, r.max) : null; if (r && n !== null) out.resources = c.resources.map((x) => (x.id === r.id ? { ...x, used: n } : x)); }
+  if (w?.tod) { const s = int(w.tod.success, 0, 3), f = int(w.tod.fail, 0, 3); if (s !== null && f !== null) out.deathSaves = { success: s, fail: f }; }
+  if (w?.konzentration === null) out.concentration = null;
+  if (w?.inspirationWeg && c.inspiration) out.inspiration = false;
+  if (w?.zustand && typeof w.zustand.id === 'string' && w.zustand.id.length < 40) { const rest = (c.conditions ?? []).filter((x) => x.id !== w.zustand!.id); out.conditions = w.zustand.an ? [...rest, { id: w.zustand.id }] : rest; }
+  return Object.keys(out).length ? out : null;
+}

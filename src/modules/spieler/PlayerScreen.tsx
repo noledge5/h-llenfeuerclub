@@ -9,7 +9,7 @@ const Geraet = lazy(() => import('./Geraet'));
 /** `#/spieler` = beamer or TV (second window of the same browser), `#/spieler/<code>` = a player's own device. */
 export default function PlayerScreen() {
   const { path } = useRoute();
-  return path[1] ? <Suspense fallback={<div className="laden" role="status"><span className="sr">Lädt</span></div>}><Geraet code={path[1].toUpperCase()} /></Suspense> : <Beamer />;
+  return path[1] ? <Suspense fallback={<div className="laden" role="status"><span className="sr">Lädt</span></div>}><Geraet key={path[1]} code={path[1].toUpperCase()} /></Suspense> : <Beamer />;
 }
 function Beamer() {
   const [campaignId, setCampaign] = useState(useApp.getState().campaignId), view = useBuehne(campaignId);
@@ -26,9 +26,8 @@ function Beamer() {
     document.title = 'Spielerbildschirm';
     return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key); removeEventListener('dblclick', full); document.removeEventListener('fullscreenchange', change); };
   }, []);
-  if (!view) return <div className="sp-schirm" />;
   return <div className={`sp-schirm${idle ? ' ruhig' : ''}`}>
-    <Buehne view={view} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />
+    {view && <Buehne view={view} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
     {hint && !idle && <p className="sp-vollbild"><kbd>F</kbd> für Vollbild</p>}
   </div>;
 }

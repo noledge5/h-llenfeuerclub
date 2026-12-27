@@ -13,7 +13,7 @@ const campaign = () => make('campaign', EXAMPLE_ID, {
   body: 'Rabengrund liegt im Nebel, und seit neun Nächten klopft es aus der stillgelegten Mine. Die Gruppe folgt drei Spuren, die alle nach unten führen.\n\n**Für Neugierige:** Diese Beispielkampagne zeigt, wie alles zusammenhängt. Öffne [[Ashvarra]] und folge den Verknüpfungen: Quest, Ort, Fraktion, Schatz und Musik.',
   secret: 'Das beste Ende ist kein Sieg im Kampf: Wer der Drachin ihre Schuppe zurückgibt, beendet den Handel in Frieden.',
   data: {
-    subtitle: 'Drei Spuren, ein Berg und etwas, das atmet', rules: '2024', time: NOW, locationId: 'bsp-ort-mine', weather: { kind: 'nebel', temperature: 7, wind: 1, text: 'Dichter Nebel, kaum neun Meter Sicht' },
+    subtitle: 'Drei Spuren, ein Berg und etwas, das atmet', rules: '2024', time: NOW, locationId: 'bsp-ort-mine', weather: { ...({ day: Math.floor(NOW / 1440), strength: 0.8 } as object), kind: 'nebel', temperature: 7, wind: 4, text: 'Dichter Nebel, kaum neun Meter Sicht' },
     party: ['bsp-held-thora', 'bsp-held-lioba', 'bsp-held-mirabel', 'bsp-held-elian', 'bsp-held-falk'], partySize: 5, progress: 68, scenery: 'glut', gold: 187,
     tableRules: '- Handys in die Schatzkiste (für Bogen und Regeln erlaubt).\n- Wer dran ist, redet. Alle anderen helfen mit einem Satz.\n- Figuren dürfen scheitern, niemand wird ausgelacht.\n- Wer „Stopp“ sagt, wird sofort gehört.\n- Zitat des Abends kommt ins Protokoll.',
   },

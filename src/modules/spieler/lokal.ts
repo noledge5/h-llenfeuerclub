@@ -5,7 +5,7 @@ import type { Entity, Id } from '@/core/types';
 import { combatForPlayers, type PublicRoll } from '@/core/visibility';
 import { WURF } from './boot';
 
-/** The running fight of a campaign, or of the map on the stage. */
+/** The running fight of a campaign, preferably the one on the shown map. */
 export async function laufenderKampf(campaignId: Id | null, mapId?: Id | null): Promise<Entity<'combat'> | undefined> {
   const all = (await db.entities.where('kind').equals('combat').toArray()) as Entity<'combat'>[];
   const live = all.filter((c) => !c.deletedAt && c.campaignId === campaignId && (c.data.status === 'laeuft' || c.data.status === 'pause')).sort((a, b) => b.updatedAt - a.updatedAt);

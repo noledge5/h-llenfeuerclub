@@ -58,7 +58,8 @@ export function WidgetBoard({ boardId, where = 'zentrale', defaults, editing = f
   const hidden = useMemo(() => all.filter((b) => !widgetById(b.widget)), [all]);
   const [draft, setDraft] = useState<Box[] | null>(null), [active, setActive] = useState<string | null>(null), [ghost, setGhost] = useState<CSSProperties | null>(null), [adding, setAdding] = useState(false);
   const board = useRef<HTMLDivElement>(null);
-  const list = draft ?? stored;
+  // while dragging the DOM order stays: moving the node would end the pointer capture
+  const list = draft ? stored.flatMap((b) => draft.find((d) => d.key === b.key) ?? []) : stored;
   const write = (next: Box[]) => save([...next, ...hidden]);
 
   const begin = (b: Box, mode: 'move' | 'size') => (e: ReactPointerEvent) => {
@@ -77,12 +78,12 @@ export function WidgetBoard({ boardId, where = 'zentrale', defaults, editing = f
       setDraft(next);
     };
     const stop = (ev: PointerEvent) => {
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop);
       setActive(null); setGhost(null);
       if (ev.type === 'pointerup') write(next);
       setTimeout(() => setDraft(null), 120);
     };
-    el.addEventListener('pointermove', move); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
+    addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
   };
   const keys = (b: Box) => (e: KeyboardEvent) => {
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];

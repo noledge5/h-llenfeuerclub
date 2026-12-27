@@ -1,0 +1,9 @@
+.figur { display: block; height: auto; overflow: hidden; }
+.figur.lebt { overflow: visible; }
+/* breathing and a slight turn: near layers move against the far ones */
+.lebt .figur-rumpf, .lebt .figur-armFern, .lebt .figur-kopf, .lebt .figur-armNah, .lebt .figur-haarHinten { animation: figur-atem 4.2s ease-in-out infinite; }
+.lebt .figur-kopf { --x: 3.5px; animation-delay: -.15s; } .lebt .figur-armNah { --x: 3px; animation-delay: -.3s; } .lebt .figur-armFern { --x: -1px; } .lebt .figur-haarHinten { --x: -2px; }
+.lebt .figur-umhang { --x: -6px; animation: figur-atem 6.4s ease-in-out infinite; } .lebt .figur-fluegel { --x: -8px; animation: figur-atem 5s ease-in-out infinite; }
+.lebt .figur-fx { animation: figur-fx 3.1s ease-in-out infinite; }
+@keyframes figur-atem { 0%, 100% { transform: translate(calc(var(--x, 1px) * -1), 0); } 50% { transform: translate(var(--x, 1px), -3.4px); } }
+@keyframes figur-fx { 0%, 100% { opacity: .78; transform: translateY(2px); } 45% { opacity: 1; transform: translateY(-4px); } }

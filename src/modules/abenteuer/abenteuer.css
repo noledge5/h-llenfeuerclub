@@ -89,3 +89,4 @@
   .ab-ausfuellen { grid-template-columns: minmax(0, 1fr); } .ab-spielkopf { flex-wrap: wrap; gap: 14px; } .ab-spielkopf > .ab-emblem { width: 66px !important; height: 66px !important; } .ab-spielkopf > div:nth-child(2) { flex: 1 1 200px; } .ab-haupttun, .ab-haupttun .knopf { width: 100%; } .ab-arten { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .ab-puls { animation: none; } }
+@media (max-width: 760px) { .ab-brett .ab-unten.react-flow__panel { left: 8px; right: 8px; width: auto; max-width: none; transform: none; } }

@@ -20,6 +20,7 @@ export function Bilanz({ kampf }: { kampf: Entity<'combat'> }) {
   const s = kampf.data, b = L.bilanz(s), min = Math.round(L.laufzeit(s) / 60000);
   return <div className="stapel kampf-bilanz">
     <div className="kampf-zahlen"><Stat value={b.runden} label={b.runden === 1 ? 'Runde' : 'Runden'} /><Stat value={min} label={min === 1 ? 'Minute' : 'Minuten'} /><Stat value={b.besiegt.length} label="besiegt" /><Stat value={b.jeHeld} label="EP je Held" /></div>
+    {!!b.helden.length && <div><h4>Die Gruppe</h4><div className="kampf-ausgang">{b.helden.map((h) => <span key={h.id}><Medaillon entityId={h.entityId} name={h.name} kind="character" side="held" hp={h.hp} maxHp={h.maxHp} dead={h.dead} size={78} /><b>{h.name}</b><small>{h.dead ? 'gefallen' : `${h.hp} von ${h.maxHp} TP`}</small></span>)}</div></div>}
     {!!b.besiegt.length && <Kopf list={b.besiegt} title="Gefallen" />}{!!b.geflohen.length && <Kopf list={b.geflohen} title="Geflohen" />}
     {s.status === 'fertig' && (s.handedOut ? <p className="kampf-verteilt">Belohnungen sind verteilt.</p> : <Beute kampf={kampf} />)}
   </div>;

@@ -90,12 +90,15 @@ export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id
 // ------------------------------------------------------------------ map geometry
 
 const cross = (ax: number, ay: number, bx: number, by: number) => ax * by - ay * bx;
-/** Do the segments a-b and c-d touch? */
+/**
+ * Does the way from a to b meet the wall c-d? Ending exactly on it counts, starting on it does not. The small tolerance
+ * matters: on hex maps walls run over cell centres, and rounding must not open a gap there.
+ */
 export function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = cross(rx, ry, sx, sy);
-  if (Math.abs(den) < 1e-9) return false;
+  if (Math.abs(den) < 1e-12) return false;
   const t = cross(c[0] - a[0], c[1] - a[1], sx, sy) / den, u = cross(c[0] - a[0], c[1] - a[1], rx, ry) / den;
-  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  return t > 1e-6 && t < 1 + 1e-6 && u >= -1e-9 && u <= 1 + 1e-9;
 }
 export const blocksSight = (w: Wall) => w.kind === 'wand' || ((w.kind === 'tuer' || w.kind === 'geheimtuer') && !w.open);
 export const blocksMove = (w: Wall) => blocksSight(w) || w.kind === 'fenster';

@@ -8,12 +8,13 @@ export type Todo = Entity<'todo'>;
 export type Check = { id: Id; text: string; done: boolean };
 
 // ------------------------------------------------------------------ clock
+export interface Clock { startedAt?: number | null; endedAt?: number | null; pausedAt?: number | null; pausedMs?: number }
 /** Played time in ms, without breaks. Lives in the entity, so it survives a reload. */
-export function played(d: Pick<SessionData, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedMs'>, now: number) {
+export function played(d: Clock, now: number) {
   if (!d.startedAt) return 0;
   return Math.max(0, (d.endedAt ?? d.pausedAt ?? now) - d.startedAt - (d.pausedMs ?? 0));
 }
-export const breakTime = (d: Pick<SessionData, 'pausedAt' | 'pausedMs'>, now: number) => (d.pausedMs ?? 0) + (d.pausedAt ? now - d.pausedAt : 0);
+export const breakTime = (d: Clock, now: number) => (d.pausedMs ?? 0) + (d.pausedAt ? now - d.pausedAt : 0);
 export const clock = (ms: number) => { const s = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
 export const minutesText = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} Std.${m ? ` ${m} Min.` : ''}` : `${m} Min.`; };
 

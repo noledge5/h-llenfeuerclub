@@ -33,11 +33,12 @@ export function Wurf({ id, s, von, z, zielId, opt, onZiel, onDone, onHints }: { 
   const [wahl, setWahl] = useState<Record<Id, 'offen' | 'geschafft' | 'misslungen'>>({});
   const ents = useLiveQuery(async () => new Map((await db.entities.bulkGet([...new Set(s.combatants.map((c) => c.entityId).filter(Boolean) as Id[])])).filter(Boolean).map((e) => [e!.id, e!])), [s.combatants.length]);
 
-  const verbrauchen = () => { if (z.quelle === 'legendaer') void tu(id, (x) => L.legendaer(x, von.id, (L.finde(x, von.id)?.used?.legendaer ?? 0) + (z.cost ?? 1)), { undo: false }); else void tu(id, (x) => L.verbrauche(x, von.id, z.quelle as L.Vorrat, true), { undo: false }); };
+  // spending the action is part of the same step as its result, so one undo takes back both
+  const zahle = (x: CombatState) => (z.quelle === 'legendaer' ? L.legendaer(x, von.id, (L.finde(x, von.id)?.used?.legendaer ?? 0) + (z.cost ?? 1)) : L.verbrauche(x, von.id, z.quelle as L.Vorrat, true)).state;
   const angriff = (m: Modus, t: Combatant) => {
     const r = roll(`1d20${a.attack!.bonus < 0 ? a.attack!.bonus : `+${a.attack!.bonus}`}`, { label: `${von.name}: ${a.name} gegen ${t.name}`, mode: m, by: von.name, secret: von.hidden });
     const hit = r.crit === 'treffer' ? true : r.crit === 'patzer' ? false : r.total >= t.ac;
-    setW(r); setHand(null); setTeile(null); verbrauchen();
+    setW(r); setHand(null); setTeile(null);
     setTreffer(opt.treffer ? hit : null);
     if (opt.treffer && hit && opt.schadenDirekt) setTeile(wuerfle(z, von, r.crit === 'treffer'));
   };
@@ -56,20 +57,15 @@ export function Wurf({ id, s, von, z, zielId, opt, onZiel, onDone, onHints }: { 
   const anwenden = async (faktor: 'ganz' | 'halb' | 'doppelt') => {
     if (!ziel) return;
     spielen(ziel);
-    const r = await tu(id, (x) => L.schaden(x, ziel.id, roh.map((t) => ({ ...t, betrag: faktor === 'doppelt' ? t.betrag * 2 : t.betrag })), { von: von.name, vonId: von.id, krit, halb: faktor === 'halb' }));
+    const r = await tu(id, (x) => L.schaden(zahle(x), ziel.id, roh.map((t) => ({ ...t, betrag: faktor === 'doppelt' ? t.betrag * 2 : t.betrag })), { von: von.name, vonId: von.id, krit, halb: faktor === 'halb' }));
     onHints(r?.hints ?? []); onDone();
   };
   const alleAnwenden = async () => {
-    const hits: L.Hinweis[] = [];
-    let erst = true;
-    for (const [tid, st] of Object.entries(wahl)) {
-      const t = L.finde(s, tid);
-      if (!t || st === 'offen' || (st === 'geschafft' && !a.save?.half)) continue;
-      if (erst) { spielen(t); erst = false; }
-      const r = await tu(id, (x) => L.schaden(x, tid, roh, { von: von.name, vonId: von.id, halb: st === 'geschafft' }));
-      hits.push(...(r?.hints ?? []));
-    }
-    verbrauchen(); onHints(hits); onDone();
+    const treffen = Object.entries(wahl).filter(([tid, st]) => st !== 'offen' && (st === 'misslungen' || a.save?.half) && L.finde(s, tid));
+    if (treffen[0]) spielen(L.finde(s, treffen[0][0])!);
+    // all targets in one step, so that one undo takes back the whole blast
+    const r = await tu(id, (x) => treffen.reduce<L.Schritt>((acc, [tid, st]) => { const q = L.schaden(acc.state, tid, roh, { von: von.name, vonId: von.id, halb: st === 'geschafft' }); return { state: q.state, events: [...acc.events, ...q.events], hints: [...acc.hints, ...q.hints] }; }, { state: L.notiere(zahle(x), `${von.name}: ${a.name}.`, 'aktion'), events: [], hints: [] }));
+    onHints(r?.hints ?? []); onDone();
   };
   const waehle = (c: Combatant) => {
     if (!flaeche) { onZiel(c.id); return; }
@@ -94,8 +90,8 @@ export function Wurf({ id, s, von, z, zielId, opt, onZiel, onDone, onHints }: { 
       <div><strong>{krit ? 'Kritischer Treffer' : w.crit === 'patzer' ? 'Patzer' : treffer === true ? 'Treffer' : treffer === false ? 'Daneben' : 'Gewürfelt'}</strong><span>gegen {ziel.name}, RK {ziel.ac}{w.dice.length > 1 ? `, Würfel ${w.dice.map((d) => d.value).join(' und ')}` : `, Würfel ${w.dice[0]?.value}`}</span>{!!rat.gruende.length && <small>{rat.gruende.join(', ')}</small>}</div>
       <div className="kampf-modus"><Segmented label="Vorteil" value={modus ?? rat.mode} onChange={(m) => { setModus(m); angriff(m, ziel); }} options={[{ value: 'nachteil', label: 'Nachteil' }, { value: 'normal', label: 'Normal' }, { value: 'vorteil', label: 'Vorteil' }]} /><IconButton icon={Again} label="Angriff neu würfeln" onClick={() => angriff(modus ?? rat.mode, ziel)} /></div>
     </div>}
-    {w && ziel && !flaeche && (treffer !== true || !teile) && <div className="reihe"><Button variant={treffer === null ? 'haupt' : 'normal'} onClick={() => { setTreffer(true); setTeile(wuerfle(z, von, krit)); }}>Trifft doch, Schaden würfeln</Button><Button variant="geist" onClick={() => { void tu(id, (x) => L.notiere(x, `${von.name} verfehlt ${ziel.name} mit ${a.name}.`, 'fehl'), { undo: false }); onDone(); }}>Daneben, weiter</Button><Button variant="geist" onClick={() => { setW(null); onZiel(''); }}>Anderes Ziel</Button></div>}
-    {!a.attack && !flaeche && ziel && !!a.damage?.length && !teile && <Button variant="haupt" icon={Dice} onClick={() => { verbrauchen(); setTeile(wuerfle(z, von, false)); }}>Schaden würfeln</Button>}
+    {w && ziel && !flaeche && (treffer !== true || !teile) && <div className="reihe"><Button variant={treffer === null ? 'haupt' : 'normal'} onClick={() => { setTreffer(true); setTeile(wuerfle(z, von, krit)); }}>Trifft doch, Schaden würfeln</Button><Button variant="geist" onClick={() => { void tu(id, (x) => L.notiere(zahle(x), `${von.name} verfehlt ${ziel.name} mit ${a.name}.`, 'fehl')); onDone(); }}>Daneben, weiter</Button><Button variant="geist" onClick={() => { setW(null); onZiel(''); }}>Anderes Ziel</Button></div>}
+    {!a.attack && !flaeche && ziel && !!a.damage?.length && !teile && <Button variant="haupt" icon={Dice} onClick={() => setTeile(wuerfle(z, von, false))}>Schaden würfeln</Button>}
     {teile && (flaeche || (ziel && treffer !== false)) && !!roh.length && <div className="kampf-schaden">
       <div className="kampf-summe"><NumberInput label="Schaden" value={hand ?? summe} onChange={setHand} min={0} /><span>{teile.map((t) => `${t.wert} ${t.typ ? damageName(t.typ) : ''} (${t.dice.replace(/d/gi, 'W')})`).join(' + ')}</span></div>
       {!flaeche && ziel && <div className="reihe"><Button variant="gefahr" size="gross" className="kampf-anwenden" onClick={() => anwenden('ganz')}>{L.vorschau(ziel, roh).betrag} Schaden anwenden</Button><Button onClick={() => anwenden('halb')}>Halb ({L.vorschau(ziel, roh, { halb: true }).betrag})</Button><Button onClick={() => anwenden('doppelt')}>Doppelt</Button>{!!L.vorschau(ziel, roh).notiz.length && <span className="leise">{ziel.name} ist {L.vorschau(ziel, roh).notiz.join(', ')}</span>}</div>}
