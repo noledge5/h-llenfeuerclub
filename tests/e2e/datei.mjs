@@ -1,0 +1,16 @@
+// Opens the built single file from file:// like a double click: example campaign, every module, reload keeps the data.
+//   node tests/e2e/datei.mjs [path]
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+const url = `file://${resolve(process.argv[2] ?? 'dist-datei/index.html')}`;
+const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--disable-audio-output'] }), ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' }), p = await ctx.newPage();
+const err = [], net = []; let bad = 0;
+p.on('pageerror', (e) => err.push(String(e))); p.on('console', (m) => m.type() === 'error' && err.push(m.text())); p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
+const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok    ' : 'FEHLER', t); };
+await p.goto(url); await p.getByRole('button', { name: 'Beispiel ansehen' }).click(); await p.locator('.held-text h1', { hasText: 'Rabengrund' }).waitFor({ timeout: 20000 });
+say(true, 'Beispielkampagne per Klick'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/datei.png` });
+const ids = await p.evaluate(() => [...document.querySelectorAll('.atlas li a')].map((a) => a.getAttribute('href').split('/')[2]));
+for (const id of ids) { err.length = 0; await p.evaluate((x) => { location.hash = `#/m/${x}`; }, id); await p.waitForTimeout(500); const t = await p.evaluate(() => document.querySelector('.buehne')?.innerText ?? ''); say(t.length > 20 && !/gestolpert/.test(t) && !err.length, `${id} ${err[0]?.slice(0, 200) ?? ''}`); }
+await p.goto(`${url}#/`); await p.reload(); say(await p.locator('.held-text h1', { hasText: 'Rabengrund' }).waitFor({ timeout: 9000 }).then(() => true, () => false), 'nach dem Neuladen ist alles noch da');
+say(!net.length, `keine Netzzugriffe ${net.slice(0, 3).join(' ')}`);
+await b.close(); process.exit(bad ? 1 : 0);

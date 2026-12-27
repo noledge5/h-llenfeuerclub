@@ -17,8 +17,8 @@ export function paper({ w, h, seed, age, damage, color, burnt, fibre = 0.8 }: Pa
       <feTurbulence type="fractalNoise" baseFrequency=".0065 .009" numOctaves="4" seed="${seed + 3}" result="n1"/>
       <feColorMatrix in="n1" type="matrix" values="0 0 0 0 .42  0 0 0 0 .25  0 0 0 0 .08  ${(2.4 * a + 0.3).toFixed(2)} 0 0 0 ${(-0.72 - 0.12 * a).toFixed(2)}" result="stain"/>
       <feComposite in="stain" in2="shape" operator="in" result="stain"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".055 .4" numOctaves="3" seed="${seed + 9}" result="n2"/>
-      <feDiffuseLighting in="n2" surfaceScale="${fibre}" lighting-color="#fff" result="light"><feDistantLight azimuth="52" elevation="58"/></feDiffuseLighting>
+      <feTurbulence type="fractalNoise" baseFrequency=".09 .16" numOctaves="5" seed="${seed + 9}" result="n2"/>
+      <feDiffuseLighting in="n2" surfaceScale="${(fibre * 0.8).toFixed(2)}" lighting-color="#fff" result="light"><feDistantLight azimuth="52" elevation="58"/></feDiffuseLighting>
       <feBlend in="light" in2="shape" mode="multiply" result="lit"/>
       <feComposite in="lit" in2="shape" operator="in" result="lit"/>
       <feColorMatrix in="lit" type="matrix" values="1.17 0 0 0 0 0 1.17 0 0 0 0 0 1.17 0 0 0 0 0 1 0" result="lit"/>

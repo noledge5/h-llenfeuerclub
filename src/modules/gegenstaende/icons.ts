@@ -1,4 +1,4 @@
-import type { Icon } from '@/core/registry';
+import type { ComponentType } from 'react';
 import ICrossbow from '~icons/game-icons/crossbow';
 import IPocketBow from '~icons/game-icons/pocket-bow';
 import ITwoHandedSword from '~icons/game-icons/two-handed-sword';
@@ -94,6 +94,7 @@ import IOpenTreasureChest from '~icons/game-icons/open-treasure-chest';
 import IBackpack from '~icons/game-icons/backpack';
 import type { ItemData } from '@/core/types';
 
+type Icon = ComponentType<any>;
 /** German name parts to pictures, first hit wins. The last row of each group is its fallback. */
 type Rule = [RegExp, Icon];
 const ANY: Rule[] = [[/buch|handbuch|foliant/, IBookCover], [/stiefel|pantoffel|schuhe/, IBoots], [/handschuh|panzerhand|armschien|stulpen/, IGauntlet], [/umhang|mantel|kapuze/, ICape], [/gürtel/, IBelt], [/helm|krone|diadem|stirnreif|hut|kappe/, IVisoredHelm], [/robe|gewand|kleidung/, IRobe], [/kristallkugel|kugel/, ICrystalBall], [/ionenstein|edelstein|stein|elementar/, ICrystalCluster], [/augen|brille|linse/, ISpectacles], [/horn/, IHuntingHorn], [/beutel|tasche|loch/, ISwapBag], [/rucksack|ausrüstung$/, IKnapsack], [/zauberstab|zepter|rute/, ICrystalWand], [/stab/, IWizardStaff], [/seil|fessel|kette|strick/, IRopeCoil], [/fackel/, ITorch], [/laterne|lampe/, ILanternFlame], [/kerze|kerzenhalter/, ICandleLight], [/zelt|decke/, ICampingTent], [/würfel/, IRollingDices], [/karten/, ICardAceSpades], [/tinte|feder$|papier|pergament|schreib/, IQuillInk], [/feder|flügel|fächer/, IFeather], [/symbol|mistel|emblem|reliquiar/, IHolySymbol], [/schlüssel|schloss/, IKey], [/fernglas|fernrohr/, ISpyglass], [/lupe|vergrößerung/, IMagnifyingGlass], [/ration|nahrung/, IMeat], [/gift|säure/, IPoisonBottle], [/feuer|bombe/, IFireBottle], [/weihwasser/, IHolyWater], [/sanduhr/, IHourglass], [/kessel|topf|schale/, ICauldron], [/besen/, IBroom], [/teppich/, IRolledCloth], [/spiegel/, IMirrorMirror], [/leiter/, ILadder], [/flasche|krug|phiole|karaffe|amphore/, IAmphora], [/siegel/, IWaxSeal], [/leier|laute|flöte|instrument/, ILyre], [/spitzhacke/, IWarPick], [/schiff|boot/, IGalleon], [/perle/, IOysterPearl], [/truhe|festung/, ILockedChest], [/^/, IMagicLamp]];

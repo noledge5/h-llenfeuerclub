@@ -69,3 +69,5 @@
 .rd-tuer { position: fixed; inset: 0; overflow: auto; display: grid; place-items: center; padding: 20px; background: radial-gradient(100% 60% at 50% 100%, #5a2413, #150f22 60%, var(--nacht-0)); --bereich: var(--glut); } .rd-tuer > form { width: min(100%, 420px); display: grid; gap: 16px; text-align: center; } .rd-tuer .flamme { width: 92px; height: 92px; margin: auto; color: var(--glut); filter: drop-shadow(0 0 26px var(--glut)); } .rd-tuer .eingabe { min-height: 54px; font-size: 21px; text-align: center; }
 .rd-geraet .st-tisch { position: absolute; inset: 0; } .rd-kartenfuss { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 8px 12px; border-radius: 9px; background: rgba(14, 10, 22, .88); border: 1px solid var(--linie-stark); text-align: center; pointer-events: none; }
 .rd-lesen { position: relative; height: min(70vh, 760px); container-type: size; }
+/* on the phone's map the roll stands above the hint, not behind it */
+.rd-geraet .rd-seite.voll .rd-wurf { bottom: 76px; }

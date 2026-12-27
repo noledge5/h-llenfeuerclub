@@ -120,7 +120,9 @@ export function starteLeitung(runde: Runde): () => void {
       for (const [key, v] of Object.entries(teile)) { const text = JSON.stringify(v); if (old.get(key) !== text && sage(t.id, { a: 'teil', key: key as any, v }, key)) old.set(key, text); }
     }
   };
-  const bald = () => { clearTimeout(timer); timer = setTimeout(() => { queue = queue.then(push).catch((e) => console.error('Runde', e)); }, 60); };
+  // browsers slow down timers of a hidden tab to one per minute, the group must not wait for that
+  const jetzt = () => { queue = queue.then(push).catch((e) => console.error('Runde', e)); };
+  const bald = () => { clearTimeout(timer); if (document.hidden) jetzt(); else timer = setTimeout(jetzt, 60); };
   const sub = liveQuery(sammle).subscribe({ next: (q) => { if (!q) return; last = q; cur = q.runde; bald(); }, error: (e) => console.error('Runde', e) });
 
   const schicke = async (id: string, ids: unknown) => {

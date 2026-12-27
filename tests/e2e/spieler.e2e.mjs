@@ -74,6 +74,7 @@ export default async ({ open, ok }) => {
     await p.page.reload(); await p.page.waitForSelector('.rd-leben'); ok((await p.page.textContent('.rd-leben strong')) === '13', 'Nach dem Neuladen ist alles wieder da');
     await p.page.getByRole('tab', { name: 'Wissen' }).click(); await p.page.getByRole('button', { name: /Berta/ }).click(); await p.page.waitForTimeout(300); await shot(p.page, 'handy-wissen');
     ok(bytes.length > 2000 && !bytes.includes('GEHEIM') && !bytes.includes('geheimtuer'), `Kein Geheimnis in ${Math.round(bytes.length / 1000)} kB an das Handy`);
+    await dm.page.evaluate(() => { location.hash = '#/m/spieler'; });
     await dm.page.setViewportSize({ width: 400, height: 800 }); await dm.page.waitForTimeout(400); await dm.shot('leitung-schmal');
     // the fresh tab of the dev server warns once when a socket closes in the middle of the reload
     for (const x of [p, dm]) for (let i = x.errors.length - 1; i >= 0; i--) if (/WebSocket is closed|ERR_/.test(x.errors[i])) x.errors.splice(i, 1);
