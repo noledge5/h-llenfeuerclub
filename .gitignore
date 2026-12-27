@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-datei/
+tests/out/
+__pycache__/
+*.local
+.vite/

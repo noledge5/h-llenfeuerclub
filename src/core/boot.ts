@@ -1,0 +1,22 @@
+import { on } from './bus';
+import { db, getSetting, setSetting } from './db';
+import { MODULES } from './registry';
+
+/** Bus events that go into the permanent log (statistics, session report). */
+const LOGGED = new Set(['dice.rolled', 'scene.started', 'scene.completed', 'combat.started', 'combat.ended', 'creature.damaged', 'creature.healed', 'creature.defeated', 'spell.cast', 'party.moved', 'rest.short', 'rest.long', 'character.levelup', 'quest.completed', 'tracker.reached', 'npc.status', 'faction.reputation', 'item.gained', 'gold.changed', 'session.started', 'session.ended', 'note.logged']);
+
+let done: Promise<void> | null = null;
+export const boot = () => (done ??= run());
+async function run() {
+  on('*', (payload, msg) => { if (LOGGED.has(msg.type)) void db.log.add({ at: msg.at, campaignId: msg.campaignId, type: msg.type, payload, text: (payload as any).text ?? (payload as any).name, marked: (payload as any).marked }); });
+  for (const m of MODULES) { try { m.boot?.(); } catch (e) { console.error(`boot ${m.id}`, e); } }
+  for (const m of MODULES) for (const s of m.seeds ?? []) {
+    try {
+      const key = `seed:${s.id}`;
+      if ((await getSetting(key, 0)) >= s.version) continue;
+      const rows = await s.load();
+      await db.entities.bulkPut(rows);
+      await setSetting(key, s.version);
+    } catch (e) { console.error(`seed ${s.id}`, e); }
+  }
+}
