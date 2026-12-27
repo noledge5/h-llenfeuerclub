@@ -2,8 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createEntity, db } from '@/core/db';
 import { useCampaign } from '@/core/hooks';
-import { moduleById } from '@/core/registry';
-import { entityHref, moduleHref } from '@/core/router';
+import { entityHref } from '@/core/router';
 import { toast } from '@/core/store';
 import type { Entity } from '@/core/types';
 import { Button, kindInfo, Panel } from '@/ui';
@@ -68,7 +67,5 @@ export function Start({ all }: { all: Entity<any>[] }) {
         {!missing.length && <p className="leise">Schreibe in einem Text <code>[[Name]]</code>. Gibt es den Eintrag noch nicht, wartet er hier auf Dich.</p>}
       </Panel>
     </div>
-    {!moduleById('personen') && null}
   </div>;
 }
-void moduleHref;

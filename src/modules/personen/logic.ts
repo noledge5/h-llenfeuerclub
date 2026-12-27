@@ -38,6 +38,8 @@ export function whereIs(n: Pick<Npc, 'data'>, time: number): { placeId: Id | nul
 }
 
 // ------------------------------------------------------------------ changes, always reported on the bus
+/** `origin`: id of the memory this one was passed on from (gossip). */
+export type Memory = NonNullable<NpcData['memories']>[number] & { origin?: Id };
 export interface AttitudeStep { id: Id; time: number; value: number; delta: number; why?: string }
 export async function ingameTime(campaignId: Id | null): Promise<number> { const c = campaignId ? ((await db.entities.get(campaignId)) as Entity<'campaign'> | undefined) : undefined; return c?.data.time ?? 0; }
 
@@ -50,7 +52,7 @@ export async function changeAttitude(id: Id, delta: number, why?: string, o: { r
   await updateEntity<'npc'>(id, (e) => {
     e.data.attitude = value;
     if (real) e.data.attitudeLog = [...(e.data.attitudeLog ?? []), { id: newId(), time, value, delta: real, why }].slice(-60);
-    if (o.remember && why) e.data.memories = [{ id: newId(), time, text: why, delta: real || undefined, origin: o.origin }, ...(e.data.memories ?? [])];
+    if (o.remember && why) e.data.memories = [{ id: newId(), time, text: why, delta: real || undefined, origin: o.origin } as Memory, ...(e.data.memories ?? [])];
   });
   if (real) emit('npc.attitude', { npcId: id, name: before.name, attitude: value, delta: real }, before.campaignId);
 }

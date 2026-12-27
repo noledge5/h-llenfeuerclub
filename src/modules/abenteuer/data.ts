@@ -87,10 +87,12 @@ export async function removeBranch(ids: Id[], name: string) {
   await db.transaction('rw', db.entities, async () => { for (const id of ids) await db.entities.update(id, { deletedAt: at }); });
   toast(`„${name}“ liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void db.transaction('rw', db.entities, async () => { for (const id of ids) await db.entities.update(id, { deletedAt: null }); }) } });
 }
+const TYPE_MUSIC: Partial<Record<SceneType, string>> = { begegnung: 'kampf', ereignis: 'unheimlich', dialog: 'ruhe', ende: 'sieg' };
+const BASE_MUSIC: Record<Template['id'], string> = { dorf: 'geheimnis', dungeon: 'unheimlich', krimi: 'geheimnis', reise: 'reise', ueberfall: 'geheimnis' };
 /** Writes a ready-made graph with the words the user filled in. */
 export async function createFromTemplate(t: Template, words: Record<string, string>, campaignId: Id, parentId?: Id | null): Promise<Id> {
   const { adventure, scenes } = buildTemplate(t, words), id = newId(), ids = new Map(scenes.map((s) => [s.key, newId()]));
-  const drafts = scenes.map((s) => draftEntity('scene', { id: ids.get(s.key)!, name: s.name, campaignId, secret: s.secret, body: s.body, source: 'eigen', data: { type: s.type, adventureId: id, readAloud: s.read, consequence: s.effect, condition: s.condition, minutes: s.min, checklist: (s.check ?? []).map((text) => ({ id: newId(), text, done: false })), next: (s.next ?? []).map(([to, label, condition]) => ({ id: newId(), to: ids.get(to)!, label, condition })), trigger: s.trigger ?? null } }));
+  const drafts = scenes.map((s) => draftEntity('scene', { id: ids.get(s.key)!, name: s.name, campaignId, secret: s.secret, body: s.body, source: 'eigen', data: { type: s.type, adventureId: id, readAloud: s.read, consequence: s.effect, condition: s.condition, minutes: s.min, music: TYPE_MUSIC[s.type] ?? BASE_MUSIC[t.id], checklist: (s.check ?? []).map((text) => ({ id: newId(), text, done: false })), next: (s.next ?? []).map(([to, label, condition]) => ({ id: newId(), to: ids.get(to)!, label, condition })), trigger: s.trigger ?? null } }));
   const pos = layoutGraph(drafts.map((d) => d.id), edgesOf(drafts));
   for (const d of drafts) Object.assign(d.data, pos.get(d.id));
   await db.transaction('rw', db.entities, async () => {
@@ -103,14 +105,17 @@ export async function createFromTemplate(t: Template, words: Record<string, stri
 
 // ------------------------------------------------------------------ at the table
 export const playHref = (id: Id) => `#/m/abenteuer/${encodeURIComponent(id)}/spielen`;
+/** Clears what the last picture or handout left behind, so no old title stays on the players' screen. */
+export const showMap = (mapId: Id) => setStage({ mode: 'karte', mapId, title: undefined, text: undefined, entityId: null, assetId: null, camera: null });
 /** One click: scene runs, music, map on the players' screen, the party is at the place. */
 export async function startSceneNow(scene: Scene) {
   const cid = scene.campaignId, d = scene.data;
   if (d.done) await updateEntity<'scene'>(scene.id, { data: { done: false } }, { version: false });
   if (cid) await updateEntity<'campaign'>(cid, { data: { currentSceneId: scene.id, nextSceneId: null, ...(d.placeId ? { locationId: d.placeId } : {}) } }, { version: false });
+  if (cid) await dropDue(cid, scene.id);
   if (d.adventureId) await updateEntity<'adventure'>(d.adventureId, (a) => { if (a.data.status !== 'fertig') a.data.status = 'laeuft'; }, { version: false });
   if (d.music) sound.music(d.music);
-  if (d.mapId) await setStage({ mode: 'karte', mapId: d.mapId });
+  if (d.mapId) await showMap(d.mapId);
   emit('scene.started', { sceneId: scene.id, name: scene.name }, cid);
   const place = d.placeId ? await db.entities.get(d.placeId) : undefined;
   if (place) emit('party.moved', { placeId: place.id, name: place.name }, cid);

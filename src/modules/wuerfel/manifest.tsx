@@ -21,3 +21,4 @@ export default {
   seeds: [{ id: 'wuerfel-makros', version: 1, load: () => import('./seeds').then((m) => m.presets()) }],
   global: lazy(() => import('./Global')),
 } satisfies ModuleManifest;
+

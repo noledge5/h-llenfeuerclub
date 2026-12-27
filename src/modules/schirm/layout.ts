@@ -34,10 +34,10 @@ export function compact(list: Box[], first?: string): Box[] {
 /** Put one box where the user wants it. The others step aside: upwards if there is room, else down. */
 export function place(list: Box[], moved: Box, cols = COLS): Box[] {
   const me = clampBox(moved, cols);
-  const out: Box[] = [me];
+  const out: Box[] = [me], down = me.y > (list.find((x) => x.key === me.key)?.y ?? 0);
   for (const b of list.filter((x) => x.key !== me.key).sort(byPlace)) {
-    const box = { ...b };
-    if (overlaps(box, me) && box.y + box.h / 2 < me.y + me.h / 2) {
+    const box = { ...b }, lead = me.y + me.h / 2 - (box.y + box.h / 2);
+    if (overlaps(box, me) && (lead > 0 || (down && lead === 0))) {
       const up = { ...box, y: me.y - box.h };
       if (up.y >= 0 && !hits(out, up)) { out.push(up); continue; }
     }

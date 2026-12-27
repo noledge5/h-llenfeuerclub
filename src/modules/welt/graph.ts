@@ -8,12 +8,13 @@ export const GRAPH_KINDS: Kind[] = ['place', 'npc', 'faction', 'lore', 'quest', 
 
 const REL: Record<string, string> = { parentId: 'liegt in', placeId: 'ist in', factionId: 'gehört zu', leaderId: 'geführt von', seatId: 'Sitz', giverId: 'Auftrag von', characterId: 'betrifft', capitalId: 'Hauptstadt', rulerId: 'beherrscht von', ownerId: 'gehört', headId: 'Oberhaupt', homeId: 'Heimat', languageId: 'Sprache', deityId: 'Gottheit', shrineId: 'Heiligtum', siteId: 'Schauplatz', validId: 'gilt in', currencyId: 'Währung', fromId: 'von', toId: 'nach', nextQuestIds: 'führt zu', memories: 'erinnert sich' };
 
+const WORDS: Record<string, string> = { freund: 'befreundet', familie: 'Familie', liebe: 'liebt', feind: 'verfeindet', schuld: 'schuldet etwas', glaeubiger: 'hat etwas gut', geheimnis: 'teilt ein Geheimnis', dienst: 'dient', herr: 'befiehlt' };
 /** ids of other entities inside `data`, with the best label for the kind of connection */
 function idsIn(data: any, known: Set<Id>, add: (id: Id, rel: string) => void, key = '', depth = 0) {
   if (typeof data === 'string') { if (known.has(data)) add(data, REL[key] ?? 'verbunden'); return; }
   if (!data || typeof data !== 'object' || depth > 5) return;
   if (Array.isArray(data)) { for (const x of data) idsIn(x, known, add, key, depth + 1); return; }
-  if (typeof data.to === 'string' && known.has(data.to)) { add(data.to, data.type ?? (typeof data.value === 'number' && data.value < -20 ? 'verfeindet' : 'verbunden')); return; }
+  if (typeof data.to === 'string' && known.has(data.to)) { add(data.to, WORDS[data.type] ?? data.type ?? (typeof data.value === 'number' && data.value < -20 ? 'verfeindet' : 'verbunden')); return; }
   for (const [k, v] of Object.entries(data)) if (k !== 'pin' && k !== 'stateLog' && k !== 'inventory') idsIn(v, known, add, k, depth + 1);
 }
 /** One graph from links, ids in data and [[mentions]]. At most one edge per pair, the most specific label wins. */
@@ -22,7 +23,7 @@ export function buildGraph(all: Entity<any>[]): Graph {
   const edges = new Map<string, GEdge>();
   for (const e of all) {
     const add = (to: Id, rel: string) => { if (to === e.id || !known.has(to)) return; const k = e.id < to ? `${e.id}|${to}` : `${to}|${e.id}`; const old = edges.get(k); if (!old || old.rel === 'erwähnt' || old.rel === 'verbunden') edges.set(k, { a: e.id, b: to, rel }); };
-    for (const l of e.links) add(l.to, l.rel);
+    for (const l of e.links) add(l.to, WORDS[l.rel] ?? l.rel);
     idsIn(e.data, known, add);
     for (const n of mentions(`${e.body ?? ''}\n${e.secret ?? ''}`)) { const id = byName.get(n.toLowerCase()); const k = id && (e.id < id ? `${e.id}|${id}` : `${id}|${e.id}`); if (id && !edges.has(k!)) add(id, 'erwähnt'); }
   }
@@ -52,7 +53,7 @@ export function step(g: Graph, heat: number): number {
       const b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
       if (d2 > 490_000) continue;
       if (d2 < 1) { dx = (i - j) * 0.7; dy = 1; d2 = dx * dx + 1; }
-      const min = nodeRadius(a) + nodeRadius(b) + 14, d = Math.sqrt(d2);
+      const min = nodeRadius(a) + nodeRadius(b) + 24, d = Math.sqrt(d2);
       const k = (push / d2 + (d < min ? (min - d) * 0.35 : 0)) * heat / d;
       a.vx += dx * k; a.vy += dy * k; b.vx -= dx * k; b.vy -= dy * k;
     }

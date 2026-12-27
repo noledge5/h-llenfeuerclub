@@ -12,7 +12,7 @@ export function mehrfach(d: Partial<StatBlock>): { action: Action; count: number
   const out: { action: Action; count: number }[] = [];
   for (const a of waffen) {
     const stamm = a.name.toLowerCase().replace(/\(.*\)/, '').trim().slice(0, Math.max(4, a.name.length - 2));
-    const hit = new RegExp(`(\\p{L}+|\\d+)\\s+(?:[\\p{L}-]+\\s+)?${stamm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').exec(m.text);
+    const hit = new RegExp(`(?<!\\p{L})(${Object.keys(ZAHL).join('|')}|\\d+)\\s+(?:[\\p{L}-]+\\s+)?${stamm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').exec(m.text);
     const n = hit ? zahl(hit[1]) : 0;
     if (n) out.push({ action: a, count: n });
   }

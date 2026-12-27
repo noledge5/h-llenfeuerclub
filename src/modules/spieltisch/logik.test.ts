@@ -3,6 +3,7 @@ import type { MapData, Pt, Wall } from '@/core/types';
 import { cellsIn, hits, outline } from './flaechen';
 import { covered, explore, readExplored, trimOps } from './nebel';
 import { cellAt, cellCenter, distance, hexAt, hexCenter, line, metres, pathLength, reachable, snap } from './raster';
+import { apply } from './verlauf';
 import { blocked, inside, sees, visibility, visibleFor } from './sicht';
 
 const wall = (a: Pt, b: Pt, p: Partial<Wall> = {}): Wall => ({ id: `${a}${b}`, a, b, kind: 'wand', ...p });
@@ -135,5 +136,15 @@ describe('Flächen', () => {
   it('markiert Felder', () => {
     expect(cellsIn(t({ shape: 'kreis', x: 5, y: 5, size: 1 }), 'quadrat', 20, 20)).toHaveLength(4);
     expect(outline(t({ shape: 'wuerfel' }))).toHaveLength(4);
+  });
+});
+
+describe('Verlauf', () => {
+  it('Rückgängig lässt Trefferpunkte und neue Figuren in Ruhe', () => {
+    const a = { id: 'a', x: 1, y: 1, hp: 10 }, moved = { ...a, x: 5 };
+    const now = { tokens: [{ ...moved, hp: 3 }, { id: 'b', x: 0, y: 0 }] } as any;
+    expect(apply(now, { tokens: [moved] } as any, { tokens: [a] } as any).tokens).toEqual([{ ...a, hp: 3 }, { id: 'b', x: 0, y: 0 }]);
+    expect(apply(now, { tokens: [] } as any, { tokens: [{ id: 'c' }] } as any).tokens).toHaveLength(3);
+    expect(apply(now, { tokens: [moved] } as any, { tokens: [] } as any).tokens).toEqual([{ id: 'b', x: 0, y: 0 }]);
   });
 });

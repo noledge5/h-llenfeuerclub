@@ -73,8 +73,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'kampfrausch', name: 'Kampfrausch', max: (l, _m, ed) => (ed === '2014' && l >= 20 ? 99 : steps(l, [1, 2], [3, 3], [6, 4], [12, 5], [17, 6])), per: long, oneOnShort: in24 }],
     packs: {
-      2024: [pack('Axtkämpfer', 15, '*Zweihandaxt, 4 Beil, Entdeckerpaket'), pack('Nur Gold', 75, '')],
-      2014: [pack('Axtkämpfer', 0, '*Zweihandaxt, 2 Beil, 4 Wurfspeer, Entdeckerpaket'), pack('Nur Gold', 50, '')],
+      2024: [pack('Axtkämpfer', 15, '*Zweihandaxt, 4 Beil, Entdeckerausrüstung'), pack('Nur Gold', 75, '')],
+      2014: [pack('Axtkämpfer', 0, '*Zweihandaxt, 2 Beil, 4 Wurfspeer, Entdeckerausrüstung'), pack('Nur Gold', 50, '')],
     },
     quick: { species: 'goliath', species2014: 'halbork', background: 'soldat', plus: ['str', 'con'], skills: ['wahrnehmung', 'ueberleben'], cantrips: [], spells: [] },
   },
@@ -124,8 +124,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'bardeninspiration', name: 'Bardeninspiration', max: (_l, m) => Math.max(1, m.cha), per: (l) => (l >= 5 ? 'kurz' : 'lang'), dice: (l) => `1d${steps(l, [1, 6], [5, 8], [10, 10], [15, 12])}` }],
     packs: {
-      2024: [pack('Spielmann', 19, '*Lederrüstung, *2 Dolch, Laute, Unterhaltungspaket'), pack('Nur Gold', 90, '')],
-      2014: [pack('Spielmann', 0, '*Lederrüstung, *Rapier, Dolch, Laute, Unterhaltungspaket'), pack('Nur Gold', 125, '')],
+      2024: [pack('Spielmann', 19, '*Lederrüstung, *2 Dolch, Laute, Unterhaltungskünstler-Ausrüstung'), pack('Nur Gold', 90, '')],
+      2014: [pack('Spielmann', 0, '*Lederrüstung, *Rapier, Dolch, Laute, Unterhaltungskünstler-Ausrüstung'), pack('Nur Gold', 125, '')],
     },
     quick: { species: 'halbling', species2014: 'halbelf', background: 'akolyth', plus: ['cha', 'int'], skills: ['auftreten', 'ueberzeugen', 'taeuschen'], cantrips: ['Gehässiger Spott', 'Tanzende Lichter'], spells: ['Heilendes Wort', 'Schlaf', 'Feenfeuer', 'Person bezaubern'] },
   },
@@ -155,7 +155,7 @@ export const CLASSES: ClassRule[] = [
     subclass: {
       2024: { name: 'Domäne des Lebens', text: 'Heilung in ihrer reinsten Form.', features: lines(`
 3|Jünger des Lebens|Heilzauber mit Zauberplatz heilen zusätzlich 2 + Grad des Platzes.
-3|Domänenzauber|Hilfe, Segnen, Wunden heilen und Schwache Genesung sind immer vorbereitet.
+3|Domänenzauber|Hilfe, Segnen, Wunden heilen und Teilweise Genesung sind immer vorbereitet.
 3|Leben bewahren|Göttliche Kraft: Verteile fünfmal deine Klerikerstufe an TP auf Verletzte in 9 m, höchstens bis zur Hälfte.
 6|Gesegneter Heiler|Heilst du andere mit einem Zauberplatz, heilst du selbst 2 + Grad des Platzes.
 17|Überragende Heilung|Heilwürfel zeigen immer ihren Höchstwert.`) },
@@ -169,8 +169,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'goettliche-kraft', name: 'Göttliche Kraft fokussieren', max: (l, _m, ed) => (ed === '2024' ? steps(l, [2, 2], [6, 3], [18, 4]) : steps(l, [2, 1], [6, 2], [18, 3])), per: (_l, ed) => (ed === '2024' ? 'lang' : 'kurz'), oneOnShort: in24 }],
     packs: {
-      2024: [pack('Schild und Streitkolben', 7, '*Kettenhemd, *Schild, *Streitkolben, Heiliges Symbol, Priesterpaket'), pack('Nur Gold', 110, '')],
-      2014: [pack('Schild und Streitkolben', 0, '*Schuppenpanzer, *Schild, *Streitkolben, Leichte Armbrust, 20 Bolzen, Heiliges Symbol, Priesterpaket'), pack('Nur Gold', 125, '')],
+      2024: [pack('Schild und Streitkolben', 7, '*Kettenhemd, *Schild, *Streitkolben, Heiliges Symbol, Priesterausrüstung'), pack('Nur Gold', 110, '')],
+      2014: [pack('Schild und Streitkolben', 0, '*Schuppenpanzer, *Schild, *Streitkolben, Leichte Armbrust, 20 Bolzen, Heiliges Symbol, Priesterausrüstung'), pack('Nur Gold', 125, '')],
     },
     quick: { species: 'zwerg', species2014: 'huegelzwerg', background: 'akolyth', plus: ['wis', 'cha'], skills: ['heilkunde', 'ueberzeugen'], cantrips: ['Heilige Flamme', 'Licht', 'Göttliche Führung'], spells: ['Segnen', 'Wunden heilen', 'Lenkendes Geschoss', 'Schild des Glaubens'] },
   },
@@ -219,8 +219,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'wilde-gestalt', name: 'Wilde Gestalt', max: (l, _m, ed) => (ed === '2024' ? steps(l, [2, 2], [6, 3], [17, 4]) : l >= 20 ? 99 : steps(l, [2, 2])), per: (_l, ed) => (ed === '2024' ? 'lang' : 'kurz'), oneOnShort: in24 }],
     packs: {
-      2024: [pack('Hüterin des Waldes', 9, '*Lederrüstung, *Schild, *Sichel, Kampfstab, Entdeckerpaket, Kräuterkundeausrüstung'), pack('Nur Gold', 50, '')],
-      2014: [pack('Hüterin des Waldes', 0, '*Lederrüstung, *Schild, *Krummsäbel, Druidischer Fokus, Entdeckerpaket'), pack('Nur Gold', 50, '')],
+      2024: [pack('Hüterin des Waldes', 9, '*Lederrüstung, *Schild, *Sichel, Kampfstab, Entdeckerausrüstung, Kräuterkundeausrüstung'), pack('Nur Gold', 50, '')],
+      2014: [pack('Hüterin des Waldes', 0, '*Lederrüstung, *Schild, *Krummsäbel, Druidischer Fokus, Entdeckerausrüstung'), pack('Nur Gold', 50, '')],
     },
     quick: { species: 'elf', species2014: 'hochelf', background: 'gelehrter', plus: ['wis', 'con'], skills: ['naturkunde', 'wahrnehmung'], cantrips: ['Druidenkunst', 'Flammen erzeugen'], spells: ['Verstricken', 'Heilendes Wort', 'Gute Beeren', 'Donnerwoge'] },
   },
@@ -273,8 +273,8 @@ export const CLASSES: ClassRule[] = [
       { id: 'unbeugsam', name: 'Unbeugsam', max: (l) => steps(l, [9, 1], [13, 2], [17, 3]), per: long },
     ],
     packs: {
-      2024: [pack('Schwere Rüstung', 4, '*Kettenrüstung, *Zweihandschwert, Flegel, 8 Wurfspeer, Gewölbeforscherpaket'), pack('Bogen und Klinge', 11, '*Beschlagene Lederrüstung, *Krummsäbel, *Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Gewölbeforscherpaket'), pack('Nur Gold', 155, '')],
-      2014: [pack('Schwert und Schild', 0, '*Kettenrüstung, *Langschwert, *Schild, Leichte Armbrust, 20 Bolzen, Gewölbeforscherpaket'), pack('Bogen und Klinge', 0, '*Lederrüstung, *Langbogen, 20 Pfeile, *Kurzschwert, Kurzschwert, Gewölbeforscherpaket'), pack('Nur Gold', 125, '')],
+      2024: [pack('Schwere Rüstung', 4, '*Kettenrüstung, *Zweihandschwert, Flegel, 8 Wurfspeer, Gewölbeforscherausrüstung'), pack('Bogen und Klinge', 11, '*Beschlagene Lederrüstung, *Krummsäbel, *Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Gewölbeforscherausrüstung'), pack('Nur Gold', 155, '')],
+      2014: [pack('Schwert und Schild', 0, '*Kettenrüstung, *Langschwert, *Schild, Leichte Armbrust, 20 Bolzen, Gewölbeforscherausrüstung'), pack('Bogen und Klinge', 0, '*Lederrüstung, *Langbogen, 20 Pfeile, *Kurzschwert, Kurzschwert, Gewölbeforscherausrüstung'), pack('Nur Gold', 125, '')],
     },
     quick: { species: 'mensch', species2014: 'mensch-2014', background: 'soldat', plus: ['str', 'con'], skills: ['wahrnehmung', 'ueberleben'], cantrips: [], spells: [] },
   },
@@ -338,8 +338,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'fokus', name: 'Fokuspunkte', max: (l) => (l >= 2 ? l : 0), per: short }],
     packs: {
-      2024: [pack('Wanderer', 11, '*Speer, 5 Dolch, Musikinstrument, Entdeckerpaket'), pack('Nur Gold', 50, '')],
-      2014: [pack('Wanderer', 0, '*Kurzschwert, 10 Wurfpfeil, Entdeckerpaket'), pack('Nur Gold', 12, '')],
+      2024: [pack('Wanderer', 11, '*Speer, 5 Dolch, Musikinstrument, Entdeckerausrüstung'), pack('Nur Gold', 50, '')],
+      2014: [pack('Wanderer', 0, '*Kurzschwert, 10 Wurfpfeil, Entdeckerausrüstung'), pack('Nur Gold', 12, '')],
     },
     quick: { species: 'mensch', species2014: 'mensch-2014', background: 'krimineller', plus: ['dex', 'con'], skills: ['akrobatik', 'motiv-erkennen'], cantrips: [], spells: [] },
   },
@@ -400,8 +400,8 @@ export const CLASSES: ClassRule[] = [
       { id: 'goettliches-gespuer', name: 'Göttliches Gespür', max: (_l, m, ed) => (ed === '2014' ? Math.max(1, 1 + m.cha) : 0), per: long },
     ],
     packs: {
-      2024: [pack('Schwert und Schild', 9, '*Kettenrüstung, *Schild, *Langschwert, 6 Wurfspeer, Heiliges Symbol, Priesterpaket'), pack('Nur Gold', 150, '')],
-      2014: [pack('Schwert und Schild', 0, '*Kettenrüstung, *Schild, *Langschwert, 5 Wurfspeer, Heiliges Symbol, Priesterpaket'), pack('Nur Gold', 125, '')],
+      2024: [pack('Schwert und Schild', 9, '*Kettenrüstung, *Schild, *Langschwert, 6 Wurfspeer, Heiliges Symbol, Priesterausrüstung'), pack('Nur Gold', 150, '')],
+      2014: [pack('Schwert und Schild', 0, '*Kettenrüstung, *Schild, *Langschwert, 5 Wurfspeer, Heiliges Symbol, Priesterausrüstung'), pack('Nur Gold', 125, '')],
     },
     quick: { species: 'drachenbluetige', species2014: 'drachenbluetige-2014', background: 'soldat', plus: ['str', 'con'], skills: ['ueberzeugen', 'religion'], cantrips: [], spells: ['Segnen', 'Schild des Glaubens'] },
   },
@@ -455,8 +455,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'erzfeind', name: 'Zeichen des Jägers (frei)', max: (l, _m, ed) => (ed === '2024' ? steps(l, [1, 2], [5, 3], [9, 4], [13, 5], [17, 6]) : 0), per: long }],
     packs: {
-      2024: [pack('Bogen und zwei Klingen', 7, '*Beschlagene Lederrüstung, *Krummsäbel, *Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Druidischer Fokus, Entdeckerpaket'), pack('Nur Gold', 150, '')],
-      2014: [pack('Bogen und zwei Klingen', 0, '*Lederrüstung, *Kurzschwert, Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Entdeckerpaket'), pack('Nur Gold', 125, '')],
+      2024: [pack('Bogen und zwei Klingen', 7, '*Beschlagene Lederrüstung, *Krummsäbel, *Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Druidischer Fokus, Entdeckerausrüstung'), pack('Nur Gold', 150, '')],
+      2014: [pack('Bogen und zwei Klingen', 0, '*Lederrüstung, *Kurzschwert, Kurzschwert, *Langbogen, 20 Pfeile, Köcher, Entdeckerausrüstung'), pack('Nur Gold', 125, '')],
     },
     quick: { species: 'elf', species2014: 'hochelf', background: 'soldat', plus: ['dex', 'con'], skills: ['wahrnehmung', 'heimlichkeit', 'ueberleben'], cantrips: [], spells: ['Zeichen des Jägers', 'Wunden heilen'] },
   },
@@ -513,8 +513,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'glueckstreffer', name: 'Glückstreffer', max: (l) => (l >= 20 ? 1 : 0), per: short }],
     packs: {
-      2024: [pack('Schatten der Gasse', 8, '*Lederrüstung, *Kurzschwert, *2 Dolch, *Kurzbogen, 20 Pfeile, Köcher, Diebeswerkzeug, Einbrecherpaket'), pack('Nur Gold', 100, '')],
-      2014: [pack('Schatten der Gasse', 0, '*Lederrüstung, *Rapier, 2 Dolch, *Kurzbogen, 20 Pfeile, Diebeswerkzeug, Einbrecherpaket'), pack('Nur Gold', 100, '')],
+      2024: [pack('Schatten der Gasse', 8, '*Lederrüstung, *Kurzschwert, *2 Dolch, *Kurzbogen, 20 Pfeile, Köcher, Diebeswerkzeug, Einbrecherausrüstung'), pack('Nur Gold', 100, '')],
+      2014: [pack('Schatten der Gasse', 0, '*Lederrüstung, *Rapier, 2 Dolch, *Kurzbogen, 20 Pfeile, Diebeswerkzeug, Einbrecherausrüstung'), pack('Nur Gold', 100, '')],
     },
     quick: { species: 'halbling', species2014: 'leichtfuss-halbling', background: 'krimineller', plus: ['dex', 'int'], skills: ['akrobatik', 'nachforschungen', 'wahrnehmung', 'taeuschen'], cantrips: [], spells: [] },
   },
@@ -562,8 +562,8 @@ export const CLASSES: ClassRule[] = [
       { id: 'angeborene-zauberei', name: 'Angeborene Zauberei', max: (_l, _m, ed) => (ed === '2024' ? 2 : 0), per: long },
     ],
     packs: {
-      2024: [pack('Funkenträger', 28, '*Speer, 2 Dolch, Arkaner Fokus, Gewölbeforscherpaket'), pack('Nur Gold', 50, '')],
-      2014: [pack('Funkenträger', 0, '*Leichte Armbrust, 20 Bolzen, 2 Dolch, Arkaner Fokus, Gewölbeforscherpaket'), pack('Nur Gold', 75, '')],
+      2024: [pack('Funkenträger', 28, '*Speer, 2 Dolch, Arkaner Fokus, Gewölbeforscherausrüstung'), pack('Nur Gold', 50, '')],
+      2014: [pack('Funkenträger', 0, '*Leichte Armbrust, 20 Bolzen, 2 Dolch, Arkaner Fokus, Gewölbeforscherausrüstung'), pack('Nur Gold', 75, '')],
     },
     quick: { species: 'tiefling', species2014: 'tiefling-2014', background: 'akolyth', plus: ['cha', 'wis'], skills: ['arkane-kunde', 'ueberzeugen'], cantrips: ['Feuerpfeil', 'Kältestrahl', 'Magierhand', 'Licht'], spells: ['Brennende Hände', 'Schild'] },
   },
@@ -609,10 +609,10 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'magische-gerissenheit', name: 'Magische Gerissenheit', max: (l, _m, ed) => (ed === '2024' && l >= 2 ? 1 : 0), per: long }],
     packs: {
-      2024: [pack('Paktträger', 15, '*Lederrüstung, *Sichel, 2 Dolch, Arkaner Fokus, Buch, Gelehrtenpaket'), pack('Nur Gold', 100, '')],
-      2014: [pack('Paktträger', 0, '*Lederrüstung, *Leichte Armbrust, 20 Bolzen, 2 Dolch, Arkaner Fokus, Gelehrtenpaket'), pack('Nur Gold', 100, '')],
+      2024: [pack('Paktträger', 15, '*Lederrüstung, *Sichel, 2 Dolch, Arkaner Fokus, Buch, Gelehrtenausrüstung'), pack('Nur Gold', 100, '')],
+      2014: [pack('Paktträger', 0, '*Lederrüstung, *Leichte Armbrust, 20 Bolzen, 2 Dolch, Arkaner Fokus, Gelehrtenausrüstung'), pack('Nur Gold', 100, '')],
     },
-    quick: { species: 'tiefling', species2014: 'tiefling-2014', background: 'akolyth', plus: ['cha', 'int'], skills: ['arkane-kunde', 'taeuschen'], cantrips: ['Schauriger Strahl', 'Magierhand'], spells: ['Verhexen', 'Höllischer Tadel'] },
+    quick: { species: 'tiefling', species2014: 'tiefling-2014', background: 'akolyth', plus: ['cha', 'int'], skills: ['arkane-kunde', 'taeuschen'], cantrips: ['Unheimlicher Strahl', 'Magierhand'], spells: ['Verhexen', 'Höllischer Tadel'] },
   },
   {
     id: 'magier', name: 'Magier', en: 'wizard', hitDie: 6, difficulty: 3, primary: ['int'], saves: ['int', 'wis'], skillCount: 2,
@@ -651,8 +651,8 @@ export const CLASSES: ClassRule[] = [
     },
     resources: [{ id: 'arkane-erholung', name: 'Arkane Erholung', max: () => 1, per: long }],
     packs: {
-      2024: [pack('Bücherwurm', 5, '*Kampfstab, 2 Dolch, Robe, Zauberbuch, Gelehrtenpaket'), pack('Nur Gold', 55, '')],
-      2014: [pack('Bücherwurm', 0, '*Kampfstab, Arkaner Fokus, Zauberbuch, Gelehrtenpaket'), pack('Nur Gold', 100, '')],
+      2024: [pack('Bücherwurm', 5, '*Kampfstab, 2 Dolch, Robe, Zauberbuch, Gelehrtenausrüstung'), pack('Nur Gold', 55, '')],
+      2014: [pack('Bücherwurm', 0, '*Kampfstab, Arkaner Fokus, Zauberbuch, Gelehrtenausrüstung'), pack('Nur Gold', 100, '')],
     },
     quick: { species: 'gnom', species2014: 'felsengnom', background: 'gelehrter', plus: ['int', 'con'], skills: ['nachforschungen', 'motiv-erkennen'], cantrips: ['Feuerpfeil', 'Magierhand', 'Licht'], spells: ['Magisches Geschoss', 'Schild', 'Magierrüstung', 'Schlaf'] },
   },

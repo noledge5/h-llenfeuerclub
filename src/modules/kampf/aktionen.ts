@@ -185,7 +185,7 @@ async function setzeFiguren(mapId: Id, list: Combatant[], encounter: Entity<'enc
       const size = cells((e?.data as any)?.size);
       const [x, y] = p ? [p.x, p.y] : c.side === 'held' ? [m.data.w / 2 - 2.5 + (held % 6), m.data.h - 1.5 - Math.floor(held++ / 6)] : [Math.max(1, m.data.w / 2 - 4) + (frei % 8), 1.5 + Math.floor(frei++ / 8)];
       const t: Token = { id: nanoid(10), x, y, size, name: c.name, entityId: c.entityId, image: e?.image ?? null, figureId: (e?.data as any)?.figureId ?? null, side: c.side, hidden: c.hidden, hp: c.hp, maxHp: c.maxHp, conditions: c.conditions.map((z) => z.id) };
-      m.data.tokens.push(t);
+      m.data.tokens.push(t); used.add(t.id);
       return { ...c, tokenId: t.id };
     });
   }, { version: false });

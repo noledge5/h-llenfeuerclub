@@ -1,8 +1,8 @@
 import type { Light, Pt, Wall } from '@/core/types';
 
-/** Walls against sight and movement. Windows and low terrain edges let you look through but not walk through. */
-export const blocksSight = (w: Wall) => w.kind === 'wand' || ((w.kind === 'tuer' || w.kind === 'geheimtuer') && !w.open);
-export const blocksMove = (w: Wall) => !((w.kind === 'tuer' || w.kind === 'geheimtuer') && w.open);
+/** Walls against sight and movement, one rule for table, phone and beamer. */
+import { blocksMove, blocksSight } from '@/core/visibility';
+export { blocksMove, blocksSight };
 export const isDoor = (w: Wall) => w.kind === 'tuer' || w.kind === 'geheimtuer';
 
 /** Do the segments a-b and c-d cross? Touching only at the end of a-b does not count. */
@@ -75,7 +75,7 @@ export function inside(poly: Pt[], x: number, y: number): boolean {
 export interface Viewer { x: number; y: number; /** cells, bright sight */ range: number; /** cells, darkvision */ dark: number; poly: Pt[] }
 export interface Shine { light: Light; x: number; y: number; poly: Pt[] }
 /** From here on nobody needs a lamp. */
-export const DAYLIGHT = 0.5;
+export const DAYLIGHT = 0.251;
 /** What a group of figures sees at a point: walls, light and darkvision together. */
 export function visibleFor(viewers: Viewer[], shines: Shine[], ambient: number, x: number, y: number): boolean {
   for (const v of viewers) {

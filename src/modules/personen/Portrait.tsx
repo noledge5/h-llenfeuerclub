@@ -10,8 +10,6 @@ type Pt = [number, number];
 const LEAD = '#0c0714';
 const CX = 100;
 const poly = (...p: Pt[]) => `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
-/** Path given for the left half as offsets from the middle, mirrored to the right. */
-const flip = (d: string) => <g transform="translate(200 0) scale(-1 1)"><path d={d} /></g>;
 
 /** A bust like a church window: flat glass in lead, light from the left, engraved shadow on the right. */
 function Bust({ look, color, mood }: { look: FullLook; color: string; mood: number }) {
@@ -183,8 +181,6 @@ function Bust({ look, color, mood }: { look: FullLook; color: string; mood: numb
     </>;
   }, [look, color, mood, uid]);
 }
-void flip;
-
 export interface PortraitProps {
   entity?: Pick<Entity<any>, 'id' | 'name' | 'image' | 'data'>;
   /** width in px or any CSS width */

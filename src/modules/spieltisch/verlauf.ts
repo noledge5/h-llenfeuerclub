@@ -41,11 +41,33 @@ export function change(mapId: Id, label: string, fn: (d: MapData) => void, opts:
     tell(s);
   });
 }
+type Row = { id: Id; [k: string]: any };
+const rows = (v: unknown): v is Row[] => Array.isArray(v) && v.every((x) => x && typeof x === 'object' && typeof x.id === 'string');
+/** Goes from one side of a step to the other, but keeps what changed elsewhere in the meantime (hit points, other figures). */
+export function apply(now: MapData, from: Partial<MapData>, to: Partial<MapData>): Partial<MapData> {
+  const out: any = {};
+  for (const k of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    const a = from[k] ?? [], b = to[k] ?? [], cur = now[k] ?? [];
+    if (!rows(a) || !rows(b) || !rows(cur)) { out[k] = to[k]; continue; }
+    const next = cur.filter((r) => b.some((x) => x.id === r.id) || !a.some((x) => x.id === r.id)).map((r) => {
+      const x = a.find((q) => q.id === r.id), y = b.find((q) => q.id === r.id);
+      if (!x || !y) return r;
+      const n: Row = { ...r };
+      for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) if (JSON.stringify(x[f]) !== JSON.stringify(y[f])) n[f] = y[f];
+      return n;
+    });
+    for (const r of b) if (!a.some((x) => x.id === r.id) && !next.some((x) => x.id === r.id)) next.push(r);
+    out[k] = next;
+  }
+  return out;
+}
 const step = (mapId: Id, back: boolean) => inLine(async () => {
   const s = stackOf(mapId), it = (back ? s.past : s.future).pop();
   if (!it) return undefined;
   (back ? s.future : s.past).push(it);
-  await updateEntity<'map'>(mapId, { data: back ? it.before : it.after }, { version: false });
+  const e = (await db.entities.get(mapId)) as Entity<'map'> | undefined;
+  if (!e) return undefined;
+  await updateEntity<'map'>(mapId, { data: back ? apply(e.data, it.after, it.before) : apply(e.data, it.before, it.after) }, { version: false });
   tell(s);
   return it.label;
 });

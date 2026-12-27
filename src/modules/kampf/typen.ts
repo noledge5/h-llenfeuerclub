@@ -17,6 +17,8 @@ declare module '@/core/types' {
     boss?: boolean;
     /** legendary actions per round */
     legendary?: number;
+    /** AC was changed by hand, the character sheet does not overwrite it */
+    acHand?: boolean;
     /** metres per turn */
     speed?: number;
     resist?: DamageType[];

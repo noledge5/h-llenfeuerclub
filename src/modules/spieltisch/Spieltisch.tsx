@@ -1,0 +1,225 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { emit } from '@/core/bus';
+import { createEntity, db, deleteEntity, newId, restoreEntity, setSetting } from '@/core/db';
+import { useCampaignId, useEntities, useEntity, useSetting } from '@/core/hooks';
+import type { ModuleViewProps } from '@/core/registry';
+import { navigate } from '@/core/router';
+import { openPlayerWindow, setStage, useStage } from '@/core/stage';
+import { toast } from '@/core/store';
+import type { Entity, Id, MapObject, Pt, Token, WeatherKind } from '@/core/types';
+import { Button, EmptyState, IconButton, LinkButton, Modal, Segmented, Select, Slider, Toggle } from '@/ui';
+import BoardIcon from '~icons/game-icons/checkered-diamond';
+import SwordsIcon from '~icons/game-icons/crossed-swords';
+import TorchIcon from '~icons/game-icons/torch';
+import WallIcon from '~icons/game-icons/brick-wall';
+import ChestIcon from '~icons/game-icons/locked-chest';
+import FieldIcon from '~icons/game-icons/field';
+import CloudIcon from '~icons/lucide/cloud-rain';
+import CursorIcon from '~icons/lucide/mouse-pointer-2';
+import EyeIcon from '~icons/lucide/eye';
+import FitIcon from '~icons/lucide/maximize';
+import FogIcon from '~icons/lucide/cloud-fog';
+import HandIcon from '~icons/lucide/hand';
+import KeysIcon from '~icons/lucide/keyboard';
+import LeftIcon from '~icons/lucide/panel-left-open';
+import MinusIcon from '~icons/lucide/minus';
+import PencilIcon from '~icons/lucide/pencil';
+import PingIcon from '~icons/lucide/radio';
+import PlusIcon from '~icons/lucide/plus';
+import RedoIcon from '~icons/lucide/redo-2';
+import RightIcon from '~icons/lucide/panel-right-open';
+import RulerIcon from '~icons/lucide/ruler';
+import ScreenIcon from '~icons/lucide/monitor';
+import ShapeIcon from '~icons/lucide/cone';
+import UndoIcon from '~icons/lucide/undo-2';
+import PictureIcon from '~icons/lucide/image-plus';
+import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
+import { createExampleMap } from './beispiel';
+import { SHAPES } from './flaechen';
+import { LeftBar } from './Links';
+import { MapView, sendPing } from './MapView';
+import { explore } from './nebel';
+import { ActionBar, RightBar, type Pick } from './Rechts';
+import { visibleFor } from './sicht';
+import { LIGHTS, SETTINGS, shinesOf, viewersOf, type Tisch, type TischEvents, type Tool, type ToolSettings } from './tisch';
+import { change, redo, undo, useVerlauf } from './verlauf';
+import { OBJECTS } from './zeichnen';
+import './spieltisch.css';
+
+const TOOLS: { id: Tool; name: string; key: string; icon: ComponentType<any> }[] = [
+  { id: 'auswahl', name: 'Auswählen', key: 'V', icon: CursorIcon }, { id: 'hand', name: 'Karte schieben', key: 'H', icon: HandIcon },
+  { id: 'messen', name: 'Messen', key: 'M', icon: RulerIcon }, { id: 'flaeche', name: 'Zauberfläche', key: 'F', icon: ShapeIcon }, { id: 'zeichnen', name: 'Zeichnen', key: 'Z', icon: PencilIcon }, { id: 'ping', name: 'Hierher zeigen', key: 'P', icon: PingIcon },
+  { id: 'nebel', name: 'Nebel', key: 'N', icon: FogIcon }, { id: 'licht', name: 'Licht', key: 'L', icon: TorchIcon }, { id: 'wand', name: 'Wände und Türen', key: 'W', icon: WallIcon }, { id: 'zone', name: 'Gelände', key: 'G', icon: FieldIcon }, { id: 'objekt', name: 'Objekte', key: 'O', icon: ChestIcon },
+];
+export const WEATHER: { value: WeatherKind; label: string }[] = [{ value: 'klar', label: 'Klar' }, { value: 'wolkig', label: 'Wolkig' }, { value: 'regen', label: 'Regen' }, { value: 'gewitter', label: 'Gewitter' }, { value: 'schnee', label: 'Schnee' }, { value: 'nebel', label: 'Nebelschwaden' }, { value: 'sturm', label: 'Sturm' }, { value: 'asche', label: 'Ascheregen' }];
+const COLORS = ['#ff8a3c', '#f0585c', '#ffd36b', '#74d39a', '#8fd8ff', '#8fb6ff', '#b9a1ff', '#f3eada'];
+const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['Esc', 'Abbrechen']];
+const wide = () => innerWidth > 1000;
+
+export default function Spieltisch({ id }: ModuleViewProps) {
+  const campaign = useCampaignId();
+  const maps = useEntities('map', { scope: 'kampagne' });
+  const last = useLiveQuery(async () => ({ v: (await db.kv.get(`spieltisch:letzte:${campaign}`))?.value as Id | undefined }), [campaign]);
+  const map = useEntity<'map'>(id);
+  useEffect(() => { if (id && map && !map.deletedAt) void setSetting(`spieltisch:letzte:${campaign}`, id); }, [id, !!map, campaign]);
+  useEffect(() => { if (id || !maps?.length || !last) return; navigate(`m/spieltisch/${maps.find((m) => m.id === last.v)?.id ?? maps[0].id}`, true); }, [id, maps, last]);
+  if (!id) return maps && !maps.length ? <Empty campaign={campaign} /> : null;
+  if (!map || map.deletedAt) return maps ? <div className="st-leer"><EmptyState icon={BoardIcon} title="Diese Karte liegt nicht auf dem Tisch" action={<LinkButton href="#/m/spieltisch">Andere Karte öffnen</LinkButton>}>Sie wurde gelöscht oder gehört zu einem anderen Gerät.</EmptyState></div> : null;
+  return <Table key={map.id} map={map} />;
+}
+
+export async function openExample(campaign: Id | null) { const m = await createExampleMap(campaign); navigate(`m/spieltisch/${m.id}`); }
+function Empty({ campaign }: { campaign: Id | null }) {
+  const [busy, setBusy] = useState(false);
+  const run = (f: () => Promise<unknown>) => { setBusy(true); void f().catch((e) => { console.error(e); toast('Das hat nicht geklappt.', { tone: 'gefahr' }); }).finally(() => setBusy(false)); };
+  return <div className="st-leer"><div className="st-tor" aria-hidden><BoardIcon /></div>
+    <h1>Der Tisch ist gedeckt</h1><p>Öffne die Krypta unter der Kapelle und probiere Licht, Türen und Figuren sofort aus. Oder nimm eine eigene Karte.</p>
+    <div className="reihe"><Button variant="haupt" size="gross" icon={TorchIcon} disabled={busy} onClick={() => run(() => openExample(campaign))}>{busy ? 'Wird gemalt …' : 'Beispielkarte öffnen'}</Button><PictureButton campaign={campaign} /><Button size="gross" icon={PlusIcon} onClick={() => run(() => newMap(campaign))}>Leere Karte</Button></div>
+  </div>;
+}
+export async function newMap(campaign: Id | null) { const m = await createEntity('map', { name: 'Neue Karte', campaignId: campaign, data: { type: 'dungeon' } }); navigate(`m/spieltisch/${m.id}`); }
+export function PictureButton({ campaign, small }: { campaign: Id | null; small?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  return <><Button size={small ? 'klein' : 'gross'} icon={PictureIcon} onClick={() => input.current?.click()}>Bild als Karte</Button><input ref={input} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) navigate(`m/spieltisch/${(await mapFromPicture(f, campaign)).id}`); }} /></>;
+}
+
+function Table({ map }: { map: Entity<'map'> }) {
+  const id = map.id, m = map.data, campaign = useCampaignId(), stage = useStage(), hist = useVerlauf(id);
+  const [table, setTable] = useState<Tisch | null>(null);
+  const [tool, setTool] = useState<Tool>('auswahl');
+  const [saved, setSaved] = useSetting<Partial<ToolSettings>>('spieltisch:werkzeug', {});
+  const set = useMemo(() => ({ ...SETTINGS, ...saved }), [saved]);
+  const [sel, setSel] = useState<Id[]>([]), [pick, setPick] = useState<Pick>(null);
+  const [left, setLeft] = useState(wide), [right, setRight] = useState(wide), [help, setHelp] = useState(false), [preview, setPreview] = useState(false), [weather, setWeather] = useState(false);
+  const patch = (p: Partial<ToolSettings>) => setSaved({ ...saved, ...p });
+  const tokens = m.tokens.filter((t) => sel.includes(t.id)), one = tokens.length === 1 ? tokens[0] : undefined;
+  const entity = useEntity<any>(one?.entityId);
+
+  useEffect(() => { table?.setTool(tool, set); }, [table, tool, set]);
+  const speed = entity?.kind === 'character' ? entity.data.speed : entity?.data?.speed?.gehen ?? entity?.data?.speed?.fliegen;
+  useEffect(() => { table?.setSpeed(one ? Math.floor((Number(speed) || 9) / (m.grid.unit || 1.5)) : 0); }, [table, one?.id, speed, m.grid.unit]);
+
+  // the table is the place where the group explores: remember what they have seen
+  useEffect(() => {
+    if (!m.vision) return;
+    const t = setTimeout(() => { const v = viewersOf(m), s = shinesOf(m); if (!v.length) return; const text = explore(m.fog.explored, m.w, m.h, (x, y) => visibleFor(v, s, m.ambient, x, y)); if (text) void change(id, '', (d) => { d.fog = { ...d.fog, explored: text }; }, { undo: false }); }, 120);
+    return () => clearTimeout(t);
+  }, [m.vision, m.tokens, m.walls, m.lights, m.ambient, m.fog.explored]);
+  // hit points and conditions of heroes always follow the character sheet
+  const sheets = useLiveQuery(async () => ((await db.entities.bulkGet(m.tokens.filter((t) => t.side === 'held' && t.entityId).map((t) => t.entityId!))) as Entity<any>[]).filter((e) => e?.kind === 'character'), [m.tokens.map((t) => t.entityId).join()]);
+  useEffect(() => {
+    const stale = (t: Token) => { const e = sheets?.find((s) => s.id === t.entityId); if (!e) return null; const c = (e.data.conditions ?? []).map((k: any) => k.id); return t.hp !== e.data.hp || t.maxHp !== e.data.maxHp || JSON.stringify(t.conditions ?? []) !== JSON.stringify(c) ? { hp: e.data.hp, maxHp: e.data.maxHp, conditions: c } : null; };
+    if (sheets?.length && m.tokens.some(stale)) void change(id, '', (d) => { for (const t of d.tokens) Object.assign(t, stale(t) ?? {}); }, { undo: false });
+  }, [sheets]);
+
+  const events: Partial<TischEvents> = useMemo(() => ({
+    select: (ids) => { setSel(ids); if (ids.length) setPick(null); },
+    door: (w) => void toggleDoor(id, w.id), light: (k) => { setPick({ k: 'licht', id: k }); setSel([]); table?.select([]); if (wide()) setRight(true); },
+    object: (o) => { setPick({ k: 'objekt', id: o.id }); setSel([]); setRight(true); },
+    template: (t) => { setPick({ k: 'flaeche', id: t.id }); setSel([]); setRight(true); setTool('auswahl'); },
+    moved: (t, path) => {
+      emit('map.entered', { mapId: id, tokenId: t.id, name: t.name, x: t.x, y: t.y });
+      if (t.side !== 'held') return;
+      void db.entities.get(id).then((e) => { const trap = (e?.data.objects as MapObject[] | undefined)?.find((o) => o.type === 'falle' && (o.state ?? 'scharf') === 'scharf' && onWay(path, o)); if (trap) toast(`${t.name} betritt: ${trap.name}`, { tone: 'gefahr', action: { label: 'Auslösen', run: () => { void change(id, 'Falle ausgelöst', (d) => { const o = d.objects?.find((k) => k.id === trap.id); if (o) { o.state = 'ausgelöst'; o.hidden = false; } }); emit('map.object', { mapId: id, objectId: trap.id, name: trap.name, state: 'ausgelöst' }); setPick({ k: 'objekt', id: trap.id }); setRight(true); } } }); });
+    },
+  }), [id, table]);
+
+  // ---- actions on the selection
+  const select = useCallback((ids: Id[]) => { setSel(ids); setPick(null); table?.select(ids); }, [table]);
+  const edit = (label: string, fn: (t: Token) => void) => { const s = new Set(sel); return change(id, label, (d) => { d.tokens.filter((t) => s.has(t.id)).forEach(fn); }); };
+  const remove = () => { if (!sel.length) return; const s = new Set(sel); void change(id, 'Vom Tisch genommen', (d) => { d.tokens = d.tokens.filter((t) => !s.has(t.id)); d.lights = d.lights.filter((l) => !l.tokenId || !s.has(l.tokenId)); }); select([]); };
+  const duplicate = () => { const s = new Set(sel), fresh: Id[] = []; void change(id, 'Dupliziert', (d) => { for (const t of d.tokens.filter((k) => s.has(k.id))) { const n = newId(); fresh.push(n); d.tokens.push({ ...structuredClone(t), id: n, groupId: null, x: Math.min(d.w - 0.5, t.x + t.size), name: nextName(t.name, d.tokens) }); } }).then(() => select(fresh)); };
+  const group = () => { if (tokens.length < 2) return; const same = tokens.every((t) => t.groupId && t.groupId === tokens[0].groupId), g = same ? null : newId(); void edit(same ? 'Gruppe gelöst' : 'Gruppiert', (t) => { t.groupId = g; }); };
+  const hide = () => { const h = !tokens.every((t) => t.hidden); void edit(h ? 'Versteckt' : 'Aufgedeckt', (t) => { t.hidden = h; }); };
+  const nudge = (dx: number, dy: number) => { if (!table) return; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } }); };
+  const step = (back: boolean) => void (back ? undo(id) : redo(id)).then((l) => l && toast(`${back ? 'Zurückgenommen' : 'Wiederholt'}: ${l}`));
+
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keys.current = (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest?.('input, textarea, select, [contenteditable], [role=dialog]') || preview && e.key !== 'Escape') return;
+    const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, t = !ctrl && !e.altKey && TOOLS.find((q) => q.key.toLowerCase() === k);
+    const done = () => { e.preventDefault(); };
+    if (ctrl && k === 'z') { done(); step(!e.shiftKey); } else if (ctrl && k === 'y') { done(); step(false); }
+    else if (ctrl && k === 'd' && sel.length) { done(); duplicate(); } else if (ctrl && k === 'g') { done(); group(); } else if (ctrl) return;
+    else if (e.key === ' ' && !el.closest?.('button, a')) { done(); if (table?.dragging()) { if (!e.repeat) table.waypoint(); } else table?.setSpace(true); }
+    else if (e.key === 'Escape') { if (preview) setPreview(false); else if (!table?.cancel()) { if (tool !== 'auswahl') setTool('auswahl'); else { select([]); setPick(null); } } }
+    else if (e.key === 'Enter' && !el.closest?.('button, a')) table?.finish();
+    else if (e.key === 'Delete' || e.key === 'Backspace') { done(); remove(); }
+    else if (e.key.startsWith('Arrow') && sel.length) { done(); nudge(e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0); }
+    else if (k === 'r' && sel.length) void edit('Gedreht', (q) => { q.rotation = (((q.rotation ?? 0) + (e.shiftKey ? -45 : 45)) % 360 + 360) % 360; });
+    else if (k === 'x' && sel.length) hide(); else if (k === '+') table?.zoomBy(1.25); else if (k === '-') table?.zoomBy(0.8); else if (k === '0') table?.fit(); else if (k === '?') setHelp(true);
+    else if (t) setTool(t.id);
+  };
+  useEffect(() => { const d = (e: KeyboardEvent) => keys.current(e), u = (e: KeyboardEvent) => { if (e.key === ' ') table?.setSpace(false); }; addEventListener('keydown', d); addEventListener('keyup', u); return () => { removeEventListener('keydown', d); removeEventListener('keyup', u); }; }, [table]);
+
+  const drop = async (e: React.DragEvent) => {
+    const eid = e.dataTransfer.getData('text/hfc-entity'), file = e.dataTransfer.files[0];
+    if (!eid && !file) return;
+    e.preventDefault();
+    if (file) { if (file.type.startsWith('image/')) navigate(`m/spieltisch/${(await mapFromPicture(file, campaign)).id}`); return; }
+    const x = await db.entities.get(eid); if (x && table) put(x, table.fromClient(e.clientX, e.clientY));
+  };
+  const put = (e: Entity<any>, at?: Pt) => { if (e.kind === 'map') { navigate(`m/spieltisch/${e.id}`); return; } void place(id, e, at ?? table?.centre() ?? [m.w / 2, m.h / 2]).then((t) => { if (t) { setTool('auswahl'); select([t]); } }); };
+  const live = stage.mode === 'karte' && stage.mapId === id;
+  const show = () => { if (live) { void setStage({ mode: 'titel', mapId: null }); toast('Die Karte ist vom Spielerbildschirm genommen.'); return; } void setStage({ mode: 'karte', mapId: id, camera: null }); toast('Diese Karte ist jetzt auf dem Spielerbildschirm.', { tone: 'gut', action: { label: 'Fenster öffnen', run: () => { openPlayerWindow(); } } }); };
+  const crop = () => { if (!table) return; const [x, y] = table.centre(); void setStage({ camera: { x, y, zoom: table.W / table.cam.zoom } }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
+  const pickTool = (t: Tool) => { setTool(t); if (t !== 'licht') { if (pick?.k === 'licht') setPick(null); if (table) table.picked = null; } };
+
+  return <div className={`st${left ? ' links' : ''}${right ? ' rechts' : ''}`}>
+    {left && <LeftBar map={map} campaign={campaign} onPut={(e) => { put(e); if (!wide()) setLeft(false); }} onClose={() => setLeft(false)} />}
+    <div className="st-mitte" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
+      {preview ? <MapView key="s" mapId={id} role="spieler" camera={null} /> : <MapView key="d" mapId={id} role="dm" events={events} onReady={setTable} />}
+      {preview ? <div className="st-bedienung st-vorschau"><EyeIcon aria-hidden /><b>So sieht es die Gruppe</b><Button size="klein" onClick={() => setPreview(false)}>Zurück zur Leitung</Button></div> : <>
+        <div className="st-bedienung st-oben-leiste">
+          {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!wide()) setRight(false); }} />}
+          <div className="st-werkzeuge" role="toolbar" aria-label="Werkzeuge">{TOOLS.map((t, i) => <span key={t.id} className={i === 2 || i === 6 ? 'st-luecke' : undefined}><IconButton icon={t.icon} label={`${t.name} (${t.key})`} pressed={tool === t.id} onClick={() => pickTool(t.id)} /></span>)}
+            <span className="st-luecke"><IconButton icon={CloudIcon} label="Tageslicht und Wetter" pressed={weather} onClick={() => setWeather(!weather)} /></span></div>
+          {!right && <IconButton icon={RightIcon} label="Details zeigen" onClick={() => { setRight(true); if (!wide()) setLeft(false); }} />}
+        </div>
+        {(tool !== 'auswahl' && tool !== 'hand' && tool !== 'ping' && tool !== 'messen' || weather) && <div className="st-bedienung st-optionen">
+          {weather && <><label className="st-regler"><span>Tageslicht {Math.round(m.ambient * 100)} %</span><Slider label="Tageslicht" value={Math.round(m.ambient * 100)} step={5} onChange={(v) => void change(id, 'Tageslicht', (d) => { d.ambient = v / 100; })} /></label><Select label="Wetter" value={m.weather ?? 'klar'} options={WEATHER} onChange={(v) => void change(id, 'Wetter', (d) => { d.weather = v; })} /></>}
+          <Options tool={tool} set={set} patch={patch} map={map} />
+        </div>}
+        <div className="st-bedienung st-kamera"><IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>
+        <div className="st-bedienung st-unten">
+          {tokens.length > 0 && <ActionBar map={map} tokens={tokens} entity={entity} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} onArea={(a) => { patch({ shape: a.shape, size: a.size / (m.grid.unit || 1.5), width: (a.width ?? 1.5) / (m.grid.unit || 1.5) }); setTool('flaeche'); }} />}
+          <div className="st-schnell">
+            <IconButton icon={UndoIcon} label={hist.undo ? `Rückgängig: ${hist.undo}` : 'Rückgängig'} disabled={!hist.undo} onClick={() => step(true)} /><IconButton icon={RedoIcon} label={hist.redo ? `Wiederholen: ${hist.redo}` : 'Wiederholen'} disabled={!hist.redo} onClick={() => step(false)} />
+            <Button icon={EyeIcon} onClick={() => { table?.cancel(); setTable(null); setPreview(true); }}>Spielersicht</Button>
+            <Button icon={ScreenIcon} pressed={live} onClick={show}>{live ? 'Auf Beamer' : 'Auf Beamer zeigen'}</Button>{live && <Button onClick={crop}>Ausschnitt zeigen</Button>}
+            <Button variant="haupt" icon={SwordsIcon} onClick={() => void startCombat(map, sel)}>Kampf</Button>
+          </div>
+        </div>
+      </>}
+    </div>
+    {right && !preview && <RightBar map={map} tokens={tokens} entity={entity} pick={pick} table={table} set={set} patch={patch} onPick={setPick} onSelect={(ids) => { select(ids); const t = m.tokens.find((k) => k.id === ids[0]); if (t) table?.look(t.x, t.y, Math.max(table.cam.zoom, 46)); }} onClose={() => setRight(false)} onDelete={() => { void deleteEntity(id); toast(`${map.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => { void restoreEntity(id); navigate(`m/spieltisch/${id}`); } } }); navigate('m/spieltisch'); }} />}
+    {help && <Modal title="Tastenkürzel am Tisch" onClose={() => setHelp(false)} width={560}><dl className="st-tasten">{KEYS.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl></Modal>}
+  </div>;
+}
+void sendPing;
+export const onWay = (path: Pt[], o: { x: number; y: number }) => path.some((a, i) => { const b = path[i + 1] ?? a, dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((o.x - a[0]) * dx + (o.y - a[1]) * dy) / l)) : 0; return Math.hypot(o.x - a[0] - t * dx, o.y - a[1] - t * dy) < 0.5; });
+export function nextName(name: string, all: Token[]) { const base = name.replace(/ \d+$/, ''), n = Math.max(1, ...all.map((t) => (t.name.startsWith(base) ? Number(/ (\d+)$/.exec(t.name)?.[1] ?? 1) : 0))); return `${base} ${n + 1}`; }
+
+function Options({ tool, set, patch, map }: { tool: Tool; set: ToolSettings; patch: (p: Partial<ToolSettings>) => void; map: Entity<'map'> }) {
+  const id = map.id, unit = map.data.grid.unit || 1.5, m = (n: number) => `${(n * unit).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m`;
+  const colors = (v: string, on: (c: string) => void) => <div className="st-farben" role="group" aria-label="Farbe">{COLORS.map((c) => <button key={c} type="button" aria-label={`Farbe ${c}`} aria-pressed={c === v} style={{ background: c }} onClick={() => on(c)} />)}</div>;
+  switch (tool) {
+    case 'nebel': return <>
+      <Toggle checked={map.data.fog.enabled} onChange={(v) => void change(id, v ? 'Nebel an' : 'Nebel aus', (d) => { d.fog = { ...d.fog, enabled: v }; })}>Nebel</Toggle>
+      <Segmented label="Wirkung" value={set.fogShow ? 'auf' : 'zu'} onChange={(v) => patch({ fogShow: v === 'auf' })} options={[{ value: 'auf', label: 'Aufdecken' }, { value: 'zu', label: 'Verhüllen' }]} />
+      <Segmented label="Form" value={set.fogShape} onChange={(v) => patch({ fogShape: v })} options={[{ value: 'pinsel', label: 'Pinsel' }, { value: 'rechteck', label: 'Rechteck' }, { value: 'flaeche', label: 'Vieleck' }]} />
+      {set.fogShape === 'pinsel' && <label className="st-regler"><span>Pinsel {m(set.fogSize)}</span><Slider label="Pinselgröße" min={1} max={12} step={0.5} value={set.fogSize} onChange={(v) => patch({ fogSize: v })} /></label>}
+      <Button size="klein" onClick={() => void change(id, 'Alles verhüllt', (d) => { d.fog = { ...d.fog, enabled: true, ops: [{ k: 'alles', v: false }], explored: undefined }; })}>Alles verhüllen</Button>
+      <Button size="klein" onClick={() => void change(id, 'Alles aufgedeckt', (d) => { d.fog = { ...d.fog, enabled: true, ops: [{ k: 'alles', v: true }] }; })}>Alles aufdecken</Button>
+      <Toggle checked={map.data.vision} onChange={(v) => void change(id, v ? 'Sichtlinien an' : 'Sichtlinien aus', (d) => { d.vision = v; })}>Nur was Figuren sehen</Toggle></>;
+    case 'wand': return <Segmented label="Art" value={set.wallKind} onChange={(v) => patch({ wallKind: v })} options={[{ value: 'wand', label: 'Wand' }, { value: 'tuer', label: 'Tür' }, { value: 'geheimtuer', label: 'Geheimtür' }, { value: 'fenster', label: 'Fenster' }, { value: 'loeschen', label: 'Löschen' }]} />;
+    case 'licht': return <Segmented label="Lichtquelle" value={set.light} onChange={(v) => patch({ light: v })} options={LIGHTS.map((l) => ({ value: l.id, label: l.name }))} />;
+    case 'objekt': return <Segmented label="Objekt" value={set.objectType} onChange={(v) => patch({ objectType: v })} options={Object.entries(OBJECTS).map(([value, o]) => ({ value: value as MapObject['type'], label: o.name }))} />;
+    case 'zone': return <Segmented label="Gelände" value={set.zone} onChange={(v) => patch({ zone: v })} options={[{ value: 'schwierig', label: 'Schwierig' }, { value: 'wasser', label: 'Wasser' }, { value: 'gefahr', label: 'Gefahr' }, { value: 'hoehe', label: 'Höhe' }, { value: 'loeschen', label: 'Löschen' }]} />;
+    case 'zeichnen': return <><Segmented label="Art" value={set.drawMode} onChange={(v) => patch({ drawMode: v })} options={[{ value: 'fest', label: 'Bleibt' }, { value: 'fluechtig', label: 'Verblasst' }, { value: 'loeschen', label: 'Löschen' }]} />{colors(set.drawColor, (c) => patch({ drawColor: c }))}<label className="st-regler"><span>Strich</span><Slider label="Strichstärke" min={4} max={40} value={set.drawWidth * 100} onChange={(v) => patch({ drawWidth: v / 100 })} /></label><Toggle checked={set.drawDm} onChange={(v) => patch({ drawDm: v })}>Nur für mich</Toggle></>;
+    case 'flaeche': return <><Segmented label="Form" value={set.shape} onChange={(v) => patch({ shape: v })} options={SHAPES.map((s) => ({ value: s.id, label: s.name }))} /><label className="st-regler"><span>Größe {m(set.size)}</span><Slider label="Größe" min={1} max={20} value={set.size} onChange={(v) => patch({ size: v })} /></label>{colors(set.color, (c) => patch({ color: c }))}</>;
+    default: return null;
+  }
+}

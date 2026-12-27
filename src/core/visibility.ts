@@ -14,7 +14,7 @@ const DM_ONLY: ReadonlySet<Kind> = new Set<Kind>(['scene', 'adventure', 'encount
 /** Kinds whose one-line summary is written for the table. For persons, places and monsters it is usually a note to self. */
 const PUBLIC_SUMMARY: ReadonlySet<Kind> = new Set<Kind>(['handout', 'lore', 'rule', 'spell', 'quest', 'event', 'species', 'class', 'background', 'feat', 'condition', 'feature', 'calendar']);
 
-const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status'];
+const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status', 'look', 'clothes']; // look, clothes: appearance of the generated portrait
 const pick = (o: Record<string, any> | undefined, keys: string[]) => Object.fromEntries(keys.filter((k) => o && k in o && o[k] !== undefined).map((k) => [k, o![k]]));
 
 /** The shell of an entity without anything the game master wrote for themselves. */

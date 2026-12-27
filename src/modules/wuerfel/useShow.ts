@@ -62,3 +62,4 @@ export function useShow(host: RefObject<HTMLElement | null>, rolls: RollEvent[] 
   }, [phase, flat, settle]);
   return { phase, skip, flat };
 }
+

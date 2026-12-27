@@ -1,0 +1,52 @@
+import type { IconType } from '@/core/registry';
+import loewe from '~icons/game-icons/lion';
+import wolf from '~icons/game-icons/wolf-howl';
+import adler from '~icons/game-icons/eagle-emblem';
+import greif from '~icons/game-icons/griffin-symbol';
+import drache from '~icons/game-icons/spiked-dragon-head';
+import hirsch from '~icons/game-icons/stag-head';
+import eber from '~icons/game-icons/boar';
+import baer from '~icons/game-icons/bear-head';
+import rabe from '~icons/game-icons/raven';
+import eule from '~icons/game-icons/owl';
+import schlange from '~icons/game-icons/snake';
+import fuchs from '~icons/game-icons/fox-head';
+import pferd from '~icons/game-icons/horse-head';
+import hydra from '~icons/game-icons/hydra';
+import spinne from '~icons/game-icons/hanging-spider';
+import fisch from '~icons/game-icons/double-fish';
+import biene from '~icons/game-icons/bee';
+import turm from '~icons/game-icons/white-tower';
+import burg from '~icons/game-icons/castle';
+import schwerter from '~icons/game-icons/crossed-swords';
+import axt from '~icons/game-icons/crossed-axes';
+import hammer from '~icons/game-icons/flat-hammer';
+import amboss from '~icons/game-icons/anvil';
+import anker from '~icons/game-icons/anchor';
+import schluessel from '~icons/game-icons/key';
+import krone from '~icons/game-icons/crown';
+import lilie from '~icons/game-icons/fleur-de-lys';
+import rose from '~icons/game-icons/rose';
+import eiche from '~icons/game-icons/oak-leaf';
+import baum from '~icons/game-icons/oak';
+import sonne from '~icons/game-icons/heraldic-sun';
+import mond from '~icons/game-icons/moon';
+import stern from '~icons/game-icons/barbed-star';
+import flamme from '~icons/game-icons/flame';
+import auge from '~icons/game-icons/all-seeing-eye';
+import waage from '~icons/game-icons/scales';
+import muenzen from '~icons/game-icons/two-coins';
+import buch from '~icons/game-icons/open-book';
+import schaedel from '~icons/game-icons/horned-skull';
+import kelch from '~icons/game-icons/jeweled-chalice';
+import aehre from '~icons/game-icons/wheat';
+import maske from '~icons/game-icons/domino-mask';
+import laterne from '~icons/game-icons/old-lantern';
+import zahnrad from '~icons/game-icons/big-gear';
+import welle from '~icons/game-icons/big-wave';
+import berg from '~icons/game-icons/mountains';
+
+export const CHARGES: Record<string, { icon: IconType; label: string }> = Object.fromEntries((([
+  ['loewe', loewe, 'Löwe'], ['wolf', wolf, 'Wolf'], ['adler', adler, 'Adler'], ['greif', greif, 'Greif'], ['drache', drache, 'Drache'], ['hirsch', hirsch, 'Hirsch'], ['eber', eber, 'Eber'], ['baer', baer, 'Bär'], ['rabe', rabe, 'Rabe'], ['eule', eule, 'Eule'], ['schlange', schlange, 'Schlange'], ['fuchs', fuchs, 'Fuchs'], ['pferd', pferd, 'Pferd'], ['hydra', hydra, 'Hydra'], ['spinne', spinne, 'Spinne'], ['fisch', fisch, 'Fische'], ['biene', biene, 'Biene'],
+  ['turm', turm, 'Turm'], ['burg', burg, 'Burg'], ['schwerter', schwerter, 'Schwerter'], ['axt', axt, 'Äxte'], ['hammer', hammer, 'Hammer'], ['amboss', amboss, 'Amboss'], ['anker', anker, 'Anker'], ['schluessel', schluessel, 'Schlüssel'], ['krone', krone, 'Krone'], ['lilie', lilie, 'Lilie'], ['rose', rose, 'Rose'], ['eiche', eiche, 'Eichenblatt'], ['baum', baum, 'Baum'], ['sonne', sonne, 'Sonne'], ['mond', mond, 'Mond'], ['stern', stern, 'Stern'], ['flamme', flamme, 'Flamme'], ['auge', auge, 'Auge'], ['waage', waage, 'Waage'], ['muenzen', muenzen, 'Münzen'], ['buch', buch, 'Buch'], ['schaedel', schaedel, 'Schädel'], ['kelch', kelch, 'Kelch'], ['aehre', aehre, 'Ähre'], ['maske', maske, 'Maske'], ['laterne', laterne, 'Laterne'], ['zahnrad', zahnrad, 'Zahnrad'], ['welle', welle, 'Welle'], ['berg', berg, 'Berge'],
+]) as [string, IconType, string][]).map(([k, icon, label]) => [k, { icon, label }]));

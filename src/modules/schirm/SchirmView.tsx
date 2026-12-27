@@ -22,7 +22,7 @@ import Tidy from '~icons/lucide/layout-grid';
 import Trash from '~icons/lucide/trash-2';
 import { Fittings } from './Fittings';
 import { REPEATABLE } from './instance';
-import { firstFree, pack, snapMove, snapResize } from './layout';
+import { firstFree, snapMove, snapResize } from './layout';
 import { fillPreset, presetById, PRESETS } from './presets';
 import { SCREEN, screenKey, type ScreenState, type Win } from './types';
 import { widgetById, WidgetHost, widgetsFor } from './WidgetHost';
@@ -114,7 +114,6 @@ export function arrange(windows: Win[]): Win[] {
   const placed = col.flatMap((c, i) => { const total = c.reduce((s, x) => s + x.h, 0) || 1; let y = 0; return c.map((b) => { const h = b.h / total, r = { key: b.key, x: (i * unit) / 12, y, w: unit / 12, h }; y += h; return r; }); });
   return windows.map((w) => ({ ...w, ...placed.find((p) => p.key === w.key)! }));
 }
-void pack;
 
 function usePhone() {
   const [phone, set] = useState(() => matchMedia('(max-width: 760px)').matches);

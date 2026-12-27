@@ -12,7 +12,7 @@ export const PRESETS: Preset[] = [
   { id: 'erkundung', name: 'Erkundung', icon: Compass, slots: [
     { want: ['szenennotizen', 'weiter', '@abenteuer'], x: 0, y: 0, w: 4, h: 5 }, { want: ['geheimnisse'], x: 0, y: 5, w: 4, h: 5 },
     { want: ['spielerbildschirm'], x: 4, y: 0, w: 4, h: 4 }, { want: ['regel-spickzettel'], x: 4, y: 4, w: 4, h: 6 },
-    { want: ['uhr', '@kalender', 'runde', '@spieler'], x: 8, y: 0, w: 4, h: 3 }, { want: ['quests', '@quests', 'tracker'], x: 8, y: 3, w: 4, h: 4 }, { want: ['schnellwuerfel', '@wuerfel', 'notizzettel'], x: 8, y: 7, w: 4, h: 3 }] },
+    { want: ['zeit', '@kalender', 'runde', '@spieler'], x: 8, y: 0, w: 4, h: 3 }, { want: ['quests', '@quests', 'tracker'], x: 8, y: 3, w: 4, h: 4 }, { want: ['schnellwuerfel', '@wuerfel', 'notizzettel'], x: 8, y: 7, w: 4, h: 3 }] },
   { id: 'kampf', name: 'Kampf', icon: Fight, slots: [
     { want: ['initiative', '@kampf'], x: 0, y: 0, w: 4, h: 7 }, { want: ['stoppuhr'], x: 0, y: 7, w: 4, h: 3 },
     { want: ['gruppe', '@charaktere', 'runde', '@spieler'], x: 4, y: 0, w: 4, h: 4 }, { want: ['schnellwuerfel', '@wuerfel', 'zufall'], x: 4, y: 4, w: 4, h: 3 }, { want: ['@klang', 'spielerbildschirm'], x: 4, y: 7, w: 4, h: 3 },
@@ -22,8 +22,8 @@ export const PRESETS: Preset[] = [
     { want: ['szenennotizen', 'weiter', '@abenteuer', 'spielerbildschirm'], x: 4, y: 0, w: 4, h: 5 }, { want: ['geheimnisse'], x: 4, y: 5, w: 4, h: 5 },
     { want: ['handouts', '@handouts', 'spielerbildschirm'], x: 8, y: 0, w: 4, h: 4 }, { want: ['notizzettel'], x: 8, y: 4, w: 4, h: 3 }, { want: ['@fraktionen', 'schnellwuerfel', 'tracker'], x: 8, y: 7, w: 4, h: 3 }] },
   { id: 'reise', name: 'Reise', icon: Travel, slots: [
-    { want: ['@reisen', '@kalender', 'spielerbildschirm'], x: 0, y: 0, w: 5, h: 6 }, { want: ['gruppe', '@charaktere', 'runde', 'notizzettel'], x: 0, y: 6, w: 5, h: 4 },
-    { want: ['uhr', '@kalender', 'stoppuhr'], x: 5, y: 0, w: 4, h: 4 }, { want: ['zufallstabelle', 'zufall'], x: 5, y: 4, w: 4, h: 6 },
+    { want: ['@reisen', 'ort', 'spielerbildschirm'], x: 0, y: 0, w: 5, h: 6 }, { want: ['gruppe', '@charaktere', 'runde', 'notizzettel'], x: 0, y: 6, w: 5, h: 4 },
+    { want: ['zeit', '@kalender', 'stoppuhr'], x: 5, y: 0, w: 4, h: 4 }, { want: ['zufallstabelle', 'zufall'], x: 5, y: 4, w: 4, h: 6 },
     { want: ['tracker'], x: 9, y: 0, w: 3, h: 6 }, { want: ['@klang', 'notizzettel'], x: 9, y: 6, w: 3, h: 4 }] },
 ];
 export const presetById = (id: string) => PRESETS.find((p) => p.id === id);

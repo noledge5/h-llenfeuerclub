@@ -28,7 +28,7 @@ import { Emblem, STATE_NAMES, TYPE_LIST, TYPES } from './Emblem';
 import { type Adventure, checkStory, NODE_W, type Scene, sceneState, type SceneState } from './logic';
 
 type SNode = Node<{ scene: Scene; state: SceneState; start: boolean; hit?: boolean; warn?: string }, 'szene'>;
-type SEdge = Edge<{ label?: string; condition?: string; walked: boolean; n: number }, 'weg'>;
+type SEdge = Edge<{ label?: string; condition?: string; walked: boolean; pick: () => void }, 'weg'>;
 const EMBLEM = 96, R = 56;
 
 const SceneNode = memo(function SceneNode({ data, selected }: NodeProps<SNode>) {
@@ -55,14 +55,14 @@ function curve(a: P, b: P, bend: number, trimEnd = R + 10) {
   const s = cut(a, Math.min(R, len / 3)), e = cut(b, Math.min(trimEnd, len / 3));
   return { d: `M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}`, mid: { x: s.x / 4 + c.x / 2 + e.x / 4, y: s.y / 4 + c.y / 2 + e.y / 4 }, end: e, turn: (Math.atan2(e.y - c.y, e.x - c.x) * 180) / Math.PI };
 }
-const StoryEdge = memo(function StoryEdge({ id, source, target, data, selected }: EdgeProps<SEdge>) {
-  const a = useInternalNode(source), b = useInternalNode(target), rf = useReactFlow();
+const StoryEdge = memo(function StoryEdge({ source, target, data, selected }: EdgeProps<SEdge>) {
+  const a = useInternalNode(source), b = useInternalNode(target);
   if (!a || !b) return null;
   const { d, mid, end, turn } = curve(centre(a), centre(b), 1), text = data?.label || (data?.condition ? 'Weiter' : '');
   return <g className="ab-weg" data-gegangen={data?.walked || undefined} data-gewaehlt={selected || undefined}>
     <path d={d} className="ab-griff" /><path d={d} className="ab-schein" /><path d={d} className="ab-linie react-flow__edge-path" />
     <path d="M-9 -7L5 0L-9 7L-5 0Z" className="ab-spitze" transform={`translate(${end.x} ${end.y}) rotate(${turn})`} />
-    {(text || selected) && <EdgeLabelRenderer><button type="button" className="ab-schild nodrag nopan" data-gewaehlt={selected || undefined} data-gegangen={data?.walked || undefined} style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)` }} onClick={() => rf.setEdges((es) => es.map((e) => ({ ...e, selected: e.id === id })))}>{text || 'Wahl benennen'}{data?.condition && <i>nur wenn: {data.condition}</i>}</button></EdgeLabelRenderer>}
+    {(text || selected) && <EdgeLabelRenderer><button type="button" className="ab-schild nodrag nopan" data-gewaehlt={selected || undefined} data-gegangen={data?.walked || undefined} style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)` }} onClick={() => data?.pick()}>{text || 'Wahl benennen'}{data?.condition && <i>nur wenn: {data.condition}</i>}</button></EdgeLabelRenderer>}
   </g>;
 });
 const nodeTypes = { szene: SceneNode }, edgeTypes = { weg: StoryEdge };
@@ -81,7 +81,7 @@ export function Board(p: { adventure: Adventure; scenes: Scene[]; openId?: Id; o
 
 function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Adventure; scenes: Scene[]; openId?: Id; onOpen: (id: Id) => void; onTree: () => void }) {
   const rf = useReactFlow<SNode, SEdge>(), campaign = useCampaign(), running = campaign?.data.currentSceneId as Id | undefined;
-  const [nodes, setNodes] = useState<SNode[]>([]), [picked, setPicked] = useState<Id | null>(null), [q, setQ] = useState(''), [boxMode, setBox] = useState(false), [showCheck, setCheck] = useState(false);
+  const [nodes, setNodes] = useState<SNode[]>([]), [q, setQ] = useState(''), [boxMode, setBox] = useState(false), [showCheck, setCheck] = useState(false);
   const [due] = useSetting<Due[]>(DUE_KEY(a.campaignId), []);
   const hist = historyOf(a.id);
   useSyncExternalStore(hist.subscribe, () => hist.version);
@@ -113,7 +113,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
   useEffect(() => () => { cancelAnimationFrame(frame.current); clearTimeout(pending.current); }, []);
 
   const [chosenEdge, setChosenEdge] = useState<Id | null>(null);
-  const edges = useMemo<SEdge[]>(() => { const ids = new Set(scenes.map((s) => s.id)); return scenes.flatMap((s) => s.data.next.filter((n) => ids.has(n.to)).map((n, i) => ({ id: n.id, type: 'weg' as const, source: s.id, target: n.to, selected: n.id === chosenEdge, data: { label: n.label, condition: n.condition, walked: !!s.data.done && s.data.chosen === n.id, n: i } }))); }, [scenes, chosenEdge]);
+  const edges = useMemo<SEdge[]>(() => { const ids = new Set(scenes.map((s) => s.id)); return scenes.flatMap((s) => s.data.next.filter((n) => ids.has(n.to)).map((n) => ({ id: n.id, type: 'weg' as const, source: s.id, target: n.to, selected: n.id === chosenEdge, data: { label: n.label, condition: n.condition, walked: !!s.data.done && s.data.chosen === n.id, pick: () => setChosenEdge(n.id) } }))); }, [scenes, chosenEdge]);
   const edge = edges.find((e) => e.id === chosenEdge);
 
   const persist = useCallback(() => {
@@ -170,7 +170,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
   const events = due.map((d) => ({ d, s: scenes.find((s) => s.id === d.sceneId) })).filter((x) => x.s && !x.s.data.done);
   return <div className="ab-brett" data-kiste={boxMode || undefined}>
     <ReactFlow<SNode, SEdge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
-      onEdgesChange={(c) => { for (const x of c) { if (x.type === 'select' && x.selected) setChosenEdge(x.id); else if (x.type === 'replace' && x.item.selected) setChosenEdge(x.item.id); else if (x.type === 'select' && x.id === chosenEdge) setChosenEdge(null); } }}
+      onEdgesChange={(c) => { for (const x of c) { if (x.type === 'select') setChosenEdge((c) => (x.selected ? x.id : c === x.id ? null : c)); } }}
       onConnect={(c) => { if (c.source !== c.target) void connect(a.id, c.source, c.target); }} onConnectEnd={onConnectEnd} isValidConnection={(c) => c.source !== c.target}
       onNodeDoubleClick={(_, n) => onOpen(n.id)} onPaneClick={() => setChosenEdge(null)} onNodeClick={() => setChosenEdge(null)}
       connectionRadius={86} deleteKeyCode={null} selectionMode={SelectionMode.Partial} panOnDrag={!boxMode} selectionOnDrag={boxMode} zoomOnDoubleClick={false} minZoom={0.2} maxZoom={1.6} fitView fitViewOptions={{ padding: 0.16, maxZoom: 1 }} forceColorMode="dark" proOptions={{ hideAttribution: false }}
@@ -208,6 +208,5 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
       </Corner>
     </ReactFlow>
     {!scenes.length && <div className="ab-leer"><EmptyState icon={Star} title="Der Himmel ist noch leer" action={<Button variant="haupt" icon={Plus} onClick={() => void create('szene')}>Erste Szene anlegen</Button>}>Jede Szene ist ein Stern. Ziehe an der Glut rechts neben einem Stern, um den nächsten zu verbinden.</EmptyState></div>}
-    {picked && <span hidden onClick={() => setPicked(null)} />}
   </div>;
 }

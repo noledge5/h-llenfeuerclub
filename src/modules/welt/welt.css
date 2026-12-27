@@ -65,3 +65,7 @@
 @media (max-width: 1050px) { .welt-atlas, .welt-anfang { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 980px) { .welt-titel { grid-template-columns: 1fr 1fr; } .welt-kartusche { grid-column: 1 / -1; grid-row: 1; } .welt-halbkugel { max-width: 280px; width: 100%; justify-self: center; } }
 @media (max-width: 760px) { .welt-titel { padding: 38px 24px 28px; } .welt-bildtext, .welt-knoepfe { padding-inline: 16px; } .welt-gross { width: 120px; height: 120px; top: 34%; opacity: .32; } .welt-netz, .welt-atlas-bild { height: calc(100dvh - var(--kopf-h) - 190px); } .welt-netz-seite { max-height: 34%; } .welt-netz-zoom { bottom: auto; top: 108px; flex-direction: column; } .welt-kodex { background: #f1e5c9; margin: 6px; } }
+.welt-stamm-kopf { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.welt-stamm-kopf .segment { width: auto; }
+.welt-ahne .bild, .welt-w-leute .bild { corner-shape: round; }
+.welt-lesen .verweis { padding: 0; }

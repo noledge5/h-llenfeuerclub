@@ -120,9 +120,9 @@ export function scaleDice(dice: string, factor: number, plus = 0): string {
   const m = /^(\d*)d(\d+)([+-]\d+)?$/.exec(e);
   if (!m) return /^\d+$/.test(e) ? String(Math.max(1, Math.round(target))) : e;
   let die = Number(m[2]); const bonus = Math.max(-1, Number(m[3] ?? 0) + plus);
-  let n = Math.round((target - bonus) / ((die + 1) / 2));
-  while (n < 1 && LADDER.indexOf(die) > 0) { die = LADDER[LADDER.indexOf(die) - 1]; n = Math.round((target - bonus) / ((die + 1) / 2)); }
-  n = Math.max(1, n);
+  const count = () => (target - bonus) / ((die + 1) / 2);
+  while (count() < 0.75 && LADDER.indexOf(die) > 0) die = LADDER[LADDER.indexOf(die) - 1];
+  const n = Math.max(1, Math.round(count()));
   return `${n}d${die}${bonus ? (bonus > 0 ? `+${bonus}` : bonus) : ''}`;
 }
 const german = (s: string) => s.replace(/d/g, 'W');
@@ -132,7 +132,7 @@ export function rewriteText(text: string, k: { factor: number; hit: number; dc: 
   return text
     .replace(/(\d+) \((\d+\s*[WwDd]\s*\d+(?:\s*[+\-−]\s*\d+)?)\)/g, (_, _a, dice) => { const d = scaleDice(dice, k.factor, /[+\-−]/.test(dice) ? k.plus : 0); return `${Math.max(1, Math.floor(avgDice(d)))} (${/[Ww]/.test(dice) ? german(d) : d})`; })
     .replace(/([+−-])(\d+)( auf Treffer| to hit)/g, (_, s, n, r) => { const v = (s === '+' ? 1 : -1) * Number(n) + k.hit; return `${v < 0 ? '−' : '+'}${Math.abs(v)}${r}`; })
-    .replace(/((?:angriff|Attack Roll):\*?\s*)\+(\d+)(?! auf| to)/g, (_, r, n) => `${r}+${Number(n) + k.hit}`)
+    .replace(/((?:angriff|Attack Roll):\*?\s*)\+(\d+)(?!\d| auf| to)/g, (_, r, n) => `${r}+${Number(n) + k.hit}`)
     .replace(/(SG[- ]|DC )(\d+)/g, (_, r, n) => `${r}${sg(n)}`);
 }
 export function scaleAction(a: Action, k: { factor: number; hit: number; dc: number; plus?: number }): Action {

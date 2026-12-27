@@ -48,7 +48,7 @@ export default function WeltView({ id, query }: ModuleViewProps) {
   const view = e ? (e.kind === 'place' ? 'orte' : 'wissen') : query.get('ansicht') ?? 'titel', focus = query.get('fokus') ?? undefined;
   const type = e ? (e.kind === 'note' ? 'notiz' : loreType(e.data.type).id) : query.get('typ') ?? 'gott';
   const lost = !!id && !e;
-  return <Page className={`welt welt-${view}`}>
+  return <Page className="welt">
     <nav className="welt-reiter" aria-label="Weltenbuch">{VIEWS.map(([v, label, I]) => <a key={v} href={v === 'titel' ? '#/m/welt' : viewHref(v)} aria-current={!lost && view === v ? 'page' : undefined}><I aria-hidden />{label}</a>)}</nav>
     <Suspense fallback={<div className="laden" />}>
       {lost ? <EmptyState icon={Atlas} title="Diese Seite fehlt im Buch" action={<LinkButton href="#/m/welt" variant="haupt">Zur Titelseite</LinkButton>}>Der Eintrag wurde gelöscht oder gehört zu einer anderen Kampagne.</EmptyState>

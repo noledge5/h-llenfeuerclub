@@ -53,7 +53,7 @@ export default function Network({ all, focus }: { all: Entity<any>[]; focus?: Id
         if (on || (focus && k > 0.75 && (e.a === focus || e.b === focus))) { c.globalAlpha = 1; c.font = `600 13px 'Alegreya Sans', sans-serif`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = bg; c.setLineDash([]); c.strokeText(e.rel, mx, my + 4); c.fillStyle = quiet; c.fillText(e.rel, mx, my + 4); } }
       c.setLineDash([]);
       for (const n of graph.nodes) {
-        const r = nodeRadius(n), color = colors[n.kind], pic = image.get(n.id) && pictures.current.get(`p:${image.get(n.id)}`), icon = pictures.current.get(`i:${n.kind}:${color}`);
+        const r = nodeRadius(n), color = colors[n.kind], pic = pictures.current.get(`p:${image.get(n.id)}`), icon = pictures.current.get(`i:${n.kind}:${color}`);
         c.globalAlpha = lit(n.id) ? 1 : 0.22; c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = bg; if (n.id === focus) { c.shadowColor = colors.quest; c.shadowBlur = 26; } c.fill(); c.shadowBlur = 0;
         if (pic?.complete && pic.naturalWidth) { c.save(); c.clip(); const s = (r * 2) / Math.min(pic.naturalWidth, pic.naturalHeight); c.drawImage(pic, n.x - (pic.naturalWidth * s) / 2, n.y - (pic.naturalHeight * s) / 2, pic.naturalWidth * s, pic.naturalHeight * s); c.restore(); }
         else if (icon?.complete && icon.naturalWidth) c.drawImage(icon, n.x - r * 0.66, n.y - r * 0.66, r * 1.32, r * 1.32);

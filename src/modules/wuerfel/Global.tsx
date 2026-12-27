@@ -28,3 +28,4 @@ export default function Global() {
     {!table && <DiceShow rolls={shown} at={shownAt} onDone={dismissRoll} />}
   </>;
 }
+

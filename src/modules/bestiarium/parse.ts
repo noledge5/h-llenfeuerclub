@@ -198,7 +198,8 @@ export const skillId = (s: string) => SKILL.find(([r]) => r.test(s))?.[1];
 
 export interface ParsedStatblock { name: string; data: Partial<MonsterData>; /** what could not be read */ missing: string[]; found: string[] }
 
-const SECTIONS: [RegExp, 'traits' | 'actions' | 'bonusActions' | 'reactions' | 'legendary' | 'lair'][] = [
+type Section = 'traits' | 'actions' | 'bonusActions' | 'reactions' | 'legendary' | 'lair';
+const SECTIONS: [RegExp, Section][] = [
   [/^(merkmale|eigenschaften|traits)$/i, 'traits'], [/^(aktionen|actions)$/i, 'actions'], [/^(bonusaktionen|bonus actions?)$/i, 'bonusActions'], [/^(reaktionen|reactions?)$/i, 'reactions'], [/^(legendäre aktionen|legendary actions?)$/i, 'legendary'], [/^(hortaktionen|lair actions?)$/i, 'lair'],
 ];
 const HEAD = /^(rüstungsklasse|armor class|rk\b|ac\b|trefferpunkte|hit points|tp\b|hp\b|bewegungsrate|bewegung|speed|rettungswürfe|saving throws|fertigkeiten|skills|sinne|senses|sprachen|languages|herausforderungsgrad|herausforderung|challenge|hg\b|cr\b|schadensresistenz|damage resist|schadensimmunit|damage immun|schadensanfällig|damage vulner|zustandsimmunit|condition immun|resistenzen|resistances|immunitäten|immunities|anfälligkeiten|vulnerabilities|übungsbonus|proficiency bonus|initiative|ausrüstung|gear)/i;
@@ -272,10 +273,10 @@ export function parseStatblock(input: string): ParsedStatblock {
   note('Herausforderungsgrad', !!cr);
 
   // features: "Name. Text" lines, continued lines belong to the one before
-  let sec: (typeof SECTIONS)[number][1] = 'traits';
+  let sec = 'traits' as Section;
   let lastHead = -1;
   lines.forEach((l, i) => { if (HEAD.test(l) && (secAt.findIndex(Boolean) < 0 || i < secAt.findIndex(Boolean))) lastHead = i; });
-  const items: { sec: typeof sec; name: string; text: string }[] = [];
+  const items: { sec: Section; name: string; text: string }[] = [];
   let legendText = '';
   for (let i = Math.max(lastHead + 1, typeAt + 1); i < lines.length; i++) {
     if (secAt[i]) { sec = secAt[i]!; continue; }
@@ -289,7 +290,7 @@ export function parseStatblock(input: string): ParsedStatblock {
     else if (sec === 'legendary' && !items.some((x) => x.sec === 'legendary')) legendText += (legendText ? ' ' : '') + l;
     else if (items.length && items[items.length - 1].sec === sec) items[items.length - 1].text += `\n${l}`;
   }
-  const of = (s: typeof sec) => items.filter((x) => x.sec === s).map((x) => parseAction(x.name, x.text));
+  const of = (s: Section) => items.filter((x) => x.sec === s).map((x) => parseAction(x.name, x.text));
   const tr = of('traits'); if (tr.length) data.traits = tr;
   data.actions = of('actions');
   const ba = of('bonusActions'); if (ba.length) data.bonusActions = ba;
