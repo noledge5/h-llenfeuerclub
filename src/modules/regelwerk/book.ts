@@ -54,15 +54,18 @@ export function buildBook(all: (Rule | Condition)[], campaignId: Id | null): Boo
   return { rules, library, house, conditions, byId, changes, find, match };
 }
 
-let cache: { rows: typeof rows; campaign: Id | null; book: Book } | null = null;
+type Rows = (Rule | Condition)[];
+let cache: { rows: Rows; campaign: Id | null; book: Book } | null = null;
 /** undefined while loading. The same object for every component until something changes. */
 export function useBook(): Book | undefined {
   const campaign = useCampaignId();
   const data = useSyncExternalStore(subscribe, () => rows, () => rows);
   return useMemo(() => {
     if (!data) return undefined;
-    if (cache?.rows !== data || cache.campaign !== campaign) cache = { rows: data, campaign, book: buildBook(data, campaign) };
-    return cache.book;
+    if (cache && cache.rows === data && cache.campaign === campaign) return cache.book;
+    const book = buildBook(data, campaign);
+    cache = { rows: data, campaign, book };
+    return book;
   }, [data, campaign]);
 }
 

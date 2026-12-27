@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Goal from '~icons/game-icons/checklist';
 import Chest from '~icons/game-icons/locked-chest';
 import Trail from '~icons/game-icons/trail';
@@ -42,6 +42,7 @@ export async function showQuest(q: Quest) {
 export function QuestDetail({ quest: q, quests, now, cal }: { quest: Quest; quests: Quest[]; now: number; cal?: CalendarData }) {
 
   const [finish, setFinish] = useState(false), [goal, setGoal] = useState('');
+  useEffect(() => { scrollTo(0, 0); }, []);
   const d = q.data, p = progress(d), time = countdown(d.deadline, now);
   const set = (data: Partial<QuestData>) => void updateEntity<'quest'>(q.id, { data });
   const goals = (f: (g: QuestData['goals']) => QuestData['goals']) => void updateEntity<'quest'>(q.id, (e) => { e.data.goals = f(e.data.goals ?? []); });

@@ -69,6 +69,10 @@ describe('Proben und Angriffe', () => {
   });
   it('Mönch schlägt mit Geschicklichkeit', () => { const a = hero({ classes: [cls('moench', 5)], abilities: ab(10, 16) }).x.attacks[0]; expect([a.bonus, a.damage]).toEqual([6, '1d8+3']); });
   it('Zauber-SG', () => { const c = hero({ classes: [cls('magier', 5)], abilities: ab(10, 10, 10, 18) }).x.casting[0]; expect([c.dc, c.attack, c.cantrips, c.prepared, c.maxLevel]).toEqual([15, 7, 4, 9, 3]); });
+  it('Göttliche Ordnung', () => {
+    const k = (order: string) => hero({ classes: [cls('kleriker')], abilities: ab(16, 10, 10, 10, 16), order, inventory: inv('Kettenrüstung') }).x;
+    expect([k('schutz').warnings.length, k('magie').warnings.length, k('magie').skills.religion.value, k('magie').casting[0].cantrips]).toEqual([0, 1, 3, 4]);
+  });
   it('Traglast und Erschöpfung', () => {
     const { x } = hero({ exhaustion: 2, abilities: ab(10), inventory: [{ id: 'a', name: 'Steine', qty: 4, weight: 20 }] });
     expect([x.capacity, x.overloaded, x.d20, x.speed]).toEqual([75, true, -4, 6]);

@@ -38,18 +38,18 @@ export function backEdges(ids: Id[], edges: GEdge[]): Set<GEdge> {
   return back;
 }
 
-export interface LayoutOptions { gapX?: number; gapY?: number; w?: number; h?: number; /** neighbouring columns stand this much higher and lower, so the lines cross open sky */ zigzag?: number }
+export interface LayoutOptions { gapX?: number; gapY?: number; w?: number; h?: number; /** neighbouring columns stand this much higher and lower, so the lines cross open sky */ zigzag?: number; /** the scene the story begins with, it keeps the first column */ start?: Id }
 /**
  * Layered layout from left to right: longest path decides the column, the average
  * position of the neighbours decides the order, then columns pull towards their neighbours.
  * Scenes without any connection go into rows below the story.
  */
 export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): Map<Id, { x: number; y: number }> {
-  const w = o.w ?? NODE_W, h = o.h ?? NODE_H, stepX = w + (o.gapX ?? 32), stepY = h + (o.gapY ?? 46);
+  const w = o.w ?? NODE_W, h = o.h ?? NODE_H, stepY = h + (o.gapY ?? 84);
   const known = new Set(ids), pos = new Map<Id, { x: number; y: number }>();
   const real = edges.filter((e) => known.has(e.from) && known.has(e.to) && e.from !== e.to);
   const linked = new Set(real.flatMap((e) => [e.from, e.to]));
-  const main = ids.filter((i) => linked.has(i)), alone = ids.filter((i) => !linked.has(i));
+  const main = ids.filter((i) => linked.has(i)).sort((a, b) => Number(b === o.start) - Number(a === o.start)), alone = ids.filter((i) => !linked.has(i));
   const back = backEdges(main, real), dag = real.filter((e) => !back.has(e));
   const pre = new Map<Id, Id[]>(main.map((i) => [i, []])), post = new Map<Id, Id[]>(main.map((i) => [i, []]));
   for (const e of dag) { pre.get(e.to)!.push(e.from); post.get(e.from)!.push(e.to); }
@@ -65,7 +65,8 @@ export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): M
   }
   // side entrances stand right before the scene they lead to, not under the start
   const roots = queue.filter((i) => !pre.get(i)!.length);
-  for (const i of roots.slice(1)) { const near = Math.min(...post.get(i)!.map((t) => layer.get(t)!)); if (Number.isFinite(near)) layer.set(i, Math.max(0, near - 1)); }
+  const first = o.start && roots.includes(o.start) ? o.start : roots[0];
+  for (const i of roots) if (i !== first) { const near = Math.min(...post.get(i)!.map((t) => layer.get(t)!)); if (Number.isFinite(near)) layer.set(i, Math.max(0, near - 1)); }
   const columns: Id[][] = [];
   for (const i of queue) (columns[layer.get(i)!] ??= []).push(i);
 
@@ -91,8 +92,9 @@ export function layoutGraph(ids: Id[], edges: GEdge[], o: LayoutOptions = {}): M
       c.forEach((i, n) => y.set(i, got[n] + shift));
     }
   }
-  // a long, flat story fills the board: every second column stands lower
-  const tall = Math.max(0, ...columns.map((c) => c.length)) * stepY, zigzag = o.zigzag ?? Math.max(110, Math.min(330, columns.length * stepX * 0.55 - tall));
+  // a long, flat story: every second column stands lower. A tall one: wider columns, so the lines have room.
+  const tall = Math.max(0, ...columns.map((c) => c.length)) * stepY, spare = columns.length * (w + 32) * 0.55 - tall;
+  const zigzag = o.zigzag ?? Math.max(90, Math.min(330, spare)), stepX = w + (o.gapX ?? Math.max(32, Math.min(180, 32 + (200 - spare) * 0.5)));
   if (columns.length > 2) columns.forEach((c, n) => c.forEach((i) => y.set(i, y.get(i)! + (n % 2 ? zigzag : 0))));
   const top = Math.min(...(y.size ? y.values() : [0]));
   let bottom = 0;
@@ -121,7 +123,7 @@ interface Box { x: number; y: number; w: number; h: number }
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /** Where on its line (0 … 1) does each label cover the least of scenes and other labels? */
 export function placeLabels(scenes: Scene[]): Map<Id, number> {
-  const at = new Map(scenes.map((s) => [s.id, { x: s.data.x, y: s.data.y }])), taken: Box[] = [...at.values()].map((p) => ({ x: p.x + 8, y: p.y - 6, w: NODE_W - 16, h: NODE_H + 12 })), out = new Map<Id, number>();
+  const at = new Map(scenes.map((s) => [s.id, { x: s.data.x, y: s.data.y }])), taken: Box[] = [...at.values()].map((p) => ({ x: p.x + 8, y: p.y - 6, w: NODE_W - 16, h: NODE_H + 48 })), out = new Map<Id, number>();
   for (const s of scenes) for (const n of s.data.next ?? []) {
     const text = n.label || (n.condition ? 'Weiter' : ''), goal = at.get(n.to);
     if (!text || !goal || n.to === s.id) continue;

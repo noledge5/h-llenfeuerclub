@@ -38,7 +38,7 @@ import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
 import { createExampleMap } from './beispiel';
 import { SHAPES } from './flaechen';
 import { LeftBar } from './Links';
-import { MapView } from './MapView';
+import { hasWeather, MapView } from './MapView';
 import { explore } from './nebel';
 import { ActionBar, RightBar, type Pick } from './Rechts';
 import { visibleFor } from './sicht';
@@ -176,11 +176,11 @@ function Table({ map }: { map: Entity<'map'> }) {
         <div className="st-bedienung st-oben-leiste">
           {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!wide()) setRight(false); }} />}
           <div className="st-werkzeuge" role="toolbar" aria-label="Werkzeuge">{TOOLS.map((t, i) => <span key={t.id} className={i === 2 || i === 6 ? 'st-luecke' : undefined}><IconButton icon={t.icon} label={`${t.name} (${t.key})`} pressed={tool === t.id} onClick={() => pickTool(t.id)} /></span>)}
-            <span className="st-luecke"><IconButton icon={CloudIcon} label="Tageslicht und Wetter" pressed={weather} onClick={() => setWeather(!weather)} /></span></div>
+            <span className="st-luecke"><IconButton icon={CloudIcon} label={hasWeather ? 'Tageslicht und Wetter' : 'Tageslicht'} pressed={weather} onClick={() => setWeather(!weather)} /></span></div>
           {!right && <IconButton icon={RightIcon} label="Details zeigen" onClick={() => { setRight(true); if (!wide()) setLeft(false); }} />}
         </div>
         {(tool !== 'auswahl' && tool !== 'hand' && tool !== 'ping' && tool !== 'messen' || weather) && <div className="st-bedienung st-optionen">
-          {weather && <><label className="st-regler"><span>Tageslicht {Math.round(m.ambient * 100)} %</span><Slider label="Tageslicht" value={Math.round(m.ambient * 100)} step={5} onChange={(v) => void change(id, 'Tageslicht', (d) => { d.ambient = v / 100; })} /></label><Select label="Wetter" value={m.weather ?? 'klar'} options={WEATHER} onChange={(v) => void change(id, 'Wetter', (d) => { d.weather = v; })} /></>}
+          {weather && <><label className="st-regler"><span>Tageslicht {Math.round(m.ambient * 100)} %</span><Slider label="Tageslicht" value={Math.round(m.ambient * 100)} step={5} onChange={(v) => void change(id, 'Tageslicht', (d) => { d.ambient = v / 100; })} /></label>{hasWeather && <Select label="Wetter" value={m.weather ?? 'klar'} options={WEATHER} onChange={(v) => void change(id, 'Wetter', (d) => { d.weather = v; })} />}</>}
           <Options tool={tool} set={set} patch={patch} map={map} />
         </div>}
         <div className="st-bedienung st-kamera"><IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>

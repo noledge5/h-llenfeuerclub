@@ -17,6 +17,10 @@ const PUBLIC_SUMMARY: ReadonlySet<Kind> = new Set<Kind>(['handout', 'lore', 'rul
 const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status', 'look', 'clothes']; // look, clothes: appearance of the generated portrait
 const pick = (o: Record<string, any> | undefined, keys: string[]) => Object.fromEntries(keys.filter((k) => o && k in o && o[k] !== undefined).map((k) => [k, o![k]]));
 
+const HANDOUT_PUBLIC = ['style', 'text', 'font', 'seal', 'sealColor', 'form', 'title', 'age', 'damage', 'initial', 'language', 'translated', 'picture', 'subline', 'reward', 'masthead', 'dateLine', 'ads', 'signatures', 'stamp', 'mapId', 'crop', 'mark', 'revealed'];
+/** The look of a handout. Coming pictures of a sequence and notes stay at home. */
+export const handoutForPlayers = (d: Record<string, any> | undefined) => ({ style: 'pergament', text: '', ...pick(d, HANDOUT_PUBLIC) }) as Record<string, any> & { style: string; text: string };
+
 /** The shell of an entity without anything the game master wrote for themselves. */
 function shell(e: Entity<any>, data: Record<string, any>): Entity<any> {
   return {
@@ -66,7 +70,7 @@ export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id
     case 'quest': return shell(e, { ...pick(d, ['type', 'status', 'deadline']), reward: pick(d.reward, ['xp', 'gold', 'text']), goals: (d.goals ?? []).filter((g: any) => !g.hidden).map((g: any) => pick(g, ['id', 'text', 'done', 'optional'])) });
     case 'place': return shell(e, pick(d, ['type', 'parentId', 'climate', 'state', 'discovered']));
     case 'faction': return shell(e, pick(d, ['type', 'reputation']));
-    case 'handout': return shell(e, pick(d, ['style', 'text', 'font', 'seal']));
+    case 'handout': return shell(e, handoutForPlayers(d));
     case 'lore': return shell(e, pick(d, ['type', 'domain', 'symbol', 'speakers', 'script']));
     case 'event': return shell(e, pick(d, ['time', 'endTime', 'type', 'placeId']));
     case 'tracker': return shell(e, pick(d, ['value', 'max', 'unit', 'style', 'color', 'category', 'dueTime']));
@@ -174,8 +178,8 @@ export function mapForPlayers(m: MapData): MapData {
  * For a device that is not the game master's: also walls, lights, zones and drawings under the fog stay at home, and nothing
  * points at library entries (a "Fremder" whose entityId is the vampire would tell everything).
  */
-export function mapForDevice(m: MapData): MapData {
-  const p = mapForPlayers(m), open = (q: Pt) => isUncovered(m.fog, q);
+export function mapForDevice(m: MapData, /** ground the group has explored on a map with sight */ explored: (p: Pt) => boolean = () => false): MapData {
+  const p = mapForPlayers(m), open = (q: Pt) => isUncovered(m.fog, q) && (!m.vision || explored(q) || groupSees(m, q, 0.2));
   const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const near = (a: Pt, b: Pt) => {
     // a wall counts as seen when something next to it is uncovered
@@ -187,6 +191,7 @@ export function mapForDevice(m: MapData): MapData {
     walls: p.walls.filter((w) => near(w.a, w.b)),
     lights: p.lights.filter((l) => open([l.x, l.y])),
     zones: p.zones?.filter((z) => z.points.some(open)),
+    objects: p.objects?.filter((o) => open([o.x, o.y])),
     drawings: p.drawings?.filter((d) => d.points.some(open)),
     tokens: p.tokens.map((t) => (t.side === 'held' ? t : { ...t, entityId: undefined, figureId: undefined })),
     fog: { enabled: false, ops: [] }, vision: false,
@@ -223,9 +228,10 @@ export function combatForPlayers(e: Entity<'combat'> | undefined | null): Public
 
 // ------------------------------------------------------------------ dice
 
-export interface PublicRoll { id: string; expr: string; total: number; label?: string; by?: string; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id; at: number }
+export interface PublicRoll { id: string; expr: string; /** '?' = blind roll: players see only that something was rolled */ total: number | '?'; label?: string; by?: string; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id; at: number }
 /** null for a secret roll. */
-export function rollForPlayers(r: { id: string; expr: string; total: number; label?: string; by?: string; secret?: boolean; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id }, at = Date.now()): PublicRoll | null {
+export function rollForPlayers(r: { id: string; expr: string; total: number; label?: string; by?: string; secret?: boolean; blind?: boolean; crit?: 'treffer' | 'patzer'; dice: { sides: number; value: number; dropped?: boolean }[]; characterId?: Id }, at = Date.now()): PublicRoll | null {
+  if (r.blind) return { id: r.id, expr: '', total: '?', label: 'Verdeckter Wurf', by: 'Die Spielleitung kennt das Ergebnis', dice: [], at };
   if (r.secret) return null;
   return { id: r.id, expr: r.expr, total: r.total, label: r.label, by: r.by, crit: r.crit, dice: r.dice.slice(0, 40).map((d) => ({ sides: d.sides, value: d.value, dropped: d.dropped })), characterId: r.characterId, at };
 }

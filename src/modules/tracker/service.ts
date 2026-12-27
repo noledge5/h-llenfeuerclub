@@ -1,7 +1,8 @@
 import { emit, on } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
+import { campaignId } from '@/core/store';
 import type { Entity, Id, TrackerData } from '@/core/types';
-import { type Gefeuert, feuern, nachRunde, nachUhr, setzen, taktOf, zuruecksetzen } from './logic';
+import { type Gefeuert, feuern, nachRunde, nachUhr, setzen, stellen, taktOf, zuruecksetzen } from './logic';
 
 type Tracker = Entity<'tracker'>;
 /** events that come from here must not run through the listener again */
@@ -31,7 +32,6 @@ export async function resetTracker(id: Id) {
 /** Any other change of the settings, keeps the clocks right. */
 export async function patchTracker(id: Id, patch: Partial<TrackerData>) {
   const e = (await db.entities.get(id)) as Tracker | undefined, time = await spielzeit(e?.campaignId ?? null);
-  const { stellen } = await import('./logic');
   await aendern(id, (d) => { Object.assign(d, patch); d.max = Math.max(1, d.max); d.value = Math.min(d.value, d.max); if ('takt' in patch || 'max' in patch || 'schritt' in patch) stellen(d, Date.now(), time); });
 }
 export const echtzeit = (id: Id, an: boolean) => aendern(id, (d) => { d.ende = an ? Date.now() + (d.max - d.value) * (d.schritt ?? 1) * 60_000 : null; });
@@ -46,7 +46,6 @@ export function startTracker() {
   // real minutes: a timestamp is stored, so several windows and a closed app do no harm
   if (typeof window === 'undefined') return;
   setInterval(() => { void (async () => {
-    const { campaignId } = await import('@/core/store');
     for (const t of await alle(campaignId())) { const v = nachUhr(t.data, { jetzt: Date.now() }); if (v !== undefined && v !== t.data.value) await aendern(t.id, (d) => { const w = nachUhr(d, { jetzt: Date.now() }); return w === undefined ? [] : setzen(d, w, { jetzt: Date.now(), grund: 'Echte Zeit', uhrLaeuft: true }); }); }
   })(); }, 5000);
 }

@@ -128,7 +128,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
     const id = await addScene(a, { type, ...n, from: from?.id });
     select.current = new Set([id]); onOpen(id);
   };
-  const paste = async (dup = false) => { if (dup) await copyScenes(chosen.map((n) => n.id)); const ids = await pasteScenes(a); select.current = new Set(ids); if (ids.length) setNodes((ns) => ns.map((n) => ({ ...n, selected: ids.includes(n.id) }))); };
+  const paste = async (dup = false) => { if (dup) copyScenes(chosen.map((n) => n.data.scene)); const ids = await pasteScenes(a); select.current = new Set(ids); if (ids.length) setNodes((ns) => ns.map((n) => ({ ...n, selected: ids.includes(n.id) }))); };
   const remove = () => { const ids = chosen.map((n) => n.id); if (ids.length || edge) void removeParts(a.id, ids, edge && !ids.length ? [{ from: edge.source, id: edge.id }] : []); setChosenEdge(null); };
   const onConnectEnd: OnConnectEnd = (e, state) => {
     if (state.toNode || !state.fromNode || !('from' in state) || !state.from) return;
@@ -147,7 +147,7 @@ function Inner({ adventure: a, scenes, openId, onOpen, onTree }: { adventure: Ad
     const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey, run = (f: () => void) => { e.preventDefault(); f(); };
     if (cmd && k === 'z') run(() => void (e.shiftKey ? redo(a.id) : undo(a.id)));
     else if (cmd && k === 'y') run(() => void redo(a.id));
-    else if (cmd && k === 'c' && chosen.length && !getSelection()?.toString()) run(() => void copyScenes(chosen.map((n) => n.id)).then((n) => toast(`${n} ${n === 1 ? 'Szene' : 'Szenen'} kopiert.`)));
+    else if (cmd && k === 'c' && chosen.length && !getSelection()?.toString()) run(() => { const n = copyScenes(chosen.map((x) => x.data.scene)); toast(`${n} ${n === 1 ? 'Szene' : 'Szenen'} kopiert.`); });
     else if (cmd && k === 'v' && hasClip()) run(() => void paste());
     else if (cmd && k === 'd' && chosen.length) run(() => void paste(true));
     else if (cmd && k === 'a') run(() => setNodes((ns) => ns.map((n) => ({ ...n, selected: true }))));

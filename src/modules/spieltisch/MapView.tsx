@@ -34,6 +34,8 @@ export interface MapViewProps {
 
 type LayerModule = { EffectLayer?: ComponentType<any>; WeatherLayer?: ComponentType<any> };
 const layerFiles = import.meta.glob<LayerModule>('../effekte/layer.tsx');
+/** Weather can be chosen as soon as the effects module draws it. */
+export const hasWeather = Object.keys(layerFiles).length > 0;
 let layerCache: LayerModule | null = null;
 
 /** Pings reach every window of this browser; the bus lives in one page only. */
@@ -77,7 +79,7 @@ export function MapView({ mapId, role, characterId, interactive = true, data, lo
   // camera of the stage
   const stage = useStage(), wish = camera !== undefined ? camera : !data && role === 'spieler' && stage.mode === 'karte' && stage.mapId === mapId ? stage.camera ?? null : null;
   const loaded = !!map;
-  useEffect(() => { const t = table.current; if (!t || !loaded || role !== 'spieler') return; if (wish) t.look(wish.x, wish.y, t.W / wish.zoom); else if (camera !== null || !t.autoFit) t.fit(); }, [wish?.x, wish?.y, wish?.zoom, loaded, role]);
+  useEffect(() => { const t = table.current; if (!t || !loaded || role !== 'spieler') return; if (wish) t.look(wish.x, wish.y, t.W / wish.zoom); else if (camera !== null || !t.autoFit) t.fit(); }, [wish?.x, wish?.y, wish?.zoom, loaded, role, characterId, interactive]);
 
   // whose turn it is
   const turn = useLiveQuery(async () => {

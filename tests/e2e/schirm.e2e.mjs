@@ -37,9 +37,10 @@ const brett = async ({ open, ok }) => {
   const card = p.locator('.brett-karte', { hasText: 'Stoppuhr' }).last(); await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
   const a = await card.boundingBox(), grid = await p.locator('.brett-raster').boundingBox();
   await p.mouse.move(a.x + 90, a.y + 20); await p.mouse.down(); await p.mouse.move(grid.x + (a.x - grid.x > 300 ? 100 : 700), a.y - 60, { steps: 8 }); await t.shot('brett-ziehen'); await p.mouse.up(); await p.waitForTimeout(500);
-  const all = await cards.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  const all = await cards.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, e.getAttribute('aria-label'), e.className, e.getAttribute('style')]; }));
   ok(Math.abs((await card.boundingBox()).x - a.x) > 100, 'Brett: Karte verschoben');
-  ok(all.every((r, i) => all.every((s, j) => i >= j || r[2] <= s[0] + 1 || s[2] <= r[0] + 1 || r[3] <= s[1] + 1 || s[3] <= r[1] + 1)), 'Brett: nichts überlappt');
+  const over = all.flatMap((r, i) => all.filter((s, j) => i < j && !(r[2] <= s[0] + 1 || s[2] <= r[0] + 1 || r[3] <= s[1] + 1 || s[3] <= r[1] + 1)).map((s) => `${r.slice(4)} / ${s.slice(4)}`));
+  ok(!over.length, `Brett: nichts überlappt ${over.join(' ; ')}`);
   await card.getByRole('button', { name: 'Stoppuhr entfernen' }).click(); await p.waitForTimeout(400); ok((await cards.count()) === n, 'Brett: Karte entfernt');
   await p.getByRole('button', { name: 'Fertig' }).click(); await p.setViewportSize({ width: 400, height: 800 }); await p.waitForTimeout(500); await cards.first().scrollIntoViewIfNeeded(); await t.shot('brett-handy');
 };

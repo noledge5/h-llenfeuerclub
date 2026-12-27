@@ -4,6 +4,9 @@ import { db, newId } from './db';
 import type { Asset, Id } from './types';
 
 const urls = new Map<Id, string>();
+const waiting = new Set<() => void>();
+/** A picture that is not in this browser's database (player devices get it over the network). */
+export function provideAsset(id: Id, blob: Blob) { if (urls.has(id)) return; urls.set(id, URL.createObjectURL(blob)); waiting.forEach((f) => f()); }
 
 async function sha(blob: Blob) {
   try {
@@ -44,8 +47,9 @@ export function useAssetUrl(id?: Id | null): string | undefined {
   const [url, setUrl] = useState<string | undefined>(id ? urls.get(id) : undefined);
   useEffect(() => {
     let on = true;
-    if (!id) setUrl(undefined); else void assetUrl(id).then((u) => on && setUrl(u));
-    return () => { on = false; };
+    const look = () => { if (!id) setUrl(undefined); else void assetUrl(id).then((u) => on && setUrl(u)); };
+    look(); waiting.add(look);
+    return () => { on = false; waiting.delete(look); };
   }, [id]);
   return url;
 }

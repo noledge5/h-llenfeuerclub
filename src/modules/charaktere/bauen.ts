@@ -30,12 +30,25 @@ export interface Choice {
   classPack: number;
   bgPack: number;
   spells: CharacterData['spells'];
+  /** spells of the feat "In die Magie eingeweiht", by feat id */
+  featSpells: Record<string, CharacterData['spells']>;
+  /** cleric and druid 2024: protector or scholar */
+  order?: 'schutz' | 'magie';
   name: string;
   player?: string;
   image?: Id;
   traits: NonNullable<CharacterData['traits']>;
 }
-export const emptyChoice = (rules: RuleProfile): Choice => ({ rules, species: '', speciesSkills: [], classId: '', background: '', base: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, plus: {}, skills: [], expertise: [], languages: ['Gemeinsprache'], classPack: 0, bgPack: 0, spells: [], name: '', traits: {} });
+export const emptyChoice = (rules: RuleProfile): Choice => ({ rules, species: '', speciesSkills: [], classId: '', background: '', base: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, plus: {}, skills: [], expertise: [], languages: ['Gemeinsprache'], classPack: 0, bgPack: 0, spells: [], featSpells: {}, name: '', traits: {} });
+/** Class list behind the feat "In die Magie eingeweiht". */
+export const magicFeats = (c: Choice) => (edOf(c.rules) === '2024' ? [...new Set([c.own ? c.own.feat : backgroundRule(c.background, '2024')?.feat, c.extraFeat])].filter((f): f is string => !!f?.startsWith('eingeweihter-')) : []);
+export const magicFeatClass = (feat: string) => feat.replace('eingeweihter-', '');
+const FEAT_SPELLS: Record<string, [string[], string[]]> = { kleriker: [['Thaumaturgie', 'Widerstand', 'Licht', 'Heilige Flamme'], ['Heilendes Wort', 'Wunden heilen', 'Segnen']], magier: [['Taschenspielerei', 'Botschaft', 'Magierhand', 'Licht'], ['Magie entdecken', 'Federfall']], druide: [['Druidenkunst', 'Sternenlicht', 'Botschaft'], ['Gute Beeren', 'Mit Tieren sprechen']] };
+/** Two cantrips and one spell the figure does not know yet. */
+export function suggestFeatSpells(feat: string, known: string[]): CharacterData['spells'] {
+  const [tricks, first] = FEAT_SPELLS[magicFeatClass(feat)] ?? [[], []], free = (l: string[], n: number) => l.filter((x) => !known.includes(x)).slice(0, n);
+  return [...free(tricks, 2).map((name) => ({ name, level: 0, prepared: true })), ...free(first, 1).map((name) => ({ name, level: 1, prepared: true }))];
+}
 const edOf = (r: RuleProfile): Edition => (r === '2014' ? '2014' : '2024');
 
 /** Abilities including species (2014) or background (2024). */
@@ -61,6 +74,7 @@ export function toInventory(gear: Gear[], library: Entity<'item'>[]): InventoryE
   }
   return out;
 }
+const allSpells = (c: Choice) => { const seen = new Set<string>(); return [...c.spells, ...magicFeats(c).flatMap((f) => c.featSpells[f] ?? [])].filter((s) => !seen.has(s.name) && !!seen.add(s.name)); };
 export function buildCharacter(c: Choice, library: Entity<'item'>[] = []): NewEntity<'character'> {
   const ed = edOf(c.rules), r = classRule(c.classId)!, s = speciesRule(c.species, ed), b = backgroundRule(c.background, ed), opt = s?.options?.list.find((o) => o.name === c.speciesOption);
   const abilities = finalAbilities(c), { gear, gold } = gearFor(c), feat = (id?: string) => FEATS.filter((f) => f.id === id).map((f) => ({ name: f.name, text: f.text }));
@@ -70,7 +84,7 @@ export function buildCharacter(c: Choice, library: Entity<'item'>[] = []): NewEn
   let data = {
     rules: c.rules, player: c.player, species: s?.name ?? c.species, speciesOption: opt?.name, background: c.own?.name || (b?.name ?? c.background), classes: [{ id: r.id, name: r.name, level: 1, hitDie: r.hitDie }], xp: 0, abilities, skills, saves: r.saves,
     languages: [...new Set([...c.languages, ...(s?.languages ?? []).filter((l) => !l.startsWith('Eine'))])], proficiencies: [r.tools, b?.tool].filter(Boolean) as string[],
-    feats: [...feat(ed === '2024' ? c.own?.feat ?? b?.feat : undefined), ...feat(c.extraFeat), ...feat(c.style)], features: [], tempHp: 0, hitDiceUsed: 0, deathSaves: { success: 0, fail: 0 }, exhaustion: 0, inspiration: false, conditions: [], slotsUsed: {}, resources: [], spells: c.spells, spellAbility: r.caster?.ability,
+    feats: [...feat(ed === '2024' ? c.own?.feat ?? b?.feat : undefined), ...feat(c.extraFeat), ...feat(c.style)], features: [], tempHp: 0, hitDiceUsed: 0, deathSaves: { success: 0, fail: 0 }, exhaustion: 0, inspiration: false, conditions: [], slotsUsed: {}, resources: [], spells: allSpells(c), spellAbility: r.caster?.ability ?? (magicFeats(c).length ? magicFeats(c)[0].endsWith('magier') ? 'int' : 'wis' : undefined), order: ['kleriker', 'druide'].includes(r.id) && ed === '2024' ? c.order : undefined,
     inventory: toInventory(gear, library), coins: { gm: gold, sm: 0, km: 0 }, speed: opt?.speed ?? s?.speed ?? 9, traits: c.traits, journal: [], hp: 1, maxHp: 1,
   } as CharacterData;
   data = applyRules(data);
@@ -106,6 +120,8 @@ export function quickChoice(classId: string, rules: RuleProfile): Choice {
   if (classId === 'schurke') c.expertise = ['heimlichkeit', 'fingerfertigkeit', 'wahrnehmung', 'akrobatik'].filter((x) => chosenSkills(c).includes(x)).slice(0, 2);
   if (classId === 'kaempfer') c.style = 'verteidigung';
   c.spells = [...q.cantrips.map((name) => ({ name, level: 0, prepared: true })), ...(r.caster?.kind === 'halb' && ed === '2014' ? [] : q.spells).map((name) => ({ name, level: 1, prepared: true }))];
+  for (const f of magicFeats(c)) c.featSpells[f] = suggestFeatSpells(f, c.spells.map((x) => x.name));
+  if (ed === '2024' && ['kleriker', 'druide'].includes(classId)) c.order = 'schutz';
   c.languages = ['Gemeinsprache', ed === '2024' ? 'Elfisch' : 'Zwergisch', 'Drakonisch'];
   c.name = PLACE(s.names); c.traits = PLACE(PERSON);
   return c;
@@ -127,6 +143,18 @@ export async function saveNew(init: NewEntity<'character'>): Promise<Entity<'cha
 }
 export const loadItems = async () => (await db.entities.where('kind').equals('item').toArray()) as Entity<'item'>[];
 export async function quickStart(classId: string, rules: RuleProfile) { return saveNew(quickBuild(classId, rules, await loadItems())); }
+
+/** Characters made before the library was there get their spells and items linked by name. */
+export async function relink() {
+  const rows = (await db.entities.where('kind').equals('character').toArray()) as Entity<'character'>[], open = rows.filter((e) => !e.deletedAt && (e.data.spells?.some((s) => !s.spellId) || e.data.inventory?.some((i) => !i.itemId)));
+  if (!open.length) return;
+  const byKey = new Map((await loadItems()).filter((i) => i.campaignId === null).map((i) => [slug(i.name), i]));
+  for (const e of open) {
+    const spells = await linkSpells(e.data.spells ?? []), inventory = (e.data.inventory ?? []).map((i) => (i.itemId ? i : { ...i, itemId: byKey.get(itemKey(i.name))?.id ?? null }));
+    const n = (l: any[], k: string) => l.filter((x) => x[k]).length;
+    if (n(spells, 'spellId') > n(e.data.spells ?? [], 'spellId') || n(inventory, 'itemId') > n(e.data.inventory ?? [], 'itemId')) await updateEntity<'character'>(e.id, { data: { spells, inventory } }, { version: false });
+  }
+}
 
 /** Items a character carries, for the derived values. */
 export async function itemsOf(d: CharacterData): Promise<ItemMap> { return itemMap(((await db.entities.bulkGet((d.inventory ?? []).map((e) => e.itemId ?? '').filter(Boolean))) as (Entity<'item'> | undefined)[]).filter(Boolean) as Entity<'item'>[]); }

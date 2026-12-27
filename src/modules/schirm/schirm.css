@@ -24,6 +24,8 @@
 .fenster-griff:focus-visible { outline-offset: -4px; }
 .fenster-griff > svg { width: 21px; height: 21px; color: var(--bereich); flex: none; } .fenster-griff h3 { flex: 1; font-family: var(--schrift-titel); font-size: 21px; font-weight: 540; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fenster-griff .knopf.nur-icon { width: 30px; min-height: 30px; opacity: 0; display: none; } .fenster:hover .fenster-griff .knopf, .fenster:focus-within .fenster-griff .knopf, .ganz .fenster-griff .knopf { opacity: 1; display: inline-flex; } .fenster-griff .knopf svg { width: 17px; height: 17px; }
+/* one window over the whole screen: readable from a metre away */
+.schirm .fenster.ganz .fenster-inhalt { zoom: 1.4; }
 @media (hover: none) { .fenster-griff .knopf.nur-icon { opacity: 1; display: inline-flex; } }
 .fenster-inhalt { flex: 1; min-height: 0; overflow: auto; padding: 10px 13px 13px; } .schrift-gross .fenster-inhalt { zoom: 1.16; } .schrift-riesig .fenster-inhalt { zoom: 1.36; }
 .fenster-ecke { position: absolute; right: 3px; bottom: 3px; width: 26px; height: 26px; cursor: nwse-resize; touch-action: none; background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, #e5bd68 60%, transparent) 3px 4.5px); clip-path: polygon(100% 25%, 100% 100%, 25% 100%); }

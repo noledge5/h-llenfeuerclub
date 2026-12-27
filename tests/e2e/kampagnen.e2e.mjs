@@ -10,10 +10,13 @@ export default async ({ open, ok }) => {
   await t.shot('seite');
 
   await page.goto(page.url().replace(/#.*/, '#/m/kampagnen/neu'));
-  await page.getByLabel('Wie heißt deine Geschichte?').fill('Das Lied der sieben Brücken');
-  await page.getByText('Frost', { exact: true }).click();
-  await t.shot('neu');
-  await page.getByRole('button', { name: 'Kampagne beginnen' }).click();
+  // the dev server may reload in between while others edit
+  for (let i = 0; i < 4; i++) {
+    await page.getByLabel('Wie heißt deine Geschichte?').fill('Das Lied der sieben Brücken');
+    await page.getByText('Frost', { exact: true }).click();
+    if (!i) await t.shot('neu');
+    if (await page.getByRole('button', { name: 'Kampagne beginnen' }).click({ timeout: 3000 }).then(() => true, () => false)) break;
+  }
   await page.waitForFunction(() => !location.hash.endsWith('/neu'));
   const own = await page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const c = await db.entities.get(location.hash.split('/')[3]); return [c.name, c.campaignId === c.id, c.data.scenery, localStorage.getItem('hfc-campaign') === c.id]; });
   ok(own[0] === 'Das Lied der sieben Brücken' && own[1] && own[2] === 'frost' && own[3], 'Neue Kampagne angelegt und aktiv');

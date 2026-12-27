@@ -64,6 +64,8 @@ export function training(d: CharacterData) {
   if (free.includes('kriegswaffen')) weapons.add('krieg');
   if (free.includes('einfache waffen')) weapons.add('einfach');
   if (free.includes('schwere rüstung') || (ed === '2014' && subclassIs(d, 'kleriker'))) armor.add('schwer');
+  // divine order (cleric) and primal order (druid) of the 2024 rules
+  if (d.order === 'schutz') { weapons.add('krieg'); armor.add(classLevel(d, 'kleriker') ? 'schwer' : 'mittel'); }
   if (free.includes('mittlere rüstung')) armor.add('mittel');
   if (free.includes('leichte rüstung')) armor.add('leicht');
   if (free.includes('schilde')) armor.add('schild');
@@ -129,10 +131,11 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
   const aura = lv('paladin') >= 6 ? Math.max(1, m.cha) : 0, saveBonus = sum('saves') + aura;
   const saves = Object.fromEntries(ABILITIES.map(({ id }) => [id, { value: m[id] + (profSaves.has(id) ? pb : 0) + saveBonus, prof: profSaves.has(id) }])) as Derived['saves'];
   const jack = lv('barde') >= 2 ? 0.5 : 0, athlete = ed === '2014' && lv('kaempfer') >= 7 && subclassIs(d, 'kaempfer');
+  const wise = d.order !== 'magie' ? [] : lv('kleriker') ? ['arkane-kunde', 'religion'] : lv('druide') ? ['arkane-kunde', 'naturkunde'] : [];
   const skills = Object.fromEntries(SKILLS.map((s) => {
     const own = d.skills?.[s.id] ?? 0, half = own ? own : athlete && ['str', 'dex', 'con'].includes(s.ability) ? -0.5 : jack;
     const p = half === -0.5 ? Math.ceil(pb / 2) : Math.floor(pb * half);
-    return [s.id, { value: m[s.ability] + p + sum(`skill:${s.id}`) + sum('checks'), prof: Math.abs(half) }];
+    return [s.id, { value: m[s.ability] + p + sum(`skill:${s.id}`) + sum('checks') + (wise.includes(s.id) ? Math.max(1, m.wis) : 0), prof: Math.abs(half) }];
   }));
   const p10 = (id: string) => 10 + skills[id].value;
 
@@ -160,7 +163,7 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
   const casting = d.classes.flatMap((c) => {
     const r = classRule(c.id); if (!r?.caster || (ed === '2014' && r.caster.kind === 'halb' && c.level < 2)) return [];
     const a = r.caster.ability;
-    return [{ classId: r.id, name: r.name, ability: a, dc: 8 + pb + m[a] + sum('spellDc'), attack: pb + m[a] + sum('spellAttack'), cantrips: r.caster.cantrips(c.level), prepared: r.caster.prepared(c.level, m, ed), maxLevel: maxSpellLevel(r.id, c.level, ed) }];
+    return [{ classId: r.id, name: r.name, ability: a, dc: 8 + pb + m[a] + sum('spellDc'), attack: pb + m[a] + sum('spellAttack'), cantrips: r.caster.cantrips(c.level) + (d.order === 'magie' && ['kleriker', 'druide'].includes(r.id) ? 1 : 0), prepared: r.caster.prepared(c.level, m, ed), maxLevel: maxSpellLevel(r.id, c.level, ed) }];
   });
   if (!casting.length && d.spellAbility) casting.push({ classId: 'eigen', name: 'Eigene Magie', ability: d.spellAbility, dc: 8 + pb + m[d.spellAbility], attack: pb + m[d.spellAbility], cantrips: 0, prepared: 0, maxLevel: 9 });
 

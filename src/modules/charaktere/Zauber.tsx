@@ -18,7 +18,8 @@ const gradeName = (l: number) => (l === 0 ? 'Zaubertricks' : `Grad ${l}`);
 export function Zauber({ hero, x }: { hero: Hero; x: Derived }) {
   const d = hero.data, spells = d.spells ?? [], [pick, setPick] = useState(false), [open, setOpen] = useState<SpellRef | null>(null);
   const levels = [...new Set(spells.map((s) => s.level))].sort((a, b) => a - b), prepared = spells.filter((s) => s.level > 0 && s.prepared !== false).length;
-  const limit = x.casting.reduce((s, c) => s + c.prepared, 0), tricks = x.casting.reduce((s, c) => s + c.cantrips, 0);
+  const extra = (d.feats ?? []).filter((f) => f.name.startsWith('In die Magie eingeweiht')).length;
+  const limit = x.casting.reduce((s, c) => s + c.prepared, 0) + extra, tricks = x.casting.reduce((s, c) => s + c.cantrips, 0) + extra * 2;
   return <div className="stapel">
     {x.casting.map((c) => <div key={c.classId} className="cb-zauberkopf"><div><b>{c.dc}</b><span>Zauber-SG</span></div><RollButton hero={hero} expr={d20(c.attack, x.d20)} label="Zauberangriff" what="angriff"><b>{signed(c.attack)}</b><span>Zauberangriff</span></RollButton><p>{c.name}, {abilityName(c.ability)}</p></div>)}
     <div className="reihe"><Button icon={Plus} onClick={() => setPick(true)}>Zauber wählen</Button>{!!limit && <span className={prepared > limit ? 'cb-zuviel' : 'leise'}>{prepared} von {limit} vorbereitet, {spells.filter((s) => s.level === 0).length} von {tricks} Zaubertricks</span>}</div>

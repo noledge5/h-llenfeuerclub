@@ -21,7 +21,7 @@ export function Note({ quest: q, now, href, full }: { quest: Quest; now: number;
       {d.status === 'geruecht' && <span className="quests-geruecht">Man munkelt …</span>}
       <b className="titel">{q.name}</b>
       {q.summary && <span className="kurz">{q.summary}</span>}
-      {!!goals.length && <ul className="ziele">{goals.map((g) => <li key={g.id} className={g.done ? 'fertig' : undefined}><i aria-hidden /><span>{g.text || 'Neues Ziel'}{g.done && <span className="sr"> (geschafft)</span>}</span></li>)}{more > 0 && <li><span>und {more} {more === 1 ? 'weiteres' : 'weitere'}</span></li>}</ul>}
+      {!!goals.length && <ul className="ziele">{goals.map((g) => <li key={g.id} className={g.done ? 'fertig' : undefined}><i aria-hidden /><span>{g.text || 'Neues Ziel'}{g.hidden && <em> (verborgen)</em>}{g.done && <span className="sr"> (geschafft)</span>}</span></li>)}{more > 0 && <li><span>und {more} {more === 1 ? 'weiteres' : 'weitere'}</span></li>}</ul>}
       <span className="fuss"><span>{reward && <span>{reward}</span>}{time && <span className={`frist${time.overdue || time.soon ? ' eilt' : ''}`}><Hourglass aria-hidden />{time.text}</span>}</span></span>
     </span>
     {q.visibility === 'players' && <Eye className="auge" aria-label="Für Spielende sichtbar" />}

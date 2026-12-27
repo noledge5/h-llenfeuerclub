@@ -59,7 +59,7 @@ export function convert(p52, p51, rpg) {
   const { content, text } = pack(p52), items = pages(rpg, 'items'), rows = [], used = new Set(), missing = [];
   const nameOf = (c) => text[`${c.id}.name`];
   const find = (n) => items.get(norm(n));
-  const section = (body, key) => { const intro = body.split(/\n\n(?=\*{2,3}[^*]+\*{2,3})/)[0], hit = body.split(/\n\n(?=\*{2,3}[^*]+\*{2,3})/).slice(1).find((s) => new RegExp(key, 'i').test(s.slice(0, 60))); return hit ? hit : intro; };
+  const section = (body, key) => { const intro = body.split(/\n\n(?=\*{2,3}[^*]+\*{2,3})/)[0], hit = body.split(/\n\n(?=\*{2,3}[^*]+\*{2,3})/).slice(1).find((s) => new RegExp(key, 'i').test(s.slice(0, 60))); return hit ? hit.replace(/^\*{2,3}[^*]+\*{2,3}\s*/, '') : intro; };
   const clean = (s) => germanText(s.replace(/^\*Ionensteine\* tragen ihren Namen[^\n]*\n\n/, '').replace(/\*(?!\*)([^*\n]+)\*(?!\*)/g, '$1'));
   const lookup = (en, name) => {
     const own = EIGEN[en], v = VARIANTE[en], hit = v ? find(v[1]) : find(name ?? en);
@@ -73,6 +73,7 @@ export function convert(p52, p51, rpg) {
     const name = found?.name ?? en, tags = [...(extra.tags ?? [])];
     let body = found?.body ?? '';
     if (!found) { missing.push(en); tags.push('englischer-text'); body = extra.english ?? ''; }
+    if (!body && NOTIZ[en]) body = NOTIZ[en];
     rows.push({ id: `srd-ding-${slug(name)}`, name, ...(extra.summary || body ? { summary: extra.summary ?? firstSentence(body) } : {}), tags, ...(body ? { body } : {}), source: extra.source ?? 'srd-5.2', data: { ...data, en: en.replace('{base}', '').replace(/\s+/g, ' ').trim() } });
   };
   const W = {}, A = {};
@@ -140,7 +141,7 @@ export function convert(p52, p51, rpg) {
     const m = p.meta, cat = m.category ?? '', cost = m.cost?.match(/([\d,.]+)\s*(cp|sp|gp)/), lb = m.weight?.match(/^(\d+)?\s*(½|1\/2|1\/4)?\s*lb/);
     const weight = lb ? kg(Number(lb[1] ?? 0) + (lb[2] === '1/4' ? 0.25 : lb[2] ? 0.5 : 0)) : undefined, rarity = m.rarity ? RARITY[m.rarity.split(/ or |,| \(/)[0].trim().replace(' ', '-')] : undefined;
     const slot = /wondrous/.test(cat) ? slotOf(p.en) : /^ring/.test(cat) ? 'finger' : undefined;
-    const category = /potion/.test(cat) ? 'trank' : /ring/.test(cat) || slot === 'hals' ? 'schmuck' : /tool|instrument|gaming/.test(cat) ? 'werkzeug' : /ammunition/.test(cat) ? 'munition' : /vehicle|tack|saddle/.test(cat) ? 'reittier' : /^weapon/.test(cat) ? 'waffe' : /^armor/.test(cat) ? 'ruestung' : m.rarity ? 'magisch' : 'ausruestung';
+    const category = /potion/.test(cat) ? 'trank' : /^ring/.test(cat) || slot === 'hals' ? 'schmuck' : /tool|instrument|gaming/.test(cat) ? 'werkzeug' : /ammunition/.test(cat) ? 'munition' : /vehicle|tack|saddle/.test(cat) ? 'reittier' : /^weapon/.test(cat) ? 'waffe' : /^armor/.test(cat) ? 'ruestung' : m.rarity ? 'magisch' : 'ausruestung';
     add(p.en, { name: p.deName, body: clean(p.deBody) || NOTIZ[p.en] || '' }, { category, ...(cost ? { price: Number(cost[1].replace(/,/g, '')) * { cp: 0.01, sp: 0.1, gp: 1 }[cost[2]] } : rarity ? { price: VALUE[rarity] } : {}), ...(weight ? { weight } : {}), ...(m.rarity ? { magic: true, rarity: rarity ?? 'selten' } : {}), ...(m.attunement ? { attunement: true } : {}), ...(m.charges ? { charges: { max: Number(m.charges.split('/')[1]) } } : {}), ...(slot ? { slot } : {}) }, { source: 'srd-5.1' });
   }
   for (const [name, price, weight, note] of WAREN) add(name, { name, body: note ? `Schmuckstein im Wert von ${price.toLocaleString('de-DE')} GM. Leicht zu tragen, leicht zu tauschen.` : `Handelsware, Preis je 500 Gramm.` }, { category: 'material', price, weight, ...(note ? { gem: true } : {}) }, { source: 'srd-5.1' });

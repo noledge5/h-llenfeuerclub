@@ -5,6 +5,8 @@ export interface Def {
   short: string;
   text: string;
   old?: string;
+  /** short sentence for 2014 when the other one would be wrong there */
+  oldShort?: string;
   /** "Was ist neu?" in one line. Required together with `old`. */
   change?: string;
   example?: string;

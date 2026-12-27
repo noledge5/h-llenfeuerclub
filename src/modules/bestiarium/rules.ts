@@ -40,10 +40,13 @@ export function routine(d: Pick<MonsterData, 'actions'>): { name: string; count:
   const t = multi.text.toLowerCase().split(/alternativ|stattdessen|, oder |\boder zwei|\bentweder/)[0] || multi.text.toLowerCase();
   const nums = [...t.matchAll(COUNTS)].map((m) => ({ at: m.index!, n: COUNT[m[1].toLowerCase()] }));
   const out: { name: string; count: number; damage: number }[] = [];
-  for (const a of attacks) {
-    const at = t.indexOf(stem(a.name)); if (at < 0) continue;
-    const n = nums.filter((x) => x.at < at).pop();
-    out.push({ name: a.name, count: n?.n ?? 1, damage: actionDamage(a) });
+  let end = -1;
+  for (const { a, at } of attacks.map((x) => ({ a: x, at: t.indexOf(stem(x.name)) })).filter((x) => x.at >= 0).sort((x, y) => x.at - y.at)) {
+    const next = { name: a.name, count: nums.filter((x) => x.at < at).pop()?.n ?? 1, damage: actionDamage(a) };
+    // "zwei Angriffe mit Krummsäbel oder Kurzbogen": one of them, not both
+    const between = end >= 0 ? t.slice(end, at) : '', last = out[out.length - 1];
+    if (last && /(?<![a-zäöüß])(oder|or)(?![a-zäöüß])/.test(between) && !nums.some((x) => x.at > end && x.at < at)) { if (next.damage > last.damage) out[out.length - 1] = next; } else out.push(next);
+    end = at;
   }
   if (out.length) return out;
   return [{ name: best.name, count: nums[0]?.n ?? 2, damage: actionDamage(best) }];
@@ -161,28 +164,28 @@ export function scaleMonster(d: MonsterData, cr: number): MonsterData {
 }
 
 // ---------------------------------------------------------------- templates
-export interface MonsterTemplate { id: 'elite' | 'boss' | 'schwach'; name: string; text: string; apply: (d: MonsterData, name: string) => MonsterData }
+export interface MonsterTemplate { id: 'elite' | 'boss' | 'schwach'; name: string; text: string; apply: (d: MonsterData) => MonsterData }
 const step = (cr: number, by: number) => CRS[clampStep(stepOf(cr) + by)];
 export const TEMPLATES: MonsterTemplate[] = [
   { id: 'schwach', name: 'Schwächling', text: 'Fällt schnell, trifft leichter Rüstung nicht mehr. Gut für Horden.', apply: (d) => {
     const x = scaleMonster(d, step(d.cr, -2));
     return { ...x, morale: Math.max(10, (d.morale ?? 50) - 25), ...hitDiceFor(Math.max(1, Math.round(d.hp / 4)), d.size, d.abilities.con) };
   } },
-  { id: 'elite', name: 'Elite', text: 'Mehr Trefferpunkte, bessere Werte und eine zweite Luft.', apply: (d, name) => {
+  { id: 'elite', name: 'Elite', text: 'Mehr Trefferpunkte, bessere Werte und eine zweite Luft.', apply: (d) => {
     const x = scaleMonster(d, step(d.cr, 2));
     const heal = Math.max(5, Math.round(x.hp / 5));
-    return { ...x, morale: Math.min(100, (d.morale ?? 50) + 15), traits: [...(x.traits ?? []), { name: 'Zähigkeit der Elite', text: `Wenn ${name} einen Rettungswurf nicht schafft, darf der Wurf wiederholt werden. Das neue Ergebnis gilt.`, uses: { max: 1, per: 'tag' } }], bonusActions: [...(x.bonusActions ?? []), { name: 'Zweite Luft', text: `${name} erhält ${heal} Trefferpunkte zurück, sobald höchstens die Hälfte der Trefferpunkte übrig ist.`, uses: { max: 1, per: 'tag' } }] };
+    return { ...x, morale: Math.min(100, (d.morale ?? 50) + 15), traits: [...(x.traits ?? []), { name: 'Zähigkeit der Elite', text: `Wenn das Wesen einen Rettungswurf nicht schafft, darf der Wurf wiederholt werden. Das neue Ergebnis gilt.`, uses: { max: 1, per: 'tag' } }], bonusActions: [...(x.bonusActions ?? []), { name: 'Zweite Luft', text: `Das Wesen erhält ${heal} Trefferpunkte zurück, sobald höchstens die Hälfte der Trefferpunkte übrig ist.`, uses: { max: 1, per: 'tag' } }] };
   } },
-  { id: 'boss', name: 'Boss', text: 'Drei legendäre Aktionen, legendäre Resistenz und eine zweite Phase bei halben Trefferpunkten.', apply: (d, name) => {
+  { id: 'boss', name: 'Boss', text: 'Drei legendäre Aktionen, legendäre Resistenz und eine zweite Phase bei halben Trefferpunkten.', apply: (d) => {
     const x = scaleMonster(d, step(d.cr, 3));
     const attack = x.actions?.filter((a) => a.attack).sort((a, b) => actionDamage(b) - actionDamage(a))[0];
     const dc = expected(x.cr).dc, dice = scaleDice('2d6', Math.max(1, expected(x.cr).dpr / 30));
-    const legendary = x.legendary ?? { count: 3, text: `${name} hat drei legendäre Aktionen je Runde. Jede wird am Ende des Zugs einer anderen Kreatur eingesetzt. Verbrauchte Aktionen kommen zu Beginn des eigenen Zugs zurück.`, actions: [
-      { name: 'Bewegung', text: `${name} bewegt sich bis zur halben Bewegungsrate, ohne Gelegenheitsangriffe auszulösen.` },
-      ...(attack ? [{ name: attack.name, text: `${name} führt einen Angriff aus: ${attack.name}.` }] : []),
+    const legendary = x.legendary ?? { count: 3, text: `Das Wesen hat drei legendäre Aktionen je Runde. Jede wird am Ende des Zugs einer anderen Kreatur eingesetzt. Verbrauchte Aktionen kommen zu Beginn des eigenen Zugs zurück.`, actions: [
+      { name: 'Bewegung', text: `Das Wesen bewegt sich bis zur halben Bewegungsrate, ohne Gelegenheitsangriffe auszulösen.` },
+      ...(attack ? [{ name: attack.name, text: `Das Wesen führt einen Angriff aus: ${attack.name}.` }] : []),
       { name: 'Machtwelle (kostet 2 Aktionen)', cost: 2, text: `Jede Kreatur im Abstand von bis zu 3 Metern muss einen SG-${dc}-Stärkerettungswurf bestehen, oder sie erleidet ${Math.floor(avgDice(dice))} (${german(dice)}) Wuchtschaden und wird umgestoßen.`, save: { ability: 'str' as const, dc }, damage: [{ dice, type: 'wucht' as const }], area: { shape: 'aura' as const, size: 3 } },
     ] };
     const res = (x.traits ?? []).some((t) => /Legendäre Resistenz/.test(t.name));
-    return { ...x, ...hitDiceFor(Math.round(x.hp * 1.5), x.size, x.abilities.con), morale: 100, legendary, traits: res ? x.traits : [{ name: 'Legendäre Resistenz', text: `Wenn ${name} einen Rettungswurf nicht schafft, kann der Wurf in einen Erfolg verwandelt werden.`, uses: { max: 3, per: 'tag' } }, ...(x.traits ?? [])], phases: x.phases?.length ? x.phases : [{ atHpPercent: 50, name: 'Entfesselt', text: `${name} beendet alle Zustände auf sich, bewegt sich sofort bis zur vollen Bewegungsrate und hat bis zum Ende des nächsten Zugs Vorteil auf Angriffswürfe.` }] };
+    return { ...x, ...hitDiceFor(Math.round(x.hp * 1.5), x.size, x.abilities.con), morale: 100, legendary, traits: res ? x.traits : [{ name: 'Legendäre Resistenz', text: `Wenn das Wesen einen Rettungswurf nicht schafft, kann der Wurf in einen Erfolg verwandelt werden.`, uses: { max: 3, per: 'tag' } }, ...(x.traits ?? [])], phases: x.phases?.length ? x.phases : [{ atHpPercent: 50, name: 'Entfesselt', text: `Das Wesen beendet alle Zustände auf sich, bewegt sich sofort bis zur vollen Bewegungsrate und hat bis zum Ende des nächsten Zugs Vorteil auf Angriffswürfe.` }] };
   } },
 ];

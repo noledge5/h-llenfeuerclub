@@ -30,6 +30,8 @@ export default function View({ id, query }: ModuleViewProps) {
   const { phase, skip, flat } = useShow(host, shown, shownAt, { stay: true, surface: true });
   // rolls of before stay where they were: this table starts empty
   useEffect(() => { useDice.setState({ table: host.current, shown: null }); return () => useDice.setState({ table: null, shown: null }); }, []);
+  // on a phone the button sits below the table
+  useEffect(() => { if (shown && host.current && host.current.getBoundingClientRect().top < 0) host.current.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [shownAt]);
   const [formOk, text] = [!f.formula.trim() || isDice(f.formula), f.formula.trim()];
   return <Page>
     <h1 className="sr">Würfel</h1>

@@ -81,7 +81,7 @@ const EFFECT = {
 const EFFECT_OF = Object.fromEntries(Object.entries(EFFECT).flatMap(([k, e]) => k.split(' ').map((s) => [s, e])));
 const BY_TYPE = { feuer: 'feuerpfeil', kaelte: 'eisstrahl', blitz: 'blitz', donner: 'donnerwelle', saeure: 'saeure', gift: 'giftwolke', nekrotisch: 'nekromantie', strahlend: 'strahlendes-leuchten', energie: 'magisches-geschoss', psychisch: 'runenkreis' };
 const BY_SCHOOL = { bannmagie: 'schutzschild', beschwoerung: 'beschwoerung', erkenntnis: 'runenkreis', verzauberung: 'segen', hervorrufung: 'magisches-geschoss', illusion: 'rauch', nekromantie: 'nekromantie', verwandlung: 'runenkreis' };
-const SOUND = { feuerball: 'feuer', feuerpfeil: 'feuer', blitz: 'blitz', kettenblitz: 'blitz', eisstrahl: 'eis', eissturm: 'eis', heilung: 'heilung', segen: 'heilung', donnerwelle: 'donner', explosion: 'explosion', erdbeben: 'donner', tornado: 'wind', teleport: 'magie', portal: 'magie' };
+const SOUND = { feuerball: 'feuerball', feuerpfeil: 'feuerball', explosion: 'feuerball', blitz: 'blitz', kettenblitz: 'blitz', eisstrahl: 'eis', eissturm: 'eis', heilung: 'heilung', segen: 'heilung', donnerwelle: 'donner', erdbeben: 'donner', tornado: 'donner', teleport: 'teleport', portal: 'teleport', beschwoerung: 'teleport' };
 export const effectFor = (id, v, school) => EFFECT_OF[id] ?? (v.heal ? 'heilung' : v.damage ? (BY_TYPE[v.damage[0].type] ?? 'magisches-geschoss') : BY_SCHOOL[school]);
 
 const RENAME = { 'Faithful Hound': 'Arcane Hound' };

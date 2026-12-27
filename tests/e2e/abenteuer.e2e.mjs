@@ -68,6 +68,36 @@ export default async ({ open, ok }) => {
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Markdown sichern' }).click()]);
   ok(file.suggestedFilename() === 'Rabenau in Not.md', `Markdown-Datei heißt ${file.suggestedFilename()}`);
 
+  // one click starts everything that is linked to the scene
+  const made2 = await page.evaluate(async () => {
+    const { createEntity, db, updateEntity } = await import('/src/core/db.ts'), campaignId = localStorage.getItem('hfc-campaign'), mk = (k, name, data, more) => createEntity(k, { name, campaignId, data, ...more });
+    const place = await mk('place', 'Rabenau', { type: 'dorf' }), map = await mk('map', 'Marktplatz', {}), npc = await mk('npc', 'Schulzin Marta', { job: 'Dorfvorsteherin', voice: 'leise, hastig', motivation: 'Die Schuld loswerden', attitude: 10 }), enc = await mk('encounter', 'Vorbote', { foes: [] }), h = await mk('handout', 'Brief der Schulzin', { text: 'Kommt schnell.' });
+    const s = (await db.entities.where('kind').equals('scene').toArray()).find((e) => !e.deletedAt && e.name === 'Die Bitte von Schulzin Marta');
+    await updateEntity(s.id, { data: { placeId: place.id, mapId: map.id, npcIds: [npc.id], encounterId: enc.id, handoutIds: [h.id], playerNotes: 'Seit drei Nächten geht etwas um.' } });
+    return { scene: s.id, place: place.id, map: map.id, enc: enc.id };
+  });
+  await page.goto(`${board.split('#')[0]}#/m/abenteuer/${made2.scene}/spielen`); await page.getByRole('button', { name: 'Szene starten' }).click(); await page.waitForTimeout(500);
+  const now = await db(page, `async (db) => ({ stage: (await db.kv.get('stage'))?.value, c: (await db.entities.get(localStorage.getItem('hfc-campaign'))).data, moved: (await db.log.toArray()).some((l) => l.type === 'party.moved') })`);
+  ok(now.stage?.mode === 'karte' && now.stage.mapId === made2.map, 'Szene starten: Karte steht auf der Bühne');
+  ok(now.c.locationId === made2.place && now.c.currentSceneId === made2.scene && now.moved, 'Szene starten: Gruppe ist am Ort');
+  ok((await page.getByRole('link', { name: 'Kampf starten' }).getAttribute('href')) === `#/m/begegnungen/${made2.enc}`, 'Kampf starten führt zur Begegnung');
+  await page.waitForTimeout(400); await t.shot('spielen-voll');
+
+  // copy, paste, arrange
+  await page.goto(board); await page.waitForSelector('.ab-knoten'); await page.waitForTimeout(600);
+  await page.locator('.react-flow__node', { hasText: 'Ein ehrliches Dorf' }).click(); await page.locator('.react-flow__node', { hasText: 'Ein Fest mit Schatten' }).click({ modifiers: ['Control'] });
+  ok(await page.getByText('2 Szenen gewählt').isVisible(), 'Mehrfachauswahl mit Strg');
+  await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v'); await page.waitForTimeout(500);
+  ok((await page.locator('.ab-knoten').count()) === 13, 'Kopieren und Einfügen');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Automatisch anordnen' }).click(); await page.waitForTimeout(1200); await t.shot('angeordnet');
+  await page.locator('.ab-schild').first().click(); await page.getByLabel('Wahl der Gruppe').fill('Marta trauen'); await page.waitForTimeout(700); await t.shot('wahl');
+  ok(await db(page, `async (db, scenes) => (await scenes()).some((s) => s.data.next.some((n) => n.label === 'Marta trauen'))`), 'Beschriftung einer Linie wird gespeichert');
+
+  // versions
+  await page.goto(`${board.split('#')[0]}#/m/abenteuer/${made2.scene}`); await page.getByRole('tab', { name: 'Verlauf' }).click(); await page.getByRole('button', { name: 'Wiederherstellen' }).last().click(); await page.waitForTimeout(400);
+  ok((await db(page, `async (db, scenes, id) => (await db.entities.get(id)).data.placeId ?? null`, made2.scene)) === null, 'Verlauf stellt eine frühere Fassung wieder her'); await t.shot('verlauf');
+
   // phone: board, structure, play mode, no sideways scrolling
   await page.setViewportSize({ width: 400, height: 800 });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

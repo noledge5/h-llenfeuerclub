@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { BASE, open } from './lib.mjs';
 const t = await open('#/'), { page } = t, shots = process.env.SHOTS;
-const all = await page.evaluate(async () => (await import('/src/core/registry.ts')).MODULES.map((m) => m.id));
+const all = await page.evaluate(() => [...document.querySelectorAll('.atlas li a')].map((a) => a.getAttribute('href').split('/')[2]));
 if (process.env.BEISPIEL) { const id = await page.evaluate(async () => { const id = await (await import('/src/beispiel/index.ts')).createExample(); (await import('/src/core/store.ts')).useApp.getState().setCampaign(id); return id; }); console.log('Beispiel', id); }
 let bad = 0; if (shots) mkdirSync(shots, { recursive: true });
 for (const id of process.argv.length > 2 ? process.argv.slice(2) : all) {

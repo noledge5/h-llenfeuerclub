@@ -76,7 +76,7 @@ function makeRenderer(alpha = true) {
 
 // ------------------------------------------------------------------ physics, computed before anybody sees it
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
-export interface Flight { frames: Float32Array; count: number; steps: number; hits: { t: number; v: number }[]; ok: boolean }
+export interface Flight { frames: Float32Array; count: number; steps: number; hits: { t: number; v: number }[]; ok: boolean; /** how many dice lie well */ good: number }
 const STEP = 1 / 120, KEEP = 2, FPS = 1 / (STEP * KEEP);
 const shapes = new Map<SolidId, ConvexPolyhedron>();
 const shapeOf = (id: SolidId) => { let s = shapes.get(id); if (!s) { const q = SOLIDS[id]; s = new ConvexPolyhedron({ vertices: q.verts.map((v) => new Vec3(...v)), faces: q.faces.map((f) => [...f]) }); shapes.set(id, s); } return s; };
@@ -93,17 +93,17 @@ export function simulate(solids: SolidId[], area: Rect): Flight {
   const world = new World({ gravity: new Vec3(0, -46, 0) }), dieStuff = new Stuff(), floorStuff = new Stuff();
   (world.solver as any).iterations = 12;
   world.addContactMaterial(new ContactMaterial(dieStuff, floorStuff, { friction: 0.6, restitution: 0.38 })); world.addContactMaterial(new ContactMaterial(dieStuff, dieStuff, { friction: 0.08, restitution: 0.4 }));
-  const wall = (x: number, y: number, z: number, rx: number, ry: number) => { const b = new Body({ mass: 0, material: floorStuff, shape: new Plane() }); b.position.set(x, y, z); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); };
+  const wall = (x: number, y: number, z: number, rx: number, ry: number) => { const b = new Body({ mass: 0, material: floorStuff, shape: new Plane() }); b.position.set(x, y, z); b.quaternion.setFromEuler(rx, ry, 0); world.addBody(b); return b; };
   const side = Math.random() < 0.5 ? 1 : -1, out = 7 + solids.length * 0.5;
   wall(0, 0, 0, -Math.PI / 2, 0); wall(0, 0, area.z0, 0, 0); wall(0, 0, area.z1, 0, Math.PI);
-  wall(area.x0 - (side < 0 ? out : 0), 0, 0, 0, Math.PI / 2); wall(area.x1 + (side > 0 ? out : 0), 0, 0, 0, -Math.PI / 2);
+  const west = wall(area.x0 - (side < 0 ? out : 0), 0, 0, 0, Math.PI / 2), east = wall(area.x1 + (side > 0 ? out : 0), 0, 0, 0, -Math.PI / 2), gate = side < 0 ? west : east, edge = side < 0 ? area.x0 : area.x1;
   const w = area.x1 - area.x0, d = area.z1 - area.z0, r = () => Math.random() - 0.5, lanes = Math.max(1, Math.min(Math.floor(d / 1.9), 3)), aim = solids.length === 1 ? 0.16 : 0.5;
   const bodies = solids.map((id, i) => {
     const b = new Body({ mass: 1, material: dieStuff, shape: shapeOf(id), linearDamping: 0.3, angularDamping: 0.55 }), lane = i % lanes, row = Math.floor(i / lanes);
     const x = side > 0 ? area.x1 + 1.3 + row * 1.85 : area.x0 - 1.3 - row * 1.85, z = (area.z0 + area.z1) / 2 + (lanes > 1 ? (lane - (lanes - 1) / 2) * 1.85 : r() * Math.min(1.5, d - 2));
     b.position.set(x, 1.4 + Math.random() * 1.4, z); b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     const tx = (area.x0 + area.x1) / 2 + r() * w * aim, tz = (area.z0 + area.z1) / 2 + r() * d * aim;
-    b.velocity.set((tx - x) * (PUSH + Math.random() * 0.3), 1 + Math.random() * 2.5, (tz - z) * 1.2); b.angularVelocity.set(r() * 22, r() * 16, -Math.sign(tx - x) * (9 + Math.random() * 14));
+    b.velocity.set((tx - x) * (PUSH + row * 0.18 + Math.random() * 0.3), 1 + Math.random() * 2.5, (tz - z) * 1.2); b.angularVelocity.set(r() * 22, r() * 16, -Math.sign(tx - x) * (9 + Math.random() * 14));
     world.addBody(b); return b;
   });
   const hits: Flight['hits'] = []; let now = 0, lastHit = -1;
@@ -112,11 +112,14 @@ export function simulate(solids: SolidId[], area: Rect): Flight {
   for (; k < max; k++) {
     if (k % KEEP === 0) for (const b of bodies) frames.push(b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
     world.step(STEP); now += STEP;
+    // the gate closes behind the last die
+    if (gate.position.x !== edge && bodies.every((b) => (edge - b.position.x) * side > 0.95)) { gate.position.x = edge; gate.aabbNeedsUpdate = true; }
     quiet = now > 0.4 && bodies.every((b) => b.velocity.lengthSquared() < 0.02 && b.angularVelocity.lengthSquared() < 0.05) ? quiet + 1 : 0;
     if (quiet > 8) break;
   }
-  const ok = quiet > 8 && bodies.every((b, i) => upper(solids[i], b.quaternion).flat > 0.995 && b.position.x > area.x0 && b.position.x < area.x1 && b.position.z > area.z0 && b.position.z < area.z1);
-  return { frames: new Float32Array(frames), count: n, steps: frames.length / 7 / n, hits, ok };
+  const inside = (b: Body) => b.position.x > area.x0 && b.position.x < area.x1 && b.position.z > area.z0 && b.position.z < area.z1;
+  const good = bodies.reduce((s, b, i) => s + (inside(b) ? 1 : 0) + (upper(solids[i], b.quaternion).flat > 0.995 ? 0.5 : 0), 0);
+  return { frames: new Float32Array(frames), count: n, steps: frames.length / 7 / n, hits, ok: quiet > 8 && good === n * 1.5, good };
 }
 
 const matrix = (m: Mat3) => new THREE.Matrix4().set(m[0][0], m[0][1], m[0][2], 0, m[1][0], m[1][1], m[1][2], 0, m[2][0], m[2][1], m[2][2], 0, 0, 0, 0, 1);
@@ -134,7 +137,7 @@ export class DiceArena {
 
   constructor(private host: HTMLElement, private o: { surface?: boolean } = {}) {
     const { key, env } = lights(this.scene, this.renderer); this.key = key; this.env = env;
-    const mat = o.surface ? new THREE.MeshStandardMaterial({ map: tableTexture(), roughness: 0.78, metalness: 0.05, envMapIntensity: 0.5 }) : new THREE.ShadowMaterial({ opacity: 0.5 });
+    const mat = o.surface ? new THREE.MeshStandardMaterial({ map: tableTexture(), color: '#8d8399', roughness: 0.78, metalness: 0.05, envMapIntensity: 0.5 }) : new THREE.ShadowMaterial({ opacity: 0.5 });
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(o.surface ? 24 : 60, o.surface ? 24 : 60), mat); this.floor.rotation.x = -Math.PI / 2; this.floor.receiveShadow = true;
     this.scene.add(this.floor, this.group, this.fxGroup);
     const c = this.renderer.domElement; c.setAttribute('aria-hidden', 'true'); host.append(c);
@@ -160,7 +163,7 @@ export class DiceArena {
     const solids = this.models.map((m) => m.solid);
     // better throw again unseen than show a die that leans on another
     let best = simulate(solids, this.area); const limit = performance.now() + 260;
-    for (let i = 0; i < 8 && !best.ok && performance.now() < limit; i++) best = simulate(solids, this.area);
+    for (let i = 0; i < 8 && !best.ok && performance.now() < limit; i++) { const next = simulate(solids, this.area); if (next.good > best.good || next.ok) best = next; }
     this.flight = best; this.speed = Math.max(1, best.steps / FPS / 1.55); this.hitDone = false;
     this.meshes = this.models.map((m, i) => {
       const at = ((best.steps - 1) * best.count + i) * 7, f = best.frames, q = new THREE.Quaternion(f[at + 3], f[at + 4], f[at + 5], f[at + 6]);
@@ -172,6 +175,8 @@ export class DiceArena {
       const g = new THREE.Group(); g.add(mesh); this.group.add(g); return g;
     });
     this.pose(0); this.start = 0; this.last = 0;
+    // a hidden tab draws no frames, the result must come anyway
+    setTimeout(() => { if (mine === this.turn) this.finish(); }, 3500);
     return new Promise((done) => { this.resolve = done; this.loop(); });
   }
   private pose(frame: number) {

@@ -5,7 +5,7 @@ import { sound } from '@/core/sound';
 import { setStage } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity, Id, SceneType } from '@/core/types';
-import { applyPatch, diffEntity, edgesOf, History, layoutGraph, type Adventure, type Move, type Scene, type Step } from './logic';
+import { applyPatch, diffEntity, edgesOf, History, layoutGraph, startScene, type Adventure, type Move, type Scene, type Step } from './logic';
 import { buildTemplate, type Template } from './templates';
 
 /** Writes of the story editor. Everything that changes the board goes through record(), so it can be undone. */
@@ -59,7 +59,7 @@ export async function removeParts(a: Id, sceneIds: Id[], edges: { from: Id; id: 
 }
 export const moveScenes = (a: Id, to: { id: Id; x: number; y: number }[], label = 'Verschieben') => record(a, label, to.map((t) => t.id), async () => { for (const t of to) await updateEntity<'scene'>(t.id, { data: { x: Math.round(t.x), y: Math.round(t.y) } }, { version: false }); });
 export async function arrange(a: Id) {
-  const scenes = await scenesOf(a), pos = layoutGraph(scenes.map((s) => s.id), edgesOf(scenes));
+  const scenes = await scenesOf(a), start = startScene(scenes, ((await db.entities.get(a)) as Adventure | undefined)?.data.startId)?.id, pos = layoutGraph(scenes.map((s) => s.id), edgesOf(scenes), { start });
   await moveScenes(a, scenes.map((s) => ({ id: s.id, ...pos.get(s.id)! })), 'Anordnen');
 }
 export const setType = (a: Id, ids: Id[], type: SceneType) => record(a, 'Art ändern', ids, async () => { for (const id of ids) await updateEntity<'scene'>(id, { data: { type } }); });
@@ -67,7 +67,7 @@ export const setType = (a: Id, ids: Id[], type: SceneType) => record(a, 'Art än
 // ------------------------------------------------------------------ copy and paste
 let clip: Scene[] = [];
 export const hasClip = () => clip.length > 0;
-export async function copyScenes(ids: Id[]) { clip = structuredClone((await read(ids)).filter((e) => e && !e.deletedAt) as Scene[]); return clip.length; }
+export function copyScenes(scenes: Scene[]) { clip = structuredClone(scenes); return clip.length; }
 /** Pastes with the connections between the copied scenes, connections to others are dropped. */
 export async function pasteScenes(a: Adventure, shift = 60): Promise<Id[]> {
   if (!clip.length) return [];
@@ -93,7 +93,7 @@ const BASE_MUSIC: Record<Template['id'], string> = { dorf: 'geheimnis', dungeon:
 export async function createFromTemplate(t: Template, words: Record<string, string>, campaignId: Id, parentId?: Id | null): Promise<Id> {
   const { adventure, scenes } = buildTemplate(t, words), id = newId(), ids = new Map(scenes.map((s) => [s.key, newId()]));
   const drafts = scenes.map((s) => draftEntity('scene', { id: ids.get(s.key)!, name: s.name, campaignId, secret: s.secret, body: s.body, source: 'eigen', data: { type: s.type, adventureId: id, readAloud: s.read, consequence: s.effect, condition: s.condition, minutes: s.min, music: TYPE_MUSIC[s.type] ?? BASE_MUSIC[t.id], checklist: (s.check ?? []).map((text) => ({ id: newId(), text, done: false })), next: (s.next ?? []).map(([to, label, condition]) => ({ id: newId(), to: ids.get(to)!, label, condition })), trigger: s.trigger ?? null } }));
-  const pos = layoutGraph(drafts.map((d) => d.id), edgesOf(drafts));
+  const pos = layoutGraph(drafts.map((d) => d.id), edgesOf(drafts), { start: drafts[0].id });
   for (const d of drafts) Object.assign(d.data, pos.get(d.id));
   await db.transaction('rw', db.entities, async () => {
     await db.entities.put(draftEntity('adventure', { id, name: adventure.name, summary: adventure.summary, secret: adventure.secret, campaignId, source: 'eigen', tags: [t.name], data: { level: 'abenteuer', status: 'entwurf', order: Date.now(), parentId: parentId ?? null, startId: drafts[0].id } }));

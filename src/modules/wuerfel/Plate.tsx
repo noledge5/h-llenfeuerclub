@@ -34,7 +34,7 @@ export function Plate({ rolls, rolling, still, blindView }: { rolls: RollEvent[]
       <div className={`wu-summe${rolling ? ' rollt' : ''}`}>{rolling ? <span aria-hidden>?</span> : r.total}</div>
       {crit && !rolling && <div className="wu-krit">{crit === 'treffer' ? 'Natürliche 20' : 'Natürliche 1'}</div>}
       <div className="wu-formel">{showDice(r.expr)}</div>
-      <DiceLine dice={r.dice} bonus={flat(r.expr)} size={r.dice.length > 8 ? 36 : 46} tumble={rolling} />
+      <DiceLine dice={r.dice} bonus={flat(r.expr)} size={r.dice.length > 8 ? 36 : 46} max={still ? 14 : 24} tumble={rolling} />
     </> : <ul className="wu-liste">{rolls.slice(0, 10).map((x) => <BatchRow key={x.id} roll={x} rolling={rolling} />)}{rolls.length > 10 && <li className="wu-mehr">und {rolls.length - 10} weitere</li>}</ul>}
   </div>;
 }

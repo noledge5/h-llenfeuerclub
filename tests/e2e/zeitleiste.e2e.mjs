@@ -26,6 +26,6 @@ export default async ({ open, ok }) => {
   const b = await page.locator('.zeit-buehne').boundingBox(), first = await page.locator('.zeit-strich').first().innerText(); await page.mouse.move(b.x + 400, b.y + 300); await page.mouse.wheel(0, -900); await page.waitForTimeout(300);
   ok((await page.locator('.zeit-strich').first().innerText()) !== first, 'wheel zooms');
   await page.getByRole('button', { name: 'Tage', exact: true }).click(); await page.waitForTimeout(300); await t.shot('tage');
-  await page.setViewportSize({ width: 400, height: 800 }); await page.getByRole('button', { name: 'Alles', exact: true }).click(); await page.waitForTimeout(500); await t.shot('klein');
+  await page.setViewportSize({ width: 400, height: 800 }); await page.getByRole('button', { name: 'Alles', exact: true }).click(); await page.waitForTimeout(500); await page.waitForSelector('.zeit-marke', { timeout: 15000 }); await t.shot('klein');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling at 400 px');
 };

@@ -34,6 +34,8 @@ export interface RuleData {
   /** one line: what changed from 2014 to 2024 */
   change?: string;
   example?: string;
+  /** 2014 sentence when `short` would be wrong there */
+  short2014?: string;
   /** slugs of other rules */
   related: string[];
   keywords: string[];

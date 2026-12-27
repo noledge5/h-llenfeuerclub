@@ -37,7 +37,7 @@ export function Article({ rule, book, edition }: { rule: Rule; book: Book; editi
         <IconButton icon={Pen} label="Eigener Kommentar" pressed={note} onClick={() => setNote(!note)} />
       </div>
     </header>
-    <p className="rw-kurz">{d.short}</p>
+    <p className="rw-kurz">{(edition === '2014' && d.short2014) || d.short}</p>
     {changes.map((h) => <a key={h.id} className="rw-haus" href={hrefOf(h.id)}><Stamp aria-hidden /><span><b>{h.data.mode === 'ersetzt' ? 'Hausregel weicht ab' : 'Hausregel ergänzt'}: {h.name}</b><RuleProse text={h.data.short || h.data.text2024} skip={rule.id} />{h.visibility !== 'players' && <em>Nur für dich sichtbar</em>}</span></a>)}
     {changes.filter((h) => h.data.mode === 'ersetzt').length > 1 && <p className="rw-warnung">Zwei Hausregeln ersetzen denselben Eintrag. Schalte eine davon aus.</p>}
     {note && <Field label="Dein Kommentar, nur für dich" className="rw-kommentar"><TextArea rows={3} value={rule.secret} placeholder="Wie wir das am Tisch handhaben, Beispiele, Eselsbrücken …" onChange={(v) => void updateEntity(rule.id, { secret: v || undefined }, { version: false })} /></Field>}

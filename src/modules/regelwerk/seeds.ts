@@ -8,7 +8,7 @@ const body = (d: RuleDef) => [d.text, d.old && `**Fassung 2014:** ${d.old}`, d.e
 
 export const toEntity = (d: RuleDef): Rule => draftEntity('rule', {
   id: ruleId(d.slug), name: d.title, summary: d.short, tags: [chapterOf(d.chapter).title], visibility: 'players', body: body(d), source: d.source ?? 'srd-5.2', createdAt: 0, updatedAt: 0,
-  data: { category: d.chapter, short: d.short, text2024: d.text, text2014: d.old, change: d.change, example: d.example, related: d.related ?? [], keywords: d.keywords ?? [], english: d.english, terms: d.terms },
+  data: { category: d.chapter, short: d.short, short2014: d.oldShort, text2024: d.text, text2014: d.old, change: d.change, example: d.example, related: d.related ?? [], keywords: d.keywords ?? [], english: d.english, terms: d.terms },
 });
 
 /** Favourites and own comments live on the entry itself and survive a new version of the texts. */

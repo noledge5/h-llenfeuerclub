@@ -12,6 +12,8 @@ export async function open(hash = '#/', { width = 1440, height = 900, scale = 1,
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: touch, locale: 'de-DE' });
   const page = await ctx.newPage();
+  // RUHIG=1: no hot reload in the middle of a test while others edit files
+  if (process.env.RUHIG) await page.routeWebSocket(/5173/, () => {});
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

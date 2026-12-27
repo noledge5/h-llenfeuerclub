@@ -115,3 +115,11 @@ describe('bus', () => {
     expect(seen[1]).toMatchObject({ blind: true, secret: true });
   });
 });
+
+it('players learn nothing from secret rolls and only the fact of a blind one', async () => {
+  const { rollForPlayers } = await import('./visibility');
+  const base = { id: 'a', expr: '1d20', total: 17, label: 'Schleichen', by: 'Mira', dice: [{ sides: 20, value: 17 }] };
+  expect(rollForPlayers({ ...base, secret: true })).toBeNull();
+  expect(JSON.stringify(rollForPlayers({ ...base, secret: true, blind: true }))).not.toMatch(/17|Schleichen|Mira/);
+  expect(rollForPlayers(base)?.total).toBe(17);
+});

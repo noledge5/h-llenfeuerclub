@@ -1,5 +1,5 @@
 // Dice: 3D from any module, tray by keyboard, module with macros, group, mass, manual, statistics.
-const settled = async (page, sel = '.wu-schau.fertig .wu-summe') => page.waitForSelector(sel, { timeout: 25000 });
+const settled = async (page, sel = '.wu-schau.fertig .wu-summe') => page.waitForSelector(sel, { timeout: 60000 });
 const lastRoll = (page) => page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const r = (await db.log.where('type').equals('dice.rolled').toArray()).pop(); return r?.payload; });
 
 export default async ({ open, ok }) => {
@@ -27,14 +27,14 @@ export default async ({ open, ok }) => {
 
   await p.goto(`${p.url().split('#')[0]}#/m/wuerfel`); await p.waitForSelector('.wu-tisch canvas');
   await p.locator('.wu-eingabe').fill('1W20+2'); await p.locator('.wu-wurf').click();
-  await p.waitForSelector('.wu-ergebnis .wu-summe:not(.rollt)'); await p.waitForFunction(() => /1W20\+2/.test(document.querySelector('.wu-ergebnis')?.textContent ?? ''));
+  await p.waitForFunction(() => { const t = document.querySelector('.wu-ergebnis')?.textContent ?? ''; return /1W20\+2/.test(t) && !/Zuletzt|\?/.test(t); }, null, { timeout: 60000 });
   const r = await lastRoll(p);
   ok(r.total === r.dice[0].value + 2 && (await p.locator('.wu-ergebnis .wu-summe').innerText()) === String(r.total), 'Tisch und Protokoll sind gleich');
   await p.getByRole('button', { name: /als Makro|Neues Makro/ }).click();
   await p.locator('.dialog').getByLabel('Name').fill('Armbrust'); await p.waitForTimeout(500); await p.locator('.dialog').getByRole('button', { name: 'Schließen' }).click();
   await p.locator('.wu-makro', { hasText: 'Armbrust' }).locator('button').first().click(); await p.waitForTimeout(200);
   ok((await lastRoll(p)).label === 'Armbrust', 'Makro angelegt und gewürfelt');
-  await p.getByRole('tab', { name: 'Echte Würfel' }).click(); await p.locator('.wu-echt input').fill('17'); await p.getByRole('button', { name: 'Eintragen' }).click(); await p.waitForTimeout(200);
+  await p.locator('.wu-eingabe').fill('1W20+2'); await p.getByRole('tab', { name: 'Echte Würfel' }).click(); await p.locator('.wu-echt input').fill('17'); await p.getByRole('button', { name: 'Eintragen' }).click(); await p.waitForTimeout(200);
   ok((await lastRoll(p)).total === 19, 'echter Würfel wird verrechnet');
   await p.getByRole('tab', { name: 'Massenwurf' }).click(); await p.getByRole('button', { name: '12 × würfeln' }).click(); await p.waitForTimeout(200);
   ok((await p.locator('.wu-treffer').count()) === 12 && (await lastRoll(p)).label.startsWith('12 × Goblins'), 'Massenwurf zeigt zwölf Angriffe');

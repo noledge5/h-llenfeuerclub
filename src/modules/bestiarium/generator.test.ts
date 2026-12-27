@@ -10,7 +10,7 @@ describe('random monster', () => {
     let off = 0, n = 0;
     for (const type of MONSTER_TYPES) for (const theme of Object.keys(THEMES)) for (const cr of [0.25, 1, 3, 6, 12, 20]) {
       const m = generateMonster({ type, theme, cr }); n++;
-      expect(m.data.type).toBe(type); expect(m.data.cr).toBe(cr); expect(JSON.stringify(m)).not.toMatch(/\{\{|undefined|NaN/);
+      expect(m.data.type).toBe(type); expect(m.data.cr).toBe(cr); expect(JSON.stringify(m)).not.toMatch(/\{\{|\[(er|ihn|ihm|sein)\]|undefined|NaN/i);
       for (const a of m.data.actions ?? []) for (const d of a.damage ?? []) expect(isDice(d.dice)).toBe(true);
       if (Math.abs(stepOf(estimateCr(m.data).cr) - stepOf(cr)) > 1) off++;
     }

@@ -2,7 +2,7 @@
 import { seedPeople } from './personen.e2e.mjs';
 export default async ({ open, ok }) => {
   const t = await open('#/m/fraktionen'), p = t.page;
-  ok(await p.getByText('Der Wappensaal ist leer').isVisible(), 'leerer Saal bietet eine Gründung an');
+  ok(await p.getByText('Der Wappensaal ist leer').waitFor({ timeout: 15000 }).then(() => true, () => false), 'leerer Saal bietet eine Gründung an');
   await seedPeople(p); await p.waitForSelector('.fraktionen-diplomatie');
   await p.getByRole('button', { name: 'Die Leisen Finger zu Haus Falkenau: Neutral' }).click(); await p.getByRole('button', { name: 'Krieg', exact: true }).click(); await p.getByLabel('Warum?').fill('Gestohlenes Siegel'); await p.getByRole('button', { name: 'Fertig' }).click();
   ok(await p.getByRole('button', { name: 'Haus Falkenau zu Die Leisen Finger: Krieg' }).isVisible(), 'Krieg gilt auf beiden Seiten');

@@ -58,8 +58,8 @@ function FlameText({ text, className, all }: { text: string; className?: string;
 }
 
 function MapPiece({ d, w, h, seed }: { d: Partial<HandoutFull>; w: number; h: number; seed: number }) {
-  const map = useEntity<'map'>(d.mapId), m = map?.data as MapData | undefined;
-  const url = useAssetUrl(m?.background?.assetId ?? map?.image ?? d.picture);
+  const map = useEntity<'map'>(d.picture ? null : d.mapId), m = map?.data as MapData | undefined;
+  const url = useAssetUrl(d.picture ?? m?.background?.assetId ?? map?.image);
   const c = d.crop ?? { x: 0, y: 0, w: m?.w ?? 1, h: m?.h ?? 1 };
   const W = m?.w ?? 1, H = m?.h ?? 1, box = { w: w - 24, h: h - 24 };
   const mask = tornMask(w, h, seed, d.damage ?? 30);
@@ -124,7 +124,7 @@ export function Handout({ entity, data, scale = 1, onChange, reader, page, onPag
   else if (style === 'geheim') body = <>{title('Harmlose Überschrift', `ho-anrede ${font}`)}{onChange ? text('ho-geheim-schreiben', 'Unsichtbare Tinte: hier schreiben …') : <FlameText text={d.language ? 'Zeichen' : plain(d.text)} all={d.revealed || still} className={`ho-text ${font}`} />}{seal && <div className="ho-fuss">{seal}</div>}</>;
   else body = <>{title('Überschrift')}{text()}{seal && <div className="ho-fuss">{seal}</div>}</>;
 
-  return <article className={`ho ho-${style}${onChange ? ' ho-offen' : ''}`} style={{ width: w, minHeight: h, zoom: scale } as CSSProperties} aria-label={d.title || entity?.name}>
+  return <article className={`ho ho-${style}${onChange ? ' ho-offen' : ''}${still ? ' ho-still' : ''}`} style={{ width: w, minHeight: h, height: still ? h : undefined, zoom: scale } as CSSProperties} aria-label={d.title || entity?.name}>
     <div className="ho-papier" aria-hidden style={{ backgroundImage: bg }} />
     <div className="ho-inhalt">{body}</div>
     {reads && <aside className="ho-uebersetzung"><b>Übersetzung aus dem {scriptName(d.language)}</b><p>{plain(d.text)}</p></aside>}

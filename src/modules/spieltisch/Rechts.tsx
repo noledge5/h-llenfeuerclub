@@ -4,6 +4,7 @@ import { emit } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
 import { isDice, roll } from '@/core/dice';
 import { useEntities, useLog } from '@/core/hooks';
+import { moduleById } from '@/core/registry';
 import { navigate, openEntity } from '@/core/router';
 import { CONDITIONS, damageName, signed } from '@/core/rules';
 import { sound } from '@/core/sound';
@@ -157,7 +158,7 @@ function MapPanel({ map, table, set, patch, onDelete }: { map: Entity<'map'>; ta
     <h4>So bewegen sich Figuren</h4>
     <Toggle checked={set.snap} onChange={(v) => patch({ snap: v })}>Am Raster einrasten</Toggle><Toggle checked={set.collide} onChange={(v) => patch({ collide: v })}>Wände halten Figuren auf</Toggle><Toggle checked={set.names} onChange={(v) => patch({ names: v })}>Namen zeigen</Toggle>
     <Toggle checked={set.diagonal === 'wechselnd'} onChange={(v) => patch({ diagonal: v ? 'wechselnd' : 'einfach' })}>Jede zweite Diagonale zählt doppelt</Toggle>
-    <div className="reihe"><Button size="klein" disabled={!m.drawings?.length && !m.templates?.length} onClick={() => edit('Tisch aufgeräumt', (d) => { d.drawings = []; d.templates = []; })}>Zeichnungen und Flächen wegwischen</Button><LinkButton size="klein" href={`#/m/karteneditor/${map.id}`}>Im Karteneditor bearbeiten</LinkButton><ConfirmButton size="klein" onConfirm={onDelete}>Karte löschen</ConfirmButton></div></>;
+    <div className="reihe"><Button size="klein" disabled={!m.drawings?.length && !m.templates?.length} onClick={() => edit('Tisch aufgeräumt', (d) => { d.drawings = []; d.templates = []; })}>Zeichnungen und Flächen wegwischen</Button>{moduleById('karteneditor') && <LinkButton size="klein" href={`#/m/karteneditor/${map.id}`}>Im Karteneditor bearbeiten</LinkButton>}<ConfirmButton size="klein" onConfirm={onDelete}>Karte löschen</ConfirmButton></div></>;
 }
 const LINE: Record<string, (p: any) => string> = {
   'dice.rolled': (p) => `${p.label ?? german(p.expr)}: ${p.total}`, 'creature.damaged': (p) => `${p.name} verliert ${p.amount} TP (${p.hp}/${p.maxHp})`, 'creature.healed': (p) => `${p.name} erhält ${p.amount} TP (${p.hp}/${p.maxHp})`, 'creature.defeated': (p) => `${p.name} ist besiegt`,

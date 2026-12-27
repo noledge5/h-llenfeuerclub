@@ -82,9 +82,9 @@ export default function View({ id, query }: ModuleViewProps) {
             <input type="range" min={0} max={CRS.length - 1} value={f.lo} aria-label="Kleinster Herausforderungsgrad" aria-valuetext={crLabel(CRS[f.lo])} onChange={(e) => set({ lo: Math.min(Number(e.target.value), f.hi) })} />
             <input type="range" min={0} max={CRS.length - 1} value={f.hi} aria-label="Größter Herausforderungsgrad" aria-valuetext={crLabel(CRS[f.hi])} onChange={(e) => set({ hi: Math.max(Number(e.target.value), f.lo) })} /></div></div>
         </div>
-        <div className="best-kopfzeile"><span role="status">{all ? `${list.length} Monster` : 'Lädt …'}</span><span className="reihe" style={{ gap: 2 }}>{filtered && <Button variant="geist" size="klein" onClick={() => set({ ...START, sort: f.sort })}>Zurücksetzen</Button>}<Button variant="geist" size="klein" icon={Scale} onClick={() => set({ sort: f.sort === 'hg' ? 'name' : 'hg' })}>{f.sort === 'hg' ? 'nach HG' : 'nach Name'}</Button></span></div>
+        <div className="best-kopfzeile"><span role="status">{all?.length ? `${list.length} Monster` : 'Lädt …'}</span><span className="reihe" style={{ gap: 2 }}>{filtered && <Button variant="geist" size="klein" onClick={() => set({ ...START, sort: f.sort })}>Zurücksetzen</Button>}<Button variant="geist" size="klein" icon={Scale} onClick={() => set({ sort: f.sort === 'hg' ? 'name' : 'hg' })}>{f.sort === 'hg' ? 'nach HG' : 'nach Name'}</Button></span></div>
       </header>
-      {all && !list.length ? <EmptyState icon={Dragon} title="Nichts gefunden" action={<Button onClick={() => set({ ...START, sort: f.sort })}>Filter zurücksetzen</Button>}>Kein Monster passt zu allen Filtern.</EmptyState> : <Rows list={list} id={id} />}
+      {all?.length && !list.length ? <EmptyState icon={Dragon} title="Nichts gefunden" action={<Button onClick={() => set({ ...START, sort: f.sort })}>Filter zurücksetzen</Button>}>Kein Monster passt zu allen Filtern.</EmptyState> : <Rows list={list} id={id} />}
     </div>
     {id ? <Detail key={id} id={id} edit={query.get('bearbeiten') === '1'} /> : <Welcome count={all?.length ?? 0} featured={list.length ? list[Math.floor(Date.now() / 86_400_000) % list.length] : undefined} onRandom={() => setDialog('zufall')} onNew={fresh} onText={() => setDialog('text')} />}
     {shown === 'zufall' && <RandomDialog onClose={close} />}
@@ -109,7 +109,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
   if (!m || m.kind !== 'monster' || m.deletedAt) return <div className="best-detail">{missing && <EmptyState icon={Dragon} title="Dieses Monster gibt es nicht mehr" action={<LinkButton href={moduleHref('bestiarium')}>Zur Liste</LinkButton>}>Vielleicht liegt es im Papierkorb.</EmptyState>}</div>;
   const own = !isSrd(m), d = m.data, close = () => setDialog(null);
   const variant = async (t?: (typeof TEMPLATES)[number]) => {
-    const data = t ? t.apply(d, m.name) : d;
+    const data = t ? t.apply(d) : d;
     const e = await duplicateEntity<'monster'>(m.id, { name: t ? `${m.name} (${t.name})` : own ? `${m.name} (Kopie)` : `${m.name} (Variante)`, campaignId: campaign, source: 'eigen', data, summary: summaryOf(data), favorite: false, links: [{ to: m.id, rel: 'Variante von' }] });
     if (e) navigate(moduleHref('bestiarium', e.id, t ? undefined : { bearbeiten: '1' }));
   };

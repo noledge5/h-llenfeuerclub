@@ -12,6 +12,7 @@ describe('damage per round', () => {
     expect(r.find((x) => x.name === 'Biss')?.count).toBe(1);
     expect(r.find((x) => x.name === 'Klauen')?.count).toBe(2);
   });
+  it('counts alternatives once', () => { expect(routine(by('goblin-boss'))).toHaveLength(1); expect(stepOf(estimateCr(by('goblin-boss')).cr)).toBeLessThanOrEqual(stepOf(2)); });
   it('averages dice', () => { expect(avgDice('2d6+3')).toBe(10); expect(avgDice('2W10 + 8')).toBe(19); expect(avgDice('1')).toBe(1); });
 });
 
@@ -62,6 +63,6 @@ describe('scaling', () => {
 });
 
 describe('templates', () => {
-  it('boss gets legendary actions, resistance and a phase', () => { const b = TEMPLATES.find((t) => t.id === 'boss')!.apply(by('ogre'), 'Der Oger'); expect(b.legendary?.count).toBe(3); expect(b.phases?.length).toBe(1); expect(b.traits?.[0].name).toBe('Legendäre Resistenz'); expect(b.hp).toBeGreaterThan(by('ogre').hp * 2); });
-  it('minion falls fast', () => { const b = TEMPLATES.find((t) => t.id === 'schwach')!.apply(by('ogre'), 'Der Oger'); expect(b.hp).toBeLessThan(by('ogre').hp / 2); });
+  it('boss gets legendary actions, resistance and a phase', () => { const b = TEMPLATES.find((t) => t.id === 'boss')!.apply(by('ogre')); expect(b.legendary?.count).toBe(3); expect(b.phases?.length).toBe(1); expect(b.traits?.[0].name).toBe('Legendäre Resistenz'); expect(b.hp).toBeGreaterThan(by('ogre').hp * 2); });
+  it('minion falls fast', () => { const b = TEMPLATES.find((t) => t.id === 'schwach')!.apply(by('ogre')); expect(b.hp).toBeLessThan(by('ogre').hp / 2); });
 });

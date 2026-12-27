@@ -104,7 +104,7 @@ export function startServer({ port = 8787, host = '0.0.0.0', root = fileURLToPat
       p = { id, name, ws: null, kept: new Map(), bytes: 0 };
       room.players.set(id, p);
     }
-    if (p.ws && p.ws !== ws) p.ws.close(4006, 'abgeloest');
+    if (p.ws && p.ws !== ws) { const old = p.ws; p.ws = null; fail(old, 'abgeloest', 4006); }
     p.ws = ws; p.name = name;
     ws.room = room; ws.role = 'spieler'; ws.player = p;
     send(ws, { t: 'drin', id, name, leitung: !!room.master });

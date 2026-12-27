@@ -24,6 +24,11 @@ describe('layout', () => {
     expect(layoutGraph(['a', 'b', 'c'], edges).size).toBe(3);
     expect(backEdges(['a', 'b', 'c'], edges.slice(0, 3)).size).toBe(1);
   });
+  it('keeps the start in the first column and sets side entrances before their target', () => {
+    const p = layoutGraph(['side', 'a', 'b', 'c'], [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'side', to: 'c' }], { start: 'a' });
+    expect(p.get('a')!.x).toBe(0);
+    expect(p.get('side')!.x).toBe(p.get('b')!.x);
+  });
   it('sets lonely scenes below the story', () => {
     const p = layoutGraph(['a', 'b', 'x', 'y'], [{ from: 'a', to: 'b' }]);
     expect(p.get('x')!.y).toBeGreaterThan(p.get('a')!.y);

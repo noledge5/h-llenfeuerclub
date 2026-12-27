@@ -2,7 +2,7 @@ import { emit } from './bus';
 import { getSetting, setSetting } from './db';
 import { useSetting } from './hooks';
 import type { Entity, Id, WeatherKind } from './types';
-import type { PublicCombat, PublicRoll } from './visibility';
+import { forPlayers, handoutForPlayers, type PublicCombat, type PublicRoll } from './visibility';
 
 /** What the players' screen (second window, beamer, player devices) shows. The game master changes it, everybody else only reads. */
 export interface StageState {
@@ -43,7 +43,9 @@ export interface StageView {
   image?: Id | null;
   /** second line of a dialogue */
   role?: string;
-  handout?: { style: string; text: string; font?: string; seal?: string };
+  handout?: Record<string, any> & { style: string; text: string };
+  /** the person of a dialogue as the group knows them, for the generated portrait */
+  person?: Entity<any>;
   camera?: StageState['camera'];
   combat: PublicCombat | null;
   roll: PublicRoll | null;
@@ -63,11 +65,15 @@ export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; en
     case 'karte': return { ...view, mapId: s.mapId ?? null, title: s.title };
     case 'bild': return { ...view, image: s.assetId ?? e?.image, title: s.title, text: s.text };
     case 'handout': {
-      if (e?.kind === 'handout') return { ...view, title: name, image: s.assetId ?? e.image, handout: { style: e.data.style ?? 'pergament', text: s.text ?? e.data.text ?? '', font: e.data.font, seal: e.data.seal } };
+      if (e?.kind === 'handout') return { ...view, title: name, image: s.assetId ?? e.image, handout: { ...handoutForPlayers(e.data), ...(s.text ? { text: s.text } : {}) } };
       // a scene shows only its text to read aloud
       return { ...view, title: name, image: s.assetId ?? e?.image, handout: { style: 'pergament', text: s.text ?? (e?.kind === 'scene' ? e.data.readAloud ?? '' : '') } };
     }
-    case 'dialog': return { ...view, title: name, text: s.text, image: s.assetId ?? e?.image, role: !s.title && e?.kind === 'npc' ? e.data.job : undefined };
+    case 'dialog': {
+      // under another title only the face is shown, not the name or the job behind it
+      const known = !!e && (!s.title || s.title === e.name), p = e?.kind === 'npc' ? forPlayers({ ...e, visibility: 'players' }) : null;
+      return { ...view, title: name, text: s.text, image: s.assetId ?? e?.image, role: known ? p?.data.job : undefined, person: p ? { ...p, name: name ?? '', body: undefined, data: known ? p.data : { ...p.data, job: undefined, nickname: undefined } } : undefined };
+    }
     case 'pause': return { ...view, title: s.title, text: s.text };
     default: return view;
   }

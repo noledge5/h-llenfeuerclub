@@ -34,7 +34,7 @@
 /* ---- Einzelne Quest ---- */
 .quests-einzel { display: grid; grid-template-columns: minmax(290px, 410px) minmax(0, 1fr); gap: 30px; align-items: start; }
 .quests-aushang { position: sticky; top: calc(var(--kopf-h) + 18px); display: grid; gap: 18px; }
-.quests-aushang .quests-zettel { transform: none; cursor: default; } .quests-aushang .papier { padding: 40px 28px 24px; min-height: 330px; } .quests-aushang b.titel { font-size: 38px !important; } .quests-aushang .kurz { -webkit-line-clamp: 12; font-size: 19px; } .quests-aushang .ziele { font-size: 17px; }
+.quests-aushang .quests-zettel { transform: none; cursor: default; grid-column: auto; } .quests-zettel .ziele em { color: #7a4a1c; } .quests-aushang .papier { padding: 40px 28px 24px; min-height: 330px; } .quests-aushang b.titel { font-size: 38px !important; } .quests-aushang .kurz { -webkit-line-clamp: 12; font-size: 19px; } .quests-aushang .ziele { font-size: 17px; }
 .quests-ziel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; } .quests-ziel .reihe { gap: 2px; flex-wrap: nowrap; } .quests-ziel.versteckt .eingabe { border-style: dashed; }
 .quests-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; } .quests-breit { grid-column: 1 / -1; }
 .quests-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end; }

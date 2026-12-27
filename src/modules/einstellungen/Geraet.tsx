@@ -36,6 +36,7 @@ export function Storage() {
 const KEYS: [string, string[], string][] = [
   ['Überall', ['Strg', 'K'], 'Suche öffnen (am Mac: ⌘ K)'], ['Überall', ['Esc'], 'Dialog, Schublade oder Suche schließen'], ['Überall', ['Tab'], 'Zum nächsten Bedienelement, mit Umschalt zurück'],
   ['Felder', ['Enter'], 'Eingabe sofort übernehmen'], ['Felder', ['↑', '↓'], 'Zahl um eins ändern'], ['Texte', ['[', '['], 'Eintrag verknüpfen, danach den Namen tippen'],
+  ...(moduleById('regelwerk') ? [['Regelwerk', ['/'], 'Ins Suchfeld springen'] as [string, string[], string]] : []),
 ];
 export function Shortcuts() {
   return <Panel title="Tastenkürzel"><div className="stapel" style={{ '--s': '20px' } as any}>{[...new Set(KEYS.map((k) => k[0]))].map((g) => <section key={g}><h3 style={{ marginBottom: 10 }}>{g}</h3><dl className="einstellungen-tasten">{KEYS.filter((k) => k[0] === g).map(([, keys, text]) => <div key={text} style={{ display: 'contents' }}><dt>{keys.map((k, i) => <span key={i}>{!!i && ' '}<kbd>{k}</kbd></span>)}</dt><dd>{text}</dd></div>)}</dl></section>)}</div></Panel>;

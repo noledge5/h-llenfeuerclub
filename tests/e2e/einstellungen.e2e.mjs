@@ -10,7 +10,7 @@ export default async ({ open, ok }) => {
   await t.shot('sichern');
   await page.evaluate(async () => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity('bsp-npc-oda', { summary: 'geändert' }); });
   await page.locator('input[type=file]').setInputFiles({ name: 'sicherung.zip', mimeType: 'application/zip', buffer: readFileSync(file) });
-  await page.getByText('Einträge unterscheiden sich').waitFor().catch(() => {});
+  await page.getByText('1 Eintrag unterscheidet sich').waitFor();
   await page.getByText('Ersetzen', { exact: true }).click();
   await t.shot('einspielen');
   await page.getByRole('button', { name: 'Ersetzen' }).click(); await page.getByRole('button', { name: 'Wirklich ersetzen?' }).click();

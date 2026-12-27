@@ -1,0 +1,6 @@
+.regel-w { display: flex; flex-direction: column; gap: 12px; height: 100%; overflow: auto; }
+.regel-w h4 { color: var(--bereich); margin-bottom: 4px; }
+.regel-w-zeile { display: block; padding: 7px 10px; border-radius: 7px; corner-shape: bevel; color: var(--text); text-decoration: none; }
+.regel-w-zeile:hover { background: var(--nacht-3); }
+.regel-w-zeile b { display: block; line-height: 1.25; } .regel-w-zeile span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-2); font-size: 15.5px; line-height: 1.3; }
+.regel-w-fav { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 4px 0; line-height: 1.6; font-weight: 600; }

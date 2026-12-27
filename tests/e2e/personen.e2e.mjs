@@ -9,7 +9,7 @@ export const seedPeople = (page, n = 14) => page.evaluate(async (n) => {
 }, n);
 export default async ({ open, ok }) => {
   const t = await open('#/m/personen'), p = t.page;
-  ok(await p.getByText('Der Saal ist noch leer').isVisible(), 'leerer Saal bietet eine Person an');
+  ok(await p.getByText('Der Saal ist noch leer').waitFor({ timeout: 15000 }).then(() => true, () => false), 'leerer Saal bietet eine Person an');
   await p.getByRole('button', { name: 'Zufällige Person' }).click();
   await p.getByRole('dialog').getByLabel('Kultur').selectOption('zwerg');
   await t.shot('wurf');
