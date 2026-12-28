@@ -17,8 +17,9 @@ import Back from '~icons/lucide/chevron-left';
 import Check from '~icons/lucide/check';
 import Hand from '~icons/lucide/hand';
 import Send from '~icons/lucide/send';
-import { Blatt, Buehne, MapView, PuzzleBoard, Theke, Wurf } from './Buehne';
+import { Blatt, Buehne, MapView, GameBoard, PuzzleBoard, Theke, Wurf } from './Buehne';
 import { inCopper } from '@/modules/handel/markt';
+import { type GameId, infoOf } from '@/modules/raetsel/kneipe/regeln';
 import type { Move } from '@/modules/raetsel/moves';
 import { bilderIn, type Werte } from './projektion';
 import { GRUND, type Leitung, reduceSpieler, Sammler, SPIELER_START, type SpielerState, verbinde, wsAddress } from './sync';
@@ -80,13 +81,14 @@ function Runde({ s, bitte, code }: { s: SpielerState; bitte: Bitte; code: string
   useEffect(() => { if (tab === 'runde') setGelesen(Date.now()); }, [tab, t.chat]);
   const nein = s.nein && String(s.nein.at) !== zu ? s.nein : null;
   useEffect(() => { if (!nein) return; const x = setTimeout(() => setZu(String(nein.at)), 4000); return () => clearTimeout(x); }, [nein?.at]);
-  const rate = t.buehne?.mode === 'raetsel' ? t.buehne.puzzle : undefined, offen = !!rate && !rate.solved, laden = t.buehne?.mode === 'laden' ? t.buehne.shop : undefined;
-  const tabs: [Tab, string, any, boolean][] = [['held', 'Held', Hero, false], ['karte', 'Bühne', MapIcon, (offen || !!laden) && tab !== 'karte'], ['wissen', 'Wissen', Book, seen.neu.size > 0], ['runde', 'Runde', Table, chatNeu || (!!r.umfrage?.offen && r.umfrage.meine === null)], ['notizen', 'Notizen', Note, false]];
+  const rate = t.buehne?.mode === 'raetsel' ? t.buehne.puzzle : undefined, offen = !!rate && !rate.solved, laden = t.buehne?.mode === 'laden' ? t.buehne.shop : undefined, spiel = t.buehne?.mode === 'spiel' ? t.buehne.game : undefined, dran = !!spiel?.me && spiel.turn.includes(spiel.me);
+  const tabs: [Tab, string, any, boolean][] = [['held', 'Held', Hero, false], ['karte', 'Bühne', MapIcon, (offen || !!laden || !!spiel) && tab !== 'karte'], ['wissen', 'Wissen', Book, seen.neu.size > 0], ['runde', 'Runde', Table, chatNeu || (!!r.umfrage?.offen && r.umfrage.meine === null)], ['notizen', 'Notizen', Note, false]];
   return <div className="rd-geraet">
     <header className="rd-kopf"><div><b>{r.kampagne}</b><small><i className={`rd-punkt ${stumm ? '' : du.bereit ? 'bereit' : 'da'}`} />{du.name}</small></div>
       <Button size="klein" icon={Hand} pressed={du.hand} onClick={() => bitte({ a: 'hand', an: !du.hand })}>{du.hand ? 'Gemeldet' : 'Melden'}</Button><Button size="klein" icon={Check} pressed={du.bereit} onClick={() => bitte({ a: 'bereit', an: !du.bereit })}>Bereit</Button></header>
     {nein ? <p className="rd-band schlecht" role="alert">{nein.text}</p> : stumm ? <p className="rd-band">{s.phase !== 'drin' ? 'Verbindung weg. Ich hole sie zurück.' : 'Die Spielleitung ist kurz weg.'}</p>
       : offen && tab !== 'karte' ? <div className="rd-band ruft"><span>Vor euch: {rate.name}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>Mitlösen</Button></div>
+      : spiel && !spiel.over && tab !== 'karte' ? <div className="rd-band ruft"><span>{dran ? `Du bist dran: ${infoOf(spiel.game as GameId).name}` : `In der Schänke: ${infoOf(spiel.game as GameId).name}`}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>{spiel.me ? 'Mitspielen' : 'Zusehen'}</Button></div>
       : laden && tab !== 'karte' ? <div className="rd-band ruft"><span>{laden.auction ? `Auktion: ${laden.auction.name}` : `Ihr seid im Laden: ${laden.name}`}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>{laden.auction ? 'Mitbieten' : 'Umsehen'}</Button></div> : null}
     {tab === 'held' ? (t.bogen ? <Bogen key={t.bogen.id} e={t.bogen} teile={t} bitte={bitte} /> : <Wahl teile={t} bitte={bitte} />)
       : tab === 'karte' ? <Szene teile={t} bitte={bitte} /> : tab === 'wissen' ? <Wissen list={t.wissen ?? []} neu={seen.neu} gesehen={seen.merke} /> : tab === 'runde' ? <Tisch teile={t} bitte={bitte} /> : <Notizen code={code} darf={du.rechte.notizen} bitte={bitte} />}
@@ -176,6 +178,10 @@ function Szene({ teile, bitte }: { teile: Partial<Teile>; bitte: Bitte }) {
     const p = v.puzzle, darf = teile.runde!.du.rechte.raetseln;
     return <main className="rd-seite"><header className="rd-ratekopf"><h1>{p.name}</h1>{p.intro && !p.solved && <p>{p.intro}</p>}{!darf && !p.solved && <p className="rd-zuschauen">Du schaust gerade zu. Sag den anderen, was dir auffällt.</p>}</header>
       <Suspense fallback={null}><PuzzleBoard key={p.id} puzzle={p} move={darf ? (zug: Move) => bitte({ a: 'raetsel', id: p.id, zug }) : undefined} /></Suspense></main>;
+  }
+  if (v.mode === 'spiel' && v.game && GameBoard) {
+    const g = v.game, darf = teile.runde!.du.rechte.spielen;
+    return <main className="rd-seite rd-schaenke">{!darf && g.me && !g.over && <p className="rd-zuschauen">Gerade spielt die Spielleitung für dich.</p>}<Suspense fallback={null}><GameBoard key={g.id} view={g} rules move={darf && g.me ? (zug: unknown) => bitte({ a: 'spiel', id: g.id, zug }) : undefined} /></Suspense></main>;
   }
   if (v.mode === 'laden' && v.shop && Theke) {
     const darf = teile.runde!.du.rechte.handeln && !!cid, id = v.shop.id, geld = teile.bogen ? inCopper(teile.bogen.data.coins) / 100 : undefined;

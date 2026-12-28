@@ -20,6 +20,7 @@ import { useKlang } from '@/modules/klang/engine';
 import { laufenderKampf } from './lokal';
 import { heroBid, wish } from '@/modules/handel/aktionen';
 import { playPuzzle } from '@/modules/raetsel/store';
+import { loadTable, playMove, type Table } from '@/modules/raetsel/kneipe/tisch';
 import { zieheMit } from '@/core/gestalt';
 import { wildFrei, wildGrenzen, wildNein } from '@/modules/charaktere/gestaltRegeln';
 import { aendereBegleiter, werdeWieder, werdeZu } from '@/modules/charaktere/gestaltTaten';
@@ -72,9 +73,9 @@ async function sammle(): Promise<Quelle | null> {
   const runde = await getSetting<Runde | null>(RUNDE, null);
   if (!runde) return null;
   const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), cid = runde.campaignId ?? '';
-  const [own, monsters, campaign, stageEntity, map, combat, roll, rolls, chat, zettel] = await Promise.all([
+  const [own, monsters, campaign, stageEntity, map, combat, roll, rolls, chat, zettel, spiel] = await Promise.all([
     db.entities.where('campaignId').equals(cid).toArray() as Promise<Entity<any>[]>, openMonsters(cid), db.entities.get(cid), stage.entityId ? db.entities.get(stage.entityId) : undefined, stage.mode === 'karte' && stage.mapId ? db.entities.get(stage.mapId) : undefined,
-    laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}),
+    laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}), stage.mode === 'spiel' ? loadTable(runde.campaignId) : null,
   ]);
   const entities: Entity<any>[] = [...own, ...monsters];
   const all = entities.filter((e) => e.kind === 'character' && !e.deletedAt), party: Id[] = campaign?.data.party ?? [], characters = party.length ? all.filter((c) => party.includes(c.id)) : all;
@@ -92,7 +93,7 @@ async function sammle(): Promise<Quelle | null> {
     if (pic) bilder.set(x.id, pic);
   }
   const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;
-  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, wesen };
+  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, spiel, wesen };
 }
 
 // ------------------------------------------------------------------ picture of the map with the darkness baked in
@@ -228,6 +229,12 @@ export function starteLeitung(runde: Runde): () => void {
         const stage = await getSetting<StageState>('stage', STAGE_DEFAULT);
         if (stage.mode !== 'raetsel' || stage.entityId !== w.id) return;
         if (await playPuzzle(w.id, w.zug, name)) toast(`Die Gruppe hat das Rätsel gelöst, die letzte Hand hatte ${name}.`, { tone: 'gut' });
+        return;
+      }
+      case 'spiel': {
+        if (!rechte.spielen) return void nein(von, 'Gerade spielt die Spielleitung für dich.');
+        const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), t = stage.mode === 'spiel' ? await loadTable(r.campaignId) : null, platz = held && t?.id === w.id ? t.seats.find((x) => x.entityId === held.id) : undefined;
+        if (t && platz && !(await playMove(r.campaignId, t.id, platz.id, w.zug))) nein(von, 'Das geht gerade nicht.');
         return;
       }
       case 'kauf': case 'gebot': {

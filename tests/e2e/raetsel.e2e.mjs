@@ -83,9 +83,8 @@ export default async ({ open, ok: check }) => {
   ok('trap from the generator opens', (await page.locator('.rz-ablauf li').count()) === 1);
   await page.evaluate(() => { location.hash = '#/m/raetsel?ansicht=verse'; }); await page.waitForSelector('.rz-schriftrolle');
   await page.getByRole('button', { name: 'Antwort', exact: true }).click(); await t.shot('verse');
-  await page.evaluate(() => { location.hash = '#/m/raetsel?ansicht=spiele'; }); await page.waitForSelector('.rz-filz');
-  await page.getByRole('button', { name: 'Würfeln', exact: true }).click(); await page.waitForTimeout(300); await t.shot('drachenauge');
-  await page.getByRole('button', { name: 'Schloss knacken' }).click(); await page.getByRole('button', { name: 'Dietrich ansetzen' }).click(); await page.waitForTimeout(300); await t.shot('schloss');
+  await page.evaluate(() => { location.hash = '#/m/raetsel?ansicht=spiele'; }); await page.waitForSelector('.kn-deckel');
+  await page.getByRole('button', { name: /Schloss knacken/ }).click(); await page.getByRole('button', { name: 'Dietrich ansetzen' }).click(); await page.waitForTimeout(300); await t.shot('schloss');
   ok('no console errors', !t.errors.length);
   const m = await open('#/m/raetsel', { width: 400, height: 800 });
   await m.page.waitForSelector('.rz-regal button'); await m.page.waitForTimeout(400); await m.shot('mobil');

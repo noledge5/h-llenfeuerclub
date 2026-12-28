@@ -138,3 +138,8 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Zum ganzen Bild gehört ein Ausschnitt fürs Gesicht. | Hochkante Porträts zeigen auf runden Marken sonst die Brust statt das Gesicht. |
 | 28.12.2026 | Eigene Porträts werden beim Hochladen neu gespeichert, höchstens 2048 Pixel. | ComfyUI schreibt den Prompt in die Datei. Der soll nicht mit dem Bild zu den Spielenden wandern. |
 | 28.12.2026 | Eine gemalte Figur bleibt am 3D-Tisch stehen, auch wenn ein eigenes Bild da ist. | Eine Miniatur mit Körper wirkt dort besser als eine flache Münze. |
+| 28.12.2026 | Kneipenspiele laufen an einem gemeinsamen Tisch: sieben Spiele, zwei bis sechs Plätze, gespielt am Rechner, auf dem Handy oder von selbst. Schloss knacken bleibt ein Spiel für eine Person. | Ein Rahmen für alle Spiele hält Porträts, Einsatz, Bühne und Rücknahme gleich, und jedes neue Spiel braucht nur seine Regeln und ein Bild. |
+| 28.12.2026 | Der Wirt und andere Gäste entscheiden aus derselben Ansicht wie ein Mensch auf ihrem Platz. | So können sie nicht unter fremde Becher schauen, und wer verliert, hat ehrlich verloren. |
+| 28.12.2026 | Einsätze ändern die Geldbeutel erst, wenn die Spielleitung am Ende verbucht. Gebucht wird nur bei Helden, alles oder nichts, mit Rückgängig. | Dauerhafte Folgen bestätigt die Spielleitung. Gäste haben in der App keinen Geldbeutel. |
+| 28.12.2026 | Statt eines Trinkspiels gibt es die Höllensuppe. | Die App läuft in einer Schulgruppe. |
+| 28.12.2026 | Das laufende Spiel liegt in den Einstellungen der Kampagne und nicht als Eintrag. | Niemand sucht nach den Würfeln von letzter Woche. In der Sicherung einer einzelnen Kampagne fehlt es deshalb, in der Gesamtsicherung nicht. |

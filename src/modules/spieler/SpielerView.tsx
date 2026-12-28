@@ -3,8 +3,10 @@ import { useEntities, useEntity, useSetting } from '@/core/hooks';
 import { setStage, type StageState, useStage } from '@/core/stage';
 import { navigate } from '@/core/router';
 import { toast, useApp } from '@/core/store';
+import { loadTable, showGame } from '@/modules/raetsel/kneipe/tisch';
 import type { Id, Kind } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, EntityPicker, Field, IconButton, ImagePicker, Meter, Modal, Page, PageHead, Panel, Select, TextArea, TextInput, Toggle } from '@/ui';
+import Beer from '~icons/game-icons/beer-stein';
 import Table from '~icons/game-icons/round-table';
 import Bell from '~icons/lucide/bell-ring';
 import Black from '~icons/lucide/monitor-off';
@@ -63,6 +65,7 @@ function Regie() {
       <Button icon={Scroll} pressed={m === 'handout'} onClick={() => setWahl('handout')}>Handout</Button>
       <Button icon={Mask} pressed={m === 'dialog'} onClick={() => setWahl('dialog')}>Gespräch</Button>
       <Button icon={Puzzle} pressed={m === 'raetsel'} onClick={() => setWahl('raetsel')}>Rätsel</Button>
+      <Button icon={Beer} pressed={m === 'spiel'} onClick={() => void (async () => { if (await loadTable(campaignId)) await showGame(); else navigate('m/raetsel?ansicht=spiele'); })()}>Kneipenspiel</Button>
       <Button icon={Shop} pressed={m === 'laden'} onClick={() => setWahl('laden')}>Laden</Button>
       <Button icon={Castle} pressed={m === 'festung'} onClick={() => setWahl('festung')}>Festung</Button>
       <Button icon={Galleon} pressed={m === 'schiff'} onClick={() => setWahl('schiff')}>Schiff</Button>

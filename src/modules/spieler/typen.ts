@@ -5,13 +5,14 @@ import type { Move } from '@/modules/raetsel/moves';
 import type { FernBlock, FernWunsch, TeilFern } from './fern';
 
 /** What a player may do. The game master sets a default for everybody and exceptions per person. */
-export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean; handeln: boolean }
-export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true, handeln: true };
+export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean; spielen: boolean; handeln: boolean }
+export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true, spielen: true, handeln: true };
 export const RECHTE_TEXT: { id: keyof Rechte; name: string; text: string }[] = [
   { id: 'bewegen', name: 'Figur bewegen', text: 'Eigene Figur auf der Karte ziehen, so weit sie laufen kann' },
   { id: 'wuerfeln', name: 'Würfeln', text: 'Proben und Schaden vom eigenen Bogen aus würfeln' },
   { id: 'bogen', name: 'Bogen ändern', text: 'Trefferpunkte, Zauberplätze und Ressourcen selbst abstreichen' },
   { id: 'raetseln', name: 'Rätsel lösen', text: 'Räder, Hebel und Steine auf der Bühne selbst bedienen' },
+  { id: 'spielen', name: 'Mitspielen', text: 'Bei Kneipenspielen selbst würfeln, bieten und Karten legen' },
   { id: 'handeln', name: 'Einkaufen', text: 'Im Laden auf der Bühne Waren vormerken und bei Auktionen bieten' },
   { id: 'notizen', name: 'Notizen teilen', text: 'Einträge für die ganze Gruppe schreiben' },
 ];
@@ -53,7 +54,7 @@ export type Wunsch =
   | { a: 'zug'; mapId: Id; tokenId: Id; x: number; y: number } | { a: 'ping'; mapId: Id; x: number; y: number }
   | { a: 'bogen'; d: BogenWunsch } | { a: 'figur'; characterId: Id | null } | { a: 'notiz'; titel: string; text: string }
   | { a: 'gestalt'; id: Id | null } | { a: 'begleiter'; id: Id; schaden?: number; heilung?: number }
-  | { a: 'raetsel'; id: Id; zug: Move } | { a: 'kauf'; id: Id; ware: Id; qty?: number } | { a: 'gebot'; id: Id; betrag: number } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] } | { a: 'fern'; key: string } | { a: 'f'; d: FernWunsch };
+  | { a: 'raetsel'; id: Id; zug: Move } | { a: 'spiel'; id: string; zug: unknown } | { a: 'kauf'; id: Id; ware: Id; qty?: number } | { a: 'gebot'; id: Id; betrag: number } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] } | { a: 'fern'; key: string } | { a: 'f'; d: FernWunsch };
 export interface BogenWunsch { schaden?: number; heilung?: number; tempHp?: number; platz?: { stufe: number; used: number }; ressource?: { id: Id; used: number }; tod?: { success: number; fail: number }; konzentration?: string | null; inspirationWeg?: boolean; zustand?: { id: string; an: boolean } }
 /** Messages of the game master's browser to one player. */
 export type Ansage =

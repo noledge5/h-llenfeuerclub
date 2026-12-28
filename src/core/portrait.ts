@@ -57,6 +57,11 @@ export async function setPortrait(id: Id, file: Blob, cut?: FaceCut): Promise<()
   const name = e?.name ?? 'Bild', a = await saveAsset(whole, { name: `${name} (eigenes Bild)`, tags: ['Porträt'] }), b = await saveAsset(face, { name: `${name} (Gesicht)`, tags: ['Porträt'] });
   return put(id, { image: a.id, face: b.id, faceCut: c }, b.id);
 }
+/** A face for somebody without an entry of their own, a guest at the tavern table for example. */
+export async function saveFace(file: Blob, name: string): Promise<Id> {
+  const img = await createImageBitmap(file), q = cutSquare(img.width, img.height, guessCut(img.width, img.height)), face = await paint(img, q.x, q.y, q.side, q.side, 512, 512); img.close();
+  return (await saveAsset(face, { name: `${name} (Gesicht)`, tags: ['Porträt'] })).id;
+}
 /** Back to the painted figure or the generated picture. */
 export async function clearPortrait(id: Id): Promise<() => Promise<void>> {
   const e = await db.entities.get(id), f = (e?.data as any)?.figureId ? await db.entities.get((e!.data as any).figureId) : undefined;

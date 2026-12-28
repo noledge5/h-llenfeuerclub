@@ -267,6 +267,15 @@ export function puzzleForPlayers<V>(e: Entity<any>, device: V): PublicPuzzle<V> 
   return { id: e.id, name: e.name, intro: d.intro, hints: (d.hints ?? []).filter((h: any) => h.shown && h.text).map((h: any) => h.text), solved: !!d.solved, consequence: d.solved ? d.consequence : undefined, picture: d.picture, device };
 }
 
+// ------------------------------------------------------------------ tavern games
+
+/** A tavern game as one seat sees it, or as everybody does (`me` = null). `board` comes from the `view` of the game: covered dice and cards are only in it for the one who holds them. */
+export interface PublicGame<V = any> { id: string; game: string; seats: { id: string; name: string; image?: Id | null }[]; me: string | null; turn: string[]; stake?: string; say: string[]; over: string[] | null; board: V }
+/** Which seat the house plays, how bold it is and what a check adds stays at home. */
+export function gameForPlayers<V>(t: { id: string; game: string; seats: { id: string; name: string; image?: Id | null }[]; say: string[] }, me: string | null, more: { turn: string[]; stake?: string; over: string[] | null; board: V }): PublicGame<V> {
+  return { id: t.id, game: t.game, seats: t.seats.map((s) => ({ id: s.id, name: s.name, image: s.image ?? null })), me, say: t.say.slice(-5), ...more };
+}
+
 // ------------------------------------------------------------------ shops and strongholds on the stage
 
 /** A shop as the group sees it, drawn up by the trade module: prices that hold right now, nothing from under the counter. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftEntity } from '@/core/db';
+import { openTable } from '@/modules/raetsel/kneipe/tisch';
 import { STAGE_DEFAULT, stageForPlayers, type StageState } from '@/core/stage';
 import type { Entity, Kind, MapData, Wall } from '@/core/types';
 import { clearLine, combatForPlayers, crosses, forPlayers, groupSees, isUncovered, mapForDevice, mapForPlayers, rollForPlayers } from '@/core/visibility';
@@ -91,6 +92,11 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     expect(teileFuer('p1', quelle({ mode: 'schiff', entityId: 'hilde' })).buehne.ship).toEqual({ id: 'hilde', name: 'Trotzige Hilde', motto: 'Rückwärts', type: 'segler', color: '#a83a3a', hull: 0.5, sail: 0.5, ram: undefined, figure: undefined, place: 'fahrt' });
     expect(teileFuer('p1', quelle({ mode: 'festung', entityId: 'burg' })).buehne.stronghold).toEqual({ id: 'burg', name: 'Rabenwacht', type: 'Burg', motto: 'Undicht', color: undefined, besieged: true, buildings: [{ type: 'mauer', level: 2, damage: 10 }] });
     expect(teileFuer('p1', quelle({ mode: 'titel', entityId: 'laden' })).buehne.shop).toBeUndefined();
+  });
+  it('beim Kneipenspiel sieht jede Person nur unter ihren eigenen Becher', () => {
+    const platz = (id: string, entityId?: string) => ({ id, name: id, entityId, auto: !entityId, mut: '2' as const, bonus: 4242, guard: 9999 }), t = openTable({ campaignId: 'c', game: 'becher', seats: [platz('a', 'mira'), platz('b', 'tarek'), platz('w')], stake: { gold: 2, text: '' } }); t.s.dice = { a: [1, 1, 2], b: [7331], w: [9999] };
+    const g = teileFuer('p1', quelle({ mode: 'spiel' }, { spiel: t })).buehne.game!; expect(g.me).toBe('a'); expect(g.board.mine).toEqual([1, 1, 2]); expect(g.board.counts).toEqual({ a: 3, b: 1, w: 1 }); expect(JSON.stringify(g)).not.toMatch(/7331|9999|4242/);
+    expect(teileFuer('p3', quelle({ mode: 'spiel' }, { spiel: t })).buehne.game).toMatchObject({ me: null, board: { mine: null } }); expect(teileFuer('p1', quelle({ mode: 'titel' }, { spiel: t })).buehne.game).toBeUndefined();
   });
   it('ein Kampf-Replay verrät seinen Namen nicht', () => {
     const v = teileFuer('p1', quelle({ mode: 'replay', replay: { id: 'k', steuer: { ms: 0, at: 0, an: true, tempo: 1 } } })).buehne; expect(v.title).toBe('Der Kampf, noch einmal'); expect(v.replay?.id).toBe('k');

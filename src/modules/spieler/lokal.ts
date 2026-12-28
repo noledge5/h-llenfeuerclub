@@ -4,6 +4,7 @@ import { STAGE_DEFAULT, stageForPlayers, type StageState, type StageView } from 
 import type { Entity, Id } from '@/core/types';
 import { combatForPlayers, type PublicRoll } from '@/core/visibility';
 import { publicPuzzle } from '@/modules/raetsel/moves';
+import { loadTable, publicGame } from '@/modules/raetsel/kneipe/tisch';
 import { umfeld } from '@/modules/handel/umfeld';
 import { ortFuer } from './projektion';
 import { WURF } from './boot';
@@ -19,6 +20,6 @@ export async function ladeBuehne(campaignId: Id | null): Promise<StageView> {
   const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), roll = await getSetting<PublicRoll | null>(WURF, null);
   const [campaign, entity] = await Promise.all([campaignId ? db.entities.get(campaignId) : undefined, stage.entityId ? db.entities.get(stage.entityId) : undefined]);
   const find = await umfeld(entity);
-  return stageForPlayers(stage, { campaign, entity, roll, ...ortFuer(entity, campaign, find), puzzle: publicPuzzle(entity), combat: combatForPlayers(await laufenderKampf(campaignId, stage.mapId)) });
+  return stageForPlayers(stage, { campaign, entity, roll, ...ortFuer(entity, campaign, find), puzzle: publicPuzzle(entity), game: stage.mode === 'spiel' ? publicGame(await loadTable(campaignId)) : null, combat: combatForPlayers(await laufenderKampf(campaignId, stage.mapId)) });
 }
 export const useBuehne = (campaignId: Id | null) => useLiveQuery(() => ladeBuehne(campaignId), [campaignId]);

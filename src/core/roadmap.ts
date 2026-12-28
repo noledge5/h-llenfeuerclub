@@ -12,7 +12,7 @@ export const PLANNED: PlannedModule[] = [
   { id: 'quests', area: 'planen', order: 20, title: 'Quests & Journal', tagline: 'Ziele, Belohnungen, Hinweise', phase: 2 },
   { id: 'begegnungen', area: 'planen', order: 30, title: 'Begegnungen', tagline: 'Gegner wählen, Schwierigkeit prüfen', phase: 5 },
   { id: 'handouts', area: 'planen', order: 40, title: 'Handouts & Dialoge', tagline: 'Briefe, Steckbriefe, Gespräche', phase: 2 },
-  { id: 'raetsel', area: 'planen', order: 50, title: 'Rätsel & Fallen', tagline: 'Schlösser, Runen, Druckplatten', phase: 8 },
+  { id: 'raetsel', area: 'planen', order: 50, title: 'Rätsel & Fallen', tagline: 'Schlösser, Fallen, Kneipenspiele', phase: 8 },
   { id: 'welt', area: 'welt', order: 10, title: 'Weltenbuch', tagline: 'Orte, Götter, Reiche, Legenden', phase: 2 },
   { id: 'personen', area: 'welt', order: 20, title: 'Personen', tagline: 'Motive, Geheimnisse, Beziehungen', phase: 2 },
   { id: 'fraktionen', area: 'welt', order: 30, title: 'Fraktionen', tagline: 'Einfluss, Ruf und Feindschaften', phase: 2 },
