@@ -189,7 +189,7 @@ export function heile(s: CombatState, id: Id, betrag: number, von?: string): Sch
   if (!c || !plus) return nur(s);
   const hp = Math.min(c.maxHp, c.hp + plus), wach = c.hp <= 0;
   const n: Combatant = { ...c, hp, dead: false, fled: false, stable: false, ...(wach ? { deathSaves: { success: 0, fail: 0 }, conditions: c.conditions.filter((z) => z.id !== 'bewusstlos') } : {}) };
-  const events: Ereignis[] = [{ type: 'creature.healed', payload: { combatantId: id, entityId: c.entityId, tokenId: c.tokenId, name: c.name, amount: hp - c.hp, hp, maxHp: c.maxHp } }];
+  const events: Ereignis[] = [{ type: 'creature.healed', payload: { combatantId: id, entityId: c.entityId, tokenId: c.tokenId, name: c.name, amount: hp - c.hp, hp, maxHp: c.maxHp, ...(von ? { by: von } : {}) } }];
   if (wach && c.conditions.some((z) => z.id === 'bewusstlos')) events.push({ type: 'creature.condition', payload: { entityId: c.entityId, tokenId: c.tokenId, name: c.name, condition: 'bewusstlos', on: false } });
   return { state: notiere(aendere(s, id, () => n), `${von ? `${von} heilt ${c.name}` : c.name}: ${hp - c.hp} TP geheilt${wach ? ', wieder auf den Beinen' : ''}.`, 'heilung'), events, hints: [] };
 }

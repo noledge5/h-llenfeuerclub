@@ -140,15 +140,16 @@ export function MapView({ mapId, role, characterId, interactive = true, data, lo
     return () => { off(); channel?.removeEventListener('message', far); };
   }, [mapId]);
 
+  const readMap = useMemo(() => (data && mapId.startsWith('film:') ? () => source.current : undefined), [!data, mapId]);
   const weather = map?.weather as WeatherKind | null | undefined, E = layers?.EffectLayer, W = layers?.WeatherLayer, k = map ? Math.min(34, 1500 / Math.max(map.w, map.h)) : 1, flatCam = useMemo<Camera>(() => ({ x: 0, y: 0, zoom: k }), [k]);
   return <div ref={host} className={`st-tisch ${role}`} data-werkzeug="auswahl" role="img" aria-label={role === 'dm' ? `Spieltisch: ${entity?.name ?? 'Karte'}` : 'Karte'}>
     {deep && map && size.w > 0 && <>
-      {E && <div className="st-quelle" aria-hidden style={{ width: map.w * k, height: map.h * k }}><E mapId={mapId} camera={flatCam} width={map.w * k} height={map.h * k} onFrame={(c: HTMLCanvasElement | null) => room.current?.effects(c)} onShake={(x: number, y: number) => room.current?.quake(x, y)} /></div>}
+      {E && <div className="st-quelle" aria-hidden style={{ width: map.w * k, height: map.h * k }}><E mapId={mapId} readMap={readMap} camera={flatCam} width={map.w * k} height={map.h * k} onFrame={(c: HTMLCanvasElement | null) => room.current?.effects(c)} onShake={(x: number, y: number) => room.current?.quake(x, y)} /></div>}
       {W && weather && weather !== 'klar' && <div className="st-wirkung" aria-hidden><W kind={weather} camera={WEATHER_CAM} width={size.w} height={size.h} /></div>}
     </>}
     {!deep && cam && size.w > 0 && <div className="st-wirkung" aria-hidden>
       {W && weather && weather !== 'klar' && <W kind={weather} camera={cam} width={size.w} height={size.h} />}
-      {E && <E mapId={mapId} camera={cam} width={size.w} height={size.h} />}
+      {E && <E mapId={mapId} readMap={readMap} camera={cam} width={size.w} height={size.h} />}
     </div>}
   </div>;
 }

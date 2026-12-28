@@ -92,6 +92,10 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     expect(teileFuer('p1', quelle({ mode: 'festung', entityId: 'burg' })).buehne.stronghold).toEqual({ id: 'burg', name: 'Rabenwacht', type: 'Burg', motto: 'Undicht', color: undefined, besieged: true, buildings: [{ type: 'mauer', level: 2, damage: 10 }] });
     expect(teileFuer('p1', quelle({ mode: 'titel', entityId: 'laden' })).buehne.shop).toBeUndefined();
   });
+  it('ein Kampf-Replay verrät seinen Namen nicht', () => {
+    const v = teileFuer('p1', quelle({ mode: 'replay', replay: { id: 'k', steuer: { ms: 0, at: 0, an: true, tempo: 1 } } })).buehne; expect(v.title).toBe('Der Kampf, noch einmal'); expect(v.replay?.id).toBe('k');
+    expect(teileFuer('p1', quelle({ mode: 'titel', replay: { id: 'k', steuer: { ms: 0, at: 0, an: true, tempo: 1 } } })).buehne.replay).toBeUndefined();
+  });
   it('geheimes Wissen einer Figur sieht nur sie', () => { const t = teileFuer('p2', quelle({})); expect(t.wissen.some((e) => e.id === 'nur-tarek')).toBe(true); expect(t.chat).toHaveLength(3); });
   it('geheime Würfe', () => { const r = { id: '1', expr: '1d20', total: 3, dice: [] }; expect(rollForPlayers({ ...r, secret: true })).toBe(null); expect(rollForPlayers(r)).toMatchObject({ total: 3 }); });
   it('unbekannte Felder und gelöschte Einträge', () => {

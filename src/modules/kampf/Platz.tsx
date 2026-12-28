@@ -8,6 +8,7 @@ import { toast } from '@/core/store';
 import { ABILITIES, conditionName, CONDITIONS, crLabel, DAMAGE_TYPES, damageName, mod, signed } from '@/core/rules';
 import type { Combatant, CombatState, DamageType, Entity, Id } from '@/core/types';
 import { Button, Chip, ConfirmButton, Drawer, Field, IconButton, Markdown, Modal, NumberInput, Segmented, Select, TextInput, Toggle } from '@/ui';
+import Film from '~icons/game-icons/film-spool';
 import Undo from '~icons/lucide/undo-2'; import Back from '~icons/lucide/skip-back'; import Next from '~icons/game-icons/fluffy-flame'; import Pause from '~icons/lucide/pause'; import Play from '~icons/lucide/play'; import Gear from '~icons/lucide/settings-2'; import Plus from '~icons/lucide/plus'; import Flag from '~icons/lucide/flag'; import MapI from '~icons/lucide/map';
 import Shield from '~icons/game-icons/checked-shield'; import Left from '~icons/lucide/chevron-left'; import Right from '~icons/lucide/chevron-right'; import Eye from '~icons/lucide/eye'; import EyeOff from '~icons/lucide/eye-off'; import Close from '~icons/lucide/x'; import Bksp from '~icons/lucide/delete'; import Brain from '~icons/game-icons/brain'; import Target from '~icons/lucide/crosshair';
 import { type Optionen, rueckgaengig, tu, type Tat, useAbgleich, useOptionen, useUndoZahl } from './aktionen';
@@ -16,6 +17,7 @@ import { gestaltAus, wildGrenzen, WILD } from '@/modules/charaktere/gestaltRegel
 import { creaturePicture } from '@/modules/bestiarium/muenze';
 import { ausBogen, ausWerten, type Quelle, rettung, type Zeile } from './aktionswerte';
 import { Ende } from './Ende';
+import { useHatFilm } from './filmTaten';
 import { GegnerWahl } from './GegnerWahl';
 import { rat } from './klug';
 import * as L from './logik';
@@ -41,7 +43,7 @@ export function Platz({ kampf }: { kampf: Entity<'combat'> }) {
   const [opt, setOpt] = useOptionen();
   const [zielId, setZiel] = useState<Id | null>(null), [blick, setBlick] = useState<Id | null>(null), [zeile, setZeile] = useState<{ z: Zeile; n: number } | null>(null);
   const [hints, setHints] = useState<L.Hinweis[]>([]), [dialog, setDialog] = useState<null | 'optionen' | 'dazu' | 'ende'>(null), [modus, setModus] = useState<'schaden' | 'heilen' | 'temp'>('schaden');
-  const undo = useUndoZahl(id), jetzt = useTakt(s.status === 'laeuft');
+  const film = useHatFilm(kampf), undo = useUndoZahl(id), jetzt = useTakt(s.status === 'laeuft');
   const pad = useRef<HTMLInputElement>(null);
   const akt = L.aktiv(s), da = L.finde(s, blick) ?? akt, ziel = L.finde(s, zielId);
   const naechste = s.combatants.find((c, i) => i > s.turn && L.lebt(c)) ?? s.combatants.find(L.lebt);
@@ -65,7 +67,7 @@ export function Platz({ kampf }: { kampf: Entity<'combat'> }) {
     <header className="kampf-band">
       <div className="kampf-runde"><small>Runde</small><b>{s.round}</b>{s.timeLimit ? <span>von {s.timeLimit}</span> : null}<time className={knapp ? 'knapp' : ''}>{uhr(zug)}</time></div>
       <Reihe s={s} ziel={zielId} onPick={(x) => setZiel(x === zielId ? null : x)} />
-      <div className="kampf-werkzeug"><IconButton icon={s.status === 'pause' ? Play : Pause} label={s.status === 'pause' ? 'Fortsetzen' : 'Pause'} onClick={() => void mache((x) => (x.status === 'pause' ? L.fortsetze(x) : L.pausiere(x)), { undo: false })} /><IconButton icon={Plus} label="Hinzufügen" onClick={() => setDialog('dazu')} /><IconButton icon={Gear} label="Vorschläge einstellen" onClick={() => setDialog('optionen')} />{s.mapId && <a className="knopf geist nur-icon" href={moduleHref('spieltisch', s.mapId)} aria-label="Karte öffnen" title="Karte öffnen"><MapI aria-hidden /></a>}</div>
+      <div className="kampf-werkzeug"><IconButton icon={s.status === 'pause' ? Play : Pause} label={s.status === 'pause' ? 'Fortsetzen' : 'Pause'} onClick={() => void mache((x) => (x.status === 'pause' ? L.fortsetze(x) : L.pausiere(x)), { undo: false })} /><IconButton icon={Plus} label="Hinzufügen" onClick={() => setDialog('dazu')} />{film && <IconButton icon={Film} label="Noch einmal ansehen, ab dieser Runde" onClick={() => { location.hash = `#/m/kampf/${id}?film=1&runde=${s.round}`; }} />}<IconButton icon={Gear} label="Vorschläge einstellen" onClick={() => setDialog('optionen')} />{s.mapId && <a className="knopf geist nur-icon" href={moduleHref('spieltisch', s.mapId)} aria-label="Karte öffnen" title="Karte öffnen"><MapI aria-hidden /></a>}</div>
     </header>
     <div className="kampf-feld">
       <Kreatur key={da.id} id={id} s={s} c={da} opt={opt} fremd={da.id !== akt.id} zeile={zeile?.z} onBack={() => setBlick(null)} mache={mache} onZeile={(z) => setZeile({ z, n: Date.now() })} onZiel={setZiel}>
@@ -185,7 +187,7 @@ function Protokoll({ s }: { s: CombatState }) { return <section className="kampf
 
 // ---------------------------------------------------------------- dialogs
 function Vorschlaege({ opt, set, onClose }: { opt: Optionen; set: (p: Partial<Optionen>) => void; onClose: () => void }) {
-  const T: [keyof Optionen, string][] = [['treffer', 'Treffer oder daneben vorschlagen (Wurf gegen RK)'], ['schadenDirekt', 'Nach einem Treffer gleich Schaden würfeln'], ['vorteil', 'Vorteil und Nachteil aus Zuständen'], ['konzentration', 'An Konzentration erinnern'], ['dauern', 'Zustände laufen nach ihren Runden ab'], ['wellen', 'Wellen kommen von selbst dazu'], ['moral', 'Moral der Gegner prüfen'], ['klug', 'Rat: Was tut der Gegner?'], ['gruppen', 'Gleiche Gegner teilen sich die Initiative']];
+  const T: [keyof Optionen, string][] = [['aufnehmen', 'Kämpfe aufzeichnen, damit ihr sie noch einmal ansehen könnt'], ['treffer', 'Treffer oder daneben vorschlagen (Wurf gegen RK)'], ['schadenDirekt', 'Nach einem Treffer gleich Schaden würfeln'], ['vorteil', 'Vorteil und Nachteil aus Zuständen'], ['konzentration', 'An Konzentration erinnern'], ['dauern', 'Zustände laufen nach ihren Runden ab'], ['wellen', 'Wellen kommen von selbst dazu'], ['moral', 'Moral der Gegner prüfen'], ['klug', 'Rat: Was tut der Gegner?'], ['gruppen', 'Gleiche Gegner teilen sich die Initiative']];
   return <Modal title="Vorschläge" onClose={onClose}><div className="stapel"><p>Die App schlägt nur vor. Was dich stört, schaltest du ab.</p>{T.map(([k, t]) => <Toggle key={k} checked={!!opt[k]} onChange={(v) => set({ [k]: v })}>{t}</Toggle>)}
     <Field label="Zeit je Zug in Sekunden" hint="0 heißt ohne Grenze. Danach wird die Uhr rot."><NumberInput label="Zeit je Zug" value={opt.zugzeit} min={0} step={15} onChange={(v) => set({ zugzeit: v })} /></Field><p className="leise">Tasten: N weiter, D Schaden, H heilen, U rückgängig.</p></div></Modal>;
 }

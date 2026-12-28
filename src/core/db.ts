@@ -121,6 +121,8 @@ export const restoreEntity = (id: Id) => db.entities.update(id, { deletedAt: nul
 export async function purgeEntity(id: Id) {
   await db.entities.delete(id);
   await db.versions.where('entityId').equals(id).delete();
+  // what a module keeps about one entry has its id at the end of the key (recording of a fight, for example)
+  await db.kv.bulkDelete((await db.kv.toCollection().primaryKeys()).filter((k) => k.endsWith(`:${id}`)));
 }
 
 export async function duplicateEntity<K extends Kind>(id: Id, patch: Partial<Entity<K>> = {}): Promise<Entity<K> | undefined> {

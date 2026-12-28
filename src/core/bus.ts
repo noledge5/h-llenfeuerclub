@@ -16,7 +16,7 @@ export interface BusEvents {
   'combat.turn': { combatId: Id; combatantId: Id; name: string; side: string };
   'combat.ended': { combatId: Id; rounds: number; victory?: boolean };
   'creature.damaged': { combatId?: Id; combatantId?: Id; entityId?: Id | null; tokenId?: Id | null; name: string; amount: number; type?: string; hp: number; maxHp: number; crit?: boolean; by?: string };
-  'creature.healed': { combatId?: Id; combatantId?: Id; entityId?: Id | null; tokenId?: Id | null; name: string; amount: number; hp: number; maxHp: number };
+  'creature.healed': { combatId?: Id; combatantId?: Id; entityId?: Id | null; tokenId?: Id | null; name: string; amount: number; hp: number; maxHp: number; by?: string };
   'creature.defeated': { combatId?: Id; combatantId?: Id; entityId?: Id | null; tokenId?: Id | null; name: string; side: string; xp?: number; cr?: number; boss?: boolean };
   'creature.condition': { entityId?: Id | null; tokenId?: Id | null; name: string; condition: string; on: boolean };
   'spell.cast': { spellId?: Id; name: string; casterId?: Id; mapId?: Id; from?: [number, number]; to?: [number, number]; effect?: string };

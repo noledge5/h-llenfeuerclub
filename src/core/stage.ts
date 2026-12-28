@@ -6,7 +6,7 @@ import { forPlayers, handoutForPlayers, type PublicCombat, type PublicPuzzle, ty
 
 /** What the players' screen (second window, beamer, player devices) shows. The game master changes it, everybody else only reads. */
 export interface StageState {
-  mode: 'titel' | 'karte' | 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung' | 'schiff' | 'pause' | 'schwarz';
+  mode: 'titel' | 'karte' | 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung' | 'schiff' | 'replay' | 'pause' | 'schwarz';
   mapId?: Id | null;
   /** picture asset */
   assetId?: Id | null;
@@ -20,16 +20,19 @@ export interface StageState {
   camera?: { x: number; y: number; zoom: number; turn?: number; tilt?: number; flat?: boolean; eye?: Id | null } | null;
   /** the map stands in space */
   raum?: boolean;
+  /** a fight is shown once more: which one, and where the game master's controls stand. Its own window reads the recording and filters it. */
+  replay?: Rueckschau;
   /** a scene card is on: which one, and how its picture moves */
   film?: Film & { id: Id };
   at: number;
 }
+export interface Rueckschau { id: Id; steuer: { ms: number; at: number; an: boolean; tempo: number; kurz?: boolean }; raum?: boolean; folgen?: boolean; arena?: boolean }
 export interface Film { fahrt: 'naeher' | 'rechts' | 'links' | 'still' }
 export const STAGE_DEFAULT: StageState = { mode: 'titel', showInitiative: true, showDice: true, at: 0 };
 export const useStage = () => useSetting<StageState>('stage', STAGE_DEFAULT)[0];
 export async function setStage(patch: Partial<StageState>) {
   // whoever shows something else ends the scene card
-  const next = { ...(await getSetting('stage', STAGE_DEFAULT)), ...(patch.mode ? { film: undefined } : {}), ...patch, at: Date.now() };
+  const next = { ...(await getSetting('stage', STAGE_DEFAULT)), ...(patch.mode ? { film: undefined, replay: undefined } : {}), ...patch, at: Date.now() };
   await setSetting('stage', next);
   emit('stage.changed', { mode: next.mode });
 }
@@ -62,6 +65,7 @@ export interface StageView {
   camera?: StageState['camera'];
   raum?: boolean;
   film?: Film;
+  replay?: Rueckschau;
   combat: PublicCombat | null;
   roll: PublicRoll | null;
   at: number;
@@ -94,6 +98,8 @@ export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; en
     case 'laden': return { ...view, title: name, shop: ctx.shop?.id === e?.id ? ctx.shop : undefined };
     case 'festung': return { ...view, title: name, text: s.text, night: ctx.night, stronghold: ctx.stronghold?.id === e?.id ? ctx.stronghold : undefined };
     case 'schiff': return { ...view, title: name, text: s.text, night: ctx.night, ship: ctx.ship?.id === e?.id ? ctx.ship : undefined };
+    // the name of a fight may tell too much („Hinterhalt des Grafen“)
+    case 'replay': return { ...view, title: s.title ?? 'Der Kampf, noch einmal', replay: s.replay };
     case 'pause': return { ...view, title: s.title, text: s.text };
     default: return view;
   }

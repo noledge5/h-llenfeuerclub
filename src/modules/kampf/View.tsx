@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { deleteEntity, restoreEntity } from '@/core/db';
 import { roll } from '@/core/dice';
 import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks';
@@ -7,23 +7,27 @@ import { moduleHref, navigate } from '@/core/router';
 import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, IconButton, LinkButton, NumberInput, Page, PageHead, Panel, Toggle } from '@/ui';
-import Swords from '~icons/game-icons/crossed-swords'; import Dice from '~icons/game-icons/dice-twenty-faces-twenty'; import Flame from '~icons/game-icons/fluffy-flame'; import Tomb from '~icons/game-icons/tombstone'; import Close from '~icons/lucide/x'; import Plus from '~icons/lucide/plus';
+import Swords from '~icons/game-icons/crossed-swords'; import Dice from '~icons/game-icons/dice-twenty-faces-twenty'; import Flame from '~icons/game-icons/fluffy-flame'; import Film from '~icons/game-icons/film-spool'; import Tomb from '~icons/game-icons/tombstone'; import Close from '~icons/lucide/x'; import Plus from '~icons/lucide/plus';
 import { bereiteKampf, tu, useAktiverKampf } from './aktionen';
 import { Bilanz } from './Ende';
+import { useHatFilm } from './filmTaten';
 import { GegnerWahl } from './GegnerWahl';
 import * as L from './logik';
 import { Medaillon, nummer } from './Medaillon';
 import { Dazu, Platz } from './Platz';
 import './kampf.css';
 
+const Replay = lazy(() => import('./Replay'));
+
 export default function KampfView({ id, query }: ModuleViewProps) {
   const e = useEntity<'combat'>(id), aktiv = useAktiverKampf();
   const neu = query.get('neu') === '1';
-  const k = id ? e : neu ? undefined : aktiv;
+  const k = id ? e : neu ? undefined : aktiv, film = useHatFilm(k);
   if (id && !e) return null;
   if (!k) return <Start laufend={aktiv} />;
+  if (query.get('film') === '1' && k.data.status !== 'vorbereitung') return <Suspense fallback={null}><Replay key={k.id} kampf={k} runde={Number(query.get('runde')) || undefined} /></Suspense>;
   if (k.data.status === 'vorbereitung') return <Vorbereitung key={k.id} kampf={k} />;
-  if (k.data.status === 'fertig') return <Rollen><PageHead icon={Tomb} title={k.name} lead={k.data.victory ? 'Die Gruppe hat gesiegt.' : 'Der Kampf ist vorbei.'} actions={<LinkButton href="#/m/kampf?neu=1" variant="haupt" icon={Swords}>Neuer Kampf</LinkButton>} /><Panel><Bilanz kampf={k} /></Panel></Rollen>;
+  if (k.data.status === 'fertig') return <Rollen><PageHead icon={Tomb} title={k.name} lead={k.data.victory ? 'Die Gruppe hat gesiegt.' : 'Der Kampf ist vorbei.'} actions={<>{film && <LinkButton href={`#/m/kampf/${k.id}?film=1`} variant="haupt" icon={Film}>Noch einmal ansehen</LinkButton>}<LinkButton href="#/m/kampf?neu=1" icon={Swords}>Neuer Kampf</LinkButton></>} /><Panel><Bilanz kampf={k} /></Panel></Rollen>;
   return <Platz key={k.id} kampf={k} />;
 }
 const Rollen = ({ children }: { children: React.ReactNode }) => <div className="kampf-rollen"><Page>{children}</Page></div>;

@@ -10,6 +10,8 @@ import { mod, SIZES } from '@/core/rules';
 import type { Combatant, CombatState, Entity, Id, MonsterData, Token } from '@/core/types';
 import * as L from './logik';
 import type { Reserve } from './typen';
+import { trefferAus } from './film';
+import { film, filmZurueck } from './filmTaten';
 
 /** Applies the pure rules to the database, writes through to characters and tokens, tells the bus. */
 export type Tat = (s: CombatState) => L.Schritt | CombatState;
@@ -28,6 +30,7 @@ export async function tu(id: Id, tat: Tat, o: { undo?: boolean } = {}): Promise<
     await schreibeDurch(e.data, step.state);
     out = step;
   });
+  if (out) void film(id, { treffer: (out as L.Schritt).events.map((ev) => trefferAus(ev.type, ev.payload)).filter((t) => !!t) });
   if (out) for (const ev of (out as L.Schritt).events) emit(ev.type, { combatId: id, ...ev.payload } as any, campaign);
   return out;
 }
@@ -39,7 +42,8 @@ async function merke(e: Entity<'combat'>) {
   if (keys.length > UNDO_MAX) await db.versions.bulkDelete(keys.sort((a, b) => a - b).slice(0, keys.length - UNDO_MAX));
 }
 export async function rueckgaengig(id: Id): Promise<boolean> {
-  return db.transaction('rw', db.entities, db.versions, async () => {
+  let ab = 0;
+  const ok = await db.transaction('rw', db.entities, db.versions, async () => {
     const e = (await db.entities.get(id)) as Entity<'combat'> | undefined;
     const last = (await db.versions.where('entityId').equals(id).sortBy('id')).pop();
     if (!e || !last) return false;
@@ -47,11 +51,14 @@ export async function rueckgaengig(id: Id): Promise<boolean> {
     const next: CombatState = { ...data, log: e.data.log.slice(0, logLen) };
     await db.entities.put({ ...e, data: next, updatedAt: Date.now() });
     await db.versions.delete(last.id!);
+    ab = last.at;
     await schreibeDurch(e.data, next);
     for (const c of e.data.combatants) if (c.gestalt?.kostet && c.entityId && next.combatants.find((x) => x.id === c.id)?.gestalt?.id !== c.gestalt.id && !(last.snapshot.data as any).combatants.some((x: Combatant) => x.gestalt?.id === c.gestalt!.id))
       await updateEntity<'character'>(c.entityId, (h) => { h.data.resources = h.data.resources?.map((r) => (r.id === 'wilde-gestalt' ? { ...r, used: Math.max(0, r.used - 1) } : r)); });
     return true;
   });
+  if (ok) await filmZurueck(id, ab);
+  return ok;
 }
 export const useUndoZahl = (id?: Id) => useLiveQuery(() => (id ? db.versions.where('entityId').equals(id).count() : 0), [id]) ?? 0;
 
@@ -110,8 +117,8 @@ export function useAbgleich(e?: Entity<'combat'>) {
 }
 
 // ------------------------------------------------------------------ options, every suggestion can be switched off
-export interface Optionen { treffer: boolean; schadenDirekt: boolean; vorteil: boolean; konzentration: boolean; dauern: boolean; wellen: boolean; moral: boolean; klug: boolean; gruppen: boolean; zugzeit: number }
-export const OPTIONEN: Optionen = { treffer: true, schadenDirekt: true, vorteil: true, konzentration: true, dauern: true, wellen: true, moral: true, klug: true, gruppen: true, zugzeit: 0 };
+export interface Optionen { treffer: boolean; schadenDirekt: boolean; vorteil: boolean; konzentration: boolean; dauern: boolean; wellen: boolean; moral: boolean; klug: boolean; gruppen: boolean; aufnehmen: boolean; zugzeit: number }
+export const OPTIONEN: Optionen = { treffer: true, schadenDirekt: true, vorteil: true, konzentration: true, dauern: true, wellen: true, moral: true, klug: true, gruppen: true, aufnehmen: true, zugzeit: 0 };
 export function useOptionen(): [Optionen, (p: Partial<Optionen>) => void] {
   const [o, set] = useSetting<Partial<Optionen>>('kampf-optionen', {});
   return [{ ...OPTIONEN, ...o }, (p) => set({ ...o, ...p })];

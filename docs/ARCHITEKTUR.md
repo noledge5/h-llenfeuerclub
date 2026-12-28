@@ -61,6 +61,15 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Verwandelt wird mit `werdeZu` und `werdeWieder` (`charaktere/gestaltTaten.ts`), im Kampf mit `L.verwandle`. Figuren, Kampf und Bogen gleichen sich danach selbst ab.
 - Ein Begleiter ist eine Person mit `data.begleiter`. Beschworene Wesen haben keinen Eintrag, nur `begleiterVon` an Figur und Kämpfer. Wer Figuren bewegt, ruft danach `zieheMit` auf, damit Reiter und Reittier zusammenbleiben.
 
+## Aufzeichnung eines Kampfes
+
+- `kampf/film.ts` ist reine Rechnung: ein Anfangsbild (`Bild`) und Schritte (`FilmSchritt`) mit dem, was sich geändert hat, dazu Treffer, Wurf, Effekt und Zeilen. `bilder(film)` rechnet jedes Bild wieder aus.
+- `kampf/filmTaten.ts` schreibt mit. `tu` meldet Treffer mit Namen, `bootFilm` beobachtet Karte und Bögen, `rueckgaengig` schneidet. Fenster der Spielenden schreiben nie.
+- Schlüssel in `db.kv`: `kampf-film:<Kampagne>:<Kampf>` und `kampf-kulisse:<Kampagne>:<Kampf>` (die Karte ohne Figuren). `purgeEntity` löscht alles, was auf `:<id>` endet.
+- `kampf/Leinwand.tsx` zeigt den Film, `Replay.tsx` ist das Pult. Die Uhr ist ein `Steuer` (Stelle, Zeitpunkt, läuft, Tempo). Auf dem Beamer steht dasselbe `Steuer` in der Bühne (`mode: 'replay'`), so laufen beide Fenster gleich.
+- Für Spielende geht jedes Bild durch `combatForPlayers` und `mapForPlayers`, jeder Satz durch `satz(…, sichtbare)`.
+- Effekte und Klänge kommen über `showOnly` und `klangZu`, nie über den Bus. Sonst hielten andere Module den Rückblick für einen echten Kampf.
+
 ## Eigene Regeln
 
 Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Einträge der Arten `class`, `species`, `background` und `feat` mit `data.own: true` (Unterklasse: `class` mit `data.parent`). `charaktere/daten/eigene.ts` übersetzt sie in dieselbe Form wie die SRD-Tabellen und hält sie in `OWN` bereit, `charaktere/eigen.ts` zieht bestehende Bögen nach. Wer Regeln nachschlägt, nimmt `classRule`, `speciesRule`, `featRule` und bekommt beides. Nachgeschlagen wird über die ID, nie über den Namen.

@@ -44,6 +44,14 @@ export class FightMusic {
 export const fightMusic = new FightMusic();
 let sceneAt = 0;
 
+/** The sounds of a fight without the fight: for the replay, which must not tell the bus that somebody was hit. Same switches. */
+export async function klangZu(type: 'schaden' | 'tod' | 'effekt' | 'krit', p: { typ?: string; staerke?: number; krit?: boolean; held?: boolean; boss?: boolean; effect?: string; gut?: boolean }) {
+  if (type === 'krit') { if (await active('krit')) play(p.gut ? 'magie' : 'falle', { volume: 0.7 }); }
+  else if (type === 'schaden') { if (await active('schaden')) play(DAMAGE[p.typ as DamageType] ?? 'treffer', { volume: Math.min(1, 0.45 + (p.staerke ?? 0.2) * 0.8 + (p.krit ? 0.2 : 0)) }, 500); }
+  else if (type === 'tod') { if (await active('tod')) play(p.held ? 'herzschlag' : 'bruellen', { volume: p.boss ? 1 : 0.5 }); }
+  else if (await active('zauber')) play(await soundOf(p.effect), { volume: 0.8 }, 600);
+}
+
 export function listen() {
   on('combat.started', async (p) => {
     if (!(await active('kampf'))) return;

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRoute } from '@/core/router';
 import { useApp } from '@/core/store';
-import { Buehne, MapView } from './Buehne';
+import { Buehne, Filmbuehne, MapView } from './Buehne';
 import { useBuehne } from './lokal';
 import { Tischplatte, useTisch } from './Tischplatte';
 import { playPuzzle } from '@/modules/raetsel/store';
@@ -32,7 +32,7 @@ function Beamer() {
     return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('keydown', key); removeEventListener('dblclick', twice); document.removeEventListener('fullscreenchange', change); };
   }, []);
   return <div className={`rd-schirm${idle ? ' ruhig' : ''}`}>
-    {view && <Buehne view={view} onMove={(m) => { if (view.puzzle) void playPuzzle(view.puzzle.id, m); }} karte={view.mapId && tisch.an ? <Tischplatte mapId={view.mapId} /> : view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
+    {view && <Buehne view={view} onMove={(m) => { if (view.puzzle) void playPuzzle(view.puzzle.id, m); }} karte={view.replay && Filmbuehne ? <Suspense fallback={null}><Filmbuehne key={view.replay.id} {...view.replay} /></Suspense> : view.mapId && tisch.an ? <Tischplatte mapId={view.mapId} /> : view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}
     {hint && !idle && <p className="rd-vollbild"><kbd>F</kbd> für Vollbild</p>}
   </div>;
 }

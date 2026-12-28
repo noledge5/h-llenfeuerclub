@@ -121,3 +121,8 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Reißt die Konzentration ab, fragt die App, ob die Verwandlung endet. Bei 0 TP wechselt sie von selbst zurück, abschaltbar. | Das eine ist oft eine Ermessensfrage, das andere sagt die Regel. |
 | 28.12.2026 | Begleiter sind Personen der Kampagne, beschworene Wesen nur Figuren auf Zeit. | Ein Hund hat eine Geschichte, der vierte beschworene Wolf nicht. |
 | 28.12.2026 | Auf dem Handy wählen Spielende nur aus Gestalten, die am Bogen als bekannt markiert sind. | So bleibt das Bestiarium geheim. |
+| 28.12.2026 | Jeder Kampf wird aufgezeichnet, abschaltbar in „Vorschläge einstellen“. | Ob ein Kampf erzählenswert war, weiß man erst hinterher. |
+| 28.12.2026 | Die Aufzeichnung merkt sich nur, was sich ändert, und liegt neben dem Kampf in der Datenbank. | Sie bleibt klein und geht bei Sicherung, Kopie und endgültigem Löschen von selbst mit. |
+| 28.12.2026 | Rückgängig nimmt den Schritt auch aus der Aufzeichnung. | Gezeigt wird, was gegolten hat, nicht der Vertipper. |
+| 28.12.2026 | Auf dem Beamer läuft das Replay ohne Namen des Kampfes, ohne Verstecktes und ohne geheime Würfe. | Ein Rückblick darf nichts verraten, was am Abend geheim war. |
+| 28.12.2026 | Im Replay klingt und blitzt es nur beim Abspielen, nie beim Springen auf der Zeitleiste. | Sonst kämen zwanzig Treffer auf einmal. |

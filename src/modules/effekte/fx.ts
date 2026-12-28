@@ -15,6 +15,11 @@ const strip = (p: any) => Object.fromEntries(['effect', 'spellId', 'casterId', '
 /** The bus lives in one page, so the beamer window gets the effects over a channel. */
 export function relayEffects() { if (fxChannel) for (const type of FX_EVENTS) on(type, (payload) => fxChannel.postMessage({ type, payload: strip(payload) } satisfies FxMessage)); }
 
+/** Pictures only: a replay shows effects without telling the app that something happened. Goes to the layers with this map id, not over the bus. */
+const leinwaende = new Set<(type: FxEvent, p: any) => void>();
+export const showOnly = (type: FxEvent, p: any) => leinwaende.forEach((f) => f(type, p));
+export const onShowOnly = (f: (type: FxEvent, p: any) => void) => { leinwaende.add(f); return () => { leinwaende.delete(f); }; };
+
 /** "Am Spieltisch abspielen": plays where the table is open and once more as soon as it opens. */
 let waiting: { p: BusEvents['fx.play']; at: number } | null = null;
 export function playAtTable(p: BusEvents['fx.play']) { waiting = { p, at: Date.now() }; emit('fx.play', p); }

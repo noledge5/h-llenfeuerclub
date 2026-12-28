@@ -28,7 +28,7 @@ import { showShop } from '@/modules/handel/aktionen';
 import { showPuzzle } from '@/modules/raetsel/store';
 import { CHAT, RUNDE } from './boot';
 import { Auftritte } from './Auftritte';
-import { Buehne, MapView } from './Buehne';
+import { Buehne, Filmbuehne, MapView } from './Buehne';
 import { fernVon } from './fern';
 import { useBuehne } from './lokal';
 import { TischRegie } from './Tischplatte';
@@ -55,7 +55,7 @@ function Regie() {
   const campaignId = useApp((s) => s.campaignId), view = useBuehne(campaignId), stage = useStage(), maps = useEntities('map', { scope: 'kampagne' }) ?? [];
   const [wahl, setWahl] = useState<Art | null>(null), mapId = stage.mapId && maps.some((m) => m.id === stage.mapId) ? stage.mapId : maps[0]?.id, m = stage.mode;
   return <>
-    <div className="rd-rahmen"><div role="img" aria-label="Das sieht die Gruppe">{view && <Buehne view={view} moving={false} karte={view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}</div></div>
+    <div className="rd-rahmen"><div role="img" aria-label="Das sieht die Gruppe">{view && <Buehne view={view} moving={false} karte={view.replay && Filmbuehne ? <Suspense fallback={null}><Filmbuehne key={view.replay.id} {...view.replay} /></Suspense> : view.mapId && MapView ? <Suspense fallback={null}><MapView mapId={view.mapId} role="spieler" interactive={false} /></Suspense> : undefined} />}</div></div>
     <div className="rd-schalter" role="group" aria-label="Bühne">
       <Button icon={Title} pressed={m === 'titel'} onClick={() => void zeige({ mode: 'titel' })}>Titel</Button>
       <Button icon={MapIcon} pressed={m === 'karte'} disabled={!mapId} title={mapId ? undefined : 'Lege zuerst auf dem Spieltisch eine Karte an'} onClick={() => void zeige({ mode: 'karte', mapId })}>Karte</Button>

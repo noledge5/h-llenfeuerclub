@@ -9,6 +9,8 @@ import './spieler.css';
 
 /** Parts of other modules, loaded when they exist. The stage works without them. */
 const optional = (files: Record<string, () => Promise<any>>, name: string): ComponentType<any> | null => { const f = Object.values(files)[0]; return f ? lazy(async () => ({ default: (await f())[name] })) : null; };
+/** Fight shown once more. Only where the database is: beamer window and preview. */
+export const Filmbuehne = optional(import.meta.glob('../kampf/Leinwand.tsx'), 'Filmbuehne');
 export const MapView = optional(import.meta.glob('../spieltisch/MapView.tsx'), 'MapView');
 export const Handout = optional(import.meta.glob('../handouts/Handout.tsx'), 'Handout');
 export const PuzzleBoard = optional(import.meta.glob('../raetsel/Play.tsx'), 'PuzzleBoard');
@@ -86,6 +88,7 @@ function Ebene({ view, karte, moving, onMove }: { view: StageView; karte?: React
     case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`rd-dialog${view.text ? '' : ' stumm'}`}><div className="rd-gesicht"><Gesicht view={view} /></div><div className="rd-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
     case 'raetsel': { const p = view.puzzle; return <><Himmel view={view} moving={moving} />{p && PuzzleBoard ? <div className="rd-raetsel"><header><h1>{p.name}</h1>{p.intro && !p.solved && <p>{p.intro}</p>}</header><Suspense fallback={null}><PuzzleBoard key={p.id} puzzle={p} move={onMove} /></Suspense></div> : <div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div>}</>; }
     case 'laden': return <><Himmel view={view} moving={moving} />{view.shop && Theke ? <Suspense fallback={null}><Theke shop={view.shop} /></Suspense> : <div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div>}</>;
+    case 'replay': return karte ? <>{karte}</> : <><Himmel view={view} moving={moving} /><div className="rd-mitte lang"><h1>{view.title}</h1><p>Gleich zu sehen auf dem großen Bildschirm.</p></div></>;
     case 'schiff': return view.ship && Seestueck ? <Suspense fallback={null}><Seestueck view={view.ship} night={!!view.night} weather={view.campaign.weather} text={view.text} /></Suspense> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
     case 'festung': return view.stronghold && Panorama ? <Suspense fallback={null}><Panorama view={view.stronghold} night={!!view.night} weather={view.campaign.weather} text={view.text} /></Suspense> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
     case 'pause': return <><Himmel view={view} image={view.campaign.image} moving={moving} /><div className="rd-mitte"><span className="rd-linie" /><h1>{view.title ?? 'Gleich geht es weiter'}</h1>{view.text && <p>{view.text}</p>}<span className="rd-linie" /></div></>;
@@ -111,7 +114,7 @@ export function Wurf({ roll }: { roll: PublicRoll }) {
 
 /** Everything the group sees, in any size: all measures follow the frame. Draws only what is in `view`. */
 export function Buehne({ view, karte, moving = true, onMove }: { view: StageView; /** the map, drawn by the caller */ karte?: ReactNode; moving?: boolean; /** somebody touches the puzzle; without it the puzzle is only to look at */ onMove?: (m: Move) => void }) {
-  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.shop?.id, view.stronghold?.id, view.ship?.id, view.campaign, view.film]), [view]);
+  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.shop?.id, view.stronghold?.id, view.ship?.id, view.replay?.id, view.campaign, view.film]), [view]);
   const [old, setOld] = useState<{ key: string; view: StageView } | null>(null), last = useRef({ key, view });
   useEffect(() => { if (last.current.key === key) { last.current.view = view; return; } const before = last.current; last.current = { key, view }; setOld(before); const t = setTimeout(() => setOld(null), view.film ? 2600 : 1100); return () => clearTimeout(t); }, [key]);
   return <div className={`rd-buehne${view.film ? ' ist-film' : ''}`} data-art={view.mode}>

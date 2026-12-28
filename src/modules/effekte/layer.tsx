@@ -12,7 +12,7 @@ import { sound } from '@/core/sound';
 import type { EffectData, Id, MapData } from '@/core/types';
 import { mapForPlayers } from '@/core/visibility';
 import { type Camera, Engine, type Quality, QUALITY, type Vec } from './engine';
-import { damageShow, defeatShow, Echo, flourish, FX_EVENTS, fxChannel, type FxEvent, type FxMessage, healShow, resolveEffect, takeWaiting, tokenOf } from './fx';
+import { damageShow, defeatShow, Echo, flourish, FX_EVENTS, fxChannel, type FxEvent, type FxMessage, healShow, onShowOnly, resolveEffect, takeWaiting, tokenOf } from './fx';
 import './steps';
 import { WeatherField, weatherKind } from './weather';
 
@@ -29,8 +29,8 @@ export function fit(c: HTMLCanvasElement, w: number, h: number, q: Quality) {
   return dpr;
 }
 
-export interface EffectLayerProps { mapId?: Id | null; camera: Camera; width: number; height: number; /** hidden figures stay secret; found out by itself */ players?: boolean; /** draw rings for map.ping; the virtual tabletop draws its own */ pings?: boolean; /** px offsets while the table shakes. Default: moves the table element */ onShake?: (dx: number, dy: number) => void; /** the canvas after each picture, null when nothing is left to see. For views that show it elsewhere (3D). */ onFrame?: (c: HTMLCanvasElement | null) => void }
-export function EffectLayer({ mapId, camera, width, height, players, pings = false, onShake, onFrame }: EffectLayerProps) {
+export interface EffectLayerProps { mapId?: Id | null; camera: Camera; width: number; height: number; /** hidden figures stay secret; found out by itself */ players?: boolean; /** draw rings for map.ping; the virtual tabletop draws its own */ pings?: boolean; /** the map itself, when it is not an entry of the database (a replay). Then the layer listens to showOnly() alone. */ readMap?: () => MapData | undefined; /** px offsets while the table shakes. Default: moves the table element */ onShake?: (dx: number, dy: number) => void; /** the canvas after each picture, null when nothing is left to see. For views that show it elsewhere (3D). */ onFrame?: (c: HTMLCanvasElement | null) => void }
+export function EffectLayer({ mapId, camera, width, height, players, pings = false, onShake, onFrame, readMap: given }: EffectLayerProps) {
   const canvas = useRef<HTMLCanvasElement>(null), quality = useQuality(), reduced = useReducedMotion();
   const live = useRef({ camera, width, height, quality, onShake, onFrame }); live.current = { camera, width, height, quality, onShake, onFrame };
   const wake = useRef<() => void>(() => {});
@@ -54,11 +54,11 @@ export function EffectLayer({ mapId, camera, width, height, players, pings = fal
     };
     const run = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     wake.current = run;
-    const readMap = async (): Promise<MapData | undefined> => { const e = mapId ? await db.entities.get(mapId) : undefined; return e?.kind === 'map' ? (forPlayers ? mapForPlayers(e.data) : e.data) : undefined; };
+    const readMap = async (): Promise<MapData | undefined> => { if (given) return given(); const e = mapId ? await db.entities.get(mapId) : undefined; return e?.kind === 'map' ? (forPlayers ? mapForPlayers(e.data) : e.data) : undefined; };
     const start = (data: EffectData, o: { from?: Vec; to?: Vec; size?: number }) => { if (!dead) { engine.play(data, { ...o, size: o.size && Math.min(12, o.size) }); run(); } };
 
     const handle = async (type: FxEvent, p: any) => {
-      if (p.mapId && mapId && p.mapId !== mapId) return;
+      if ((given && p.mapId !== mapId) || (p.mapId && mapId && p.mapId !== mapId)) return;
       if (type === 'fx.play') {
         const fx = await resolveEffect(p.effect, p.size), to: Vec | undefined = p.to ?? p.from;
         if (!fx || dead) return;
@@ -87,9 +87,9 @@ export function EffectLayer({ mapId, camera, width, height, players, pings = fal
       else if (type === 'creature.defeated') defeatShow(engine, t, p, at);
       run();
     };
-    const off = FX_EVENTS.map((type) => on(type, (p) => void handle(type, p)));
+    const off = given ? [onShowOnly((type, p) => void handle(type, p))] : FX_EVENTS.map((type) => on(type, (p) => void handle(type, p)));
     const far = (e: MessageEvent<FxMessage>) => { if (FX_EVENTS.includes(e.data?.type)) void handle(e.data.type, e.data.payload); };
-    fxChannel?.addEventListener('message', far);
+    if (!given) fxChannel?.addEventListener('message', far);
     if (pings) off.push(on('map.ping', (p) => { if (mapId && p.mapId !== mapId) return; const c1 = p.color ?? '#ffc27a'; engine.play({ radius: 1, steps: [0, 420, 840].map((delay) => ({ type: 'schockwelle', delay, duration: 900, size: 1.8, count: 1, color: c1, color2: '#ffffff' })) }, { to: [p.x, p.y] }); if (p.by) engine.text(p.x, p.y - 0.6, p.by, { color: c1, size: 0.5, life: 2200 }); run(); }));
     const wait = setTimeout(() => { const w = !forPlayers && mapId ? takeWaiting(mapId) : null; if (w) void handle('fx.play', w); }, 700);
     return () => { dead = true; clearTimeout(wait); cancelAnimationFrame(raf); off.forEach((f) => f()); fxChannel?.removeEventListener('message', far); if (shake.power) move(0, 0); };
