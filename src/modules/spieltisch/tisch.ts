@@ -4,7 +4,7 @@ import { cellsIn, hits, outline, type Shape, type Template } from './flaechen';
 import { covered, paintFog, readExplored, SAMPLES, tracePolygon } from './nebel';
 import { cellAt, cellCenter, hexCenter, metres, neighbours, pathLength, reachable, snap, type DiagonalRule, type Reach } from './raster';
 import { blocked, DAYLIGHT, visibility, visibleFor, type Shine, type Viewer } from './sicht';
-import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, OBJECTS, pill, rgb, rgba, SIDE, sprite, stains, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
+import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, lookOf, NO_LOOK, OBJECTS, pill, rgb, rgba, SIDE, sprite, stains, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
 
 /** Screen px = (cell - camera) * zoom. */
 export interface Camera { x: number; y: number; zoom: number }
@@ -527,10 +527,10 @@ export class Tisch {
     for (const t of m.templates ?? []) this.drawTemplate(c, t, t.id === this.picked);
     for (const o of m.objects ?? []) { if (!this.known(o)) continue; const d = this.drag?.k === 'objekt' && this.drag.o.id === o.id ? this.drag.at : null; drawObject(c, d ? { ...o, x: d[0], y: d[1] } : o, !!o.hidden); }
     for (const t of this.visibleTokens()) {
-      const [x, y] = this.at(t), r = (t.size * 0.94) / 2, k = sprite(t, r * 2 * z * (this.f.width / this.W), this.tokenImage(t)), s = r * 1.4;
+      const [x, y] = this.at(t), r = (t.size * 0.94) / 2, look = m.plainLook ? NO_LOOK : lookOf(t), k = sprite(t, r * 2 * z * (this.f.width / this.W), this.tokenImage(t), look), s = r * 1.4;
       if (x + s < this.cam.x || y + s < this.cam.y || x - s > this.cam.x + this.W / z || y - s > this.cam.y + this.H / z) continue;
       if (t.aura?.size) { const a = t.size / 2 + t.aura.size, g = c.createRadialGradient(x, y, t.size / 2, x, y, a); g.addColorStop(0, rgba(t.aura.color, 0.34)); g.addColorStop(0.85, rgba(t.aura.color, 0.12)); g.addColorStop(1, rgba(t.aura.color, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, a, 0, 7); c.fill(); c.strokeStyle = rgba(t.aura.color, 0.55); c.lineWidth = 1.5 / z; c.stroke(); }
-      c.globalAlpha = t.hidden ? 0.5 : 1;
+      c.globalAlpha = t.hidden ? 0.5 : look.ghost ? 0.42 : 1;
       const up = t.elevation ? Math.min(0.28, Math.abs(t.elevation) / 60 + 0.1) : 0;
       c.drawImage(k, x - s, y - s - (t.elevation && t.elevation > 0 ? up : 0), s * 2, s * 2);
       if (t.rotation) { const a = ((t.rotation - 90) * Math.PI) / 180, px = x + Math.cos(a) * r * 1.02, py = y + Math.sin(a) * r * 1.02; c.fillStyle = '#ffe7ae'; c.strokeStyle = '#2b1a0a'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(px + Math.cos(a) * 0.17, py + Math.sin(a) * 0.17); c.lineTo(px + Math.cos(a + 2.2) * 0.13, py + Math.sin(a + 2.2) * 0.13); c.lineTo(px + Math.cos(a - 2.2) * 0.13, py + Math.sin(a - 2.2) * 0.13); c.closePath(); c.fill(); c.stroke(); }

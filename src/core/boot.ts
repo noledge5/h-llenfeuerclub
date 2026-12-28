@@ -1,5 +1,7 @@
 import { on } from './bus';
 import { db, getSetting, setSetting } from './db';
+import { startHomebrew } from './homebrew';
+import { adoptMarks } from './library';
 import { MODULES } from './registry';
 
 /** Bus events that go into the permanent log (statistics, session report). */
@@ -9,6 +11,7 @@ let done: Promise<void> | null = null;
 export const boot = () => (done ??= run());
 async function run() {
   on('*', (payload, msg) => { if (LOGGED.has(msg.type)) void db.log.add({ at: msg.at, campaignId: msg.campaignId, type: msg.type, payload, text: (payload as any).text ?? (payload as any).name, marked: (payload as any).marked }); });
+  startHomebrew();
   for (const m of MODULES) { try { m.boot?.(); } catch (e) { console.error(`boot ${m.id}`, e); } }
   for (const m of MODULES) for (const s of m.seeds ?? []) {
     try {
@@ -19,4 +22,7 @@ async function run() {
       await setSetting(key, s.version);
     } catch (e) { console.error(`seed ${s.id}`, e); }
   }
+  try {
+    if (!(await getSetting('bibliothek-umzug', false))) { await adoptMarks((await db.entities.where('kind').equals('campaign').toArray()).map((c) => c.id)); await setSetting('bibliothek-umzug', true); }
+  } catch (e) { console.error('Bibliothek', e); }
 }

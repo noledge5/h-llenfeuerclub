@@ -18,7 +18,7 @@ import { StatBlock } from './StatBlock';
 
 type Monster = Entity<'monster'>;
 type ListKey = 'traits' | 'actions' | 'bonusActions' | 'reactions' | 'lair' | 'legendary';
-const DMG = DAMAGE_TYPES.map((d) => ({ value: d.id, label: d.name }));
+const DMG = () => DAMAGE_TYPES.map((d) => ({ value: d.id, label: d.name }));
 const SOUNDS = ['schwert', 'pfeil', 'treffer', 'feuerball', 'feuer', 'eis', 'blitz', 'donner', 'magie', 'bruellen', 'falle', 'teleport', 'heilung'];
 const SOUND_NAMES: Record<string, string> = { schwert: 'Schwert', pfeil: 'Pfeil', treffer: 'Treffer', feuerball: 'Feuerball', feuer: 'Feuer', eis: 'Eis', blitz: 'Blitz', donner: 'Donner', magie: 'Magie', bruellen: 'Gebrüll', falle: 'Falle', teleport: 'Teleport', heilung: 'Heilung' };
 const Grid = ({ min = 130, children }: { min?: number; children: React.ReactNode }) => <div className="best-gitter" style={{ '--min': `${min}px` } as React.CSSProperties}>{children}</div>;
@@ -30,7 +30,7 @@ function DiceInput({ value, onChange, label }: { value?: string; onChange: (v: s
 }
 function DamageRows({ value, onChange, title }: { value?: Action['damage']; onChange: (v: Action['damage']) => void; title: string }) {
   const l = value ?? [];
-  return <div className="stapel" style={{ '--s': '6px' } as React.CSSProperties}>{l.map((d, i) => <div className="reihe" key={i} style={{ flexWrap: 'nowrap' }}><DiceInput label={title} value={d.dice} onChange={(dice) => onChange(l.map((x, k) => (k === i ? { ...x, dice } : x)))} /><Select label="Schadensart" value={d.type} options={DMG} onChange={(type) => onChange(l.map((x, k) => (k === i ? { ...x, type: type as DamageType } : x)))} /><IconButton size="klein" icon={Trash} label="Schaden entfernen" onClick={() => { const n = l.filter((_, k) => k !== i); onChange(n.length ? n : undefined); }} /></div>)}<Button size="klein" icon={Plus} onClick={() => onChange([...l, { dice: '1d6', type: 'wucht' }])}>{title}</Button></div>;
+  return <div className="stapel" style={{ '--s': '6px' } as React.CSSProperties}>{l.map((d, i) => <div className="reihe" key={i} style={{ flexWrap: 'nowrap' }}><DiceInput label={title} value={d.dice} onChange={(dice) => onChange(l.map((x, k) => (k === i ? { ...x, dice } : x)))} /><Select label="Schadensart" value={d.type} options={DMG()} onChange={(type) => onChange(l.map((x, k) => (k === i ? { ...x, type: type as DamageType } : x)))} /><IconButton size="klein" icon={Trash} label="Schaden entfernen" onClick={() => { const n = l.filter((_, k) => k !== i); onChange(n.length ? n : undefined); }} /></div>)}<Button size="klein" icon={Plus} onClick={() => onChange([...l, { dice: '1d6', type: 'wucht' }])}>{title}</Button></div>;
 }
 
 function ActionForm({ a, change, remove, move, plain, legendary }: { a: Action; change: (f: (a: Action) => void) => void; remove: () => void; move: (d: -1 | 1) => void; plain?: boolean; legendary?: boolean }) {

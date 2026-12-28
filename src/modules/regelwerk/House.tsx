@@ -6,6 +6,7 @@ import { Button, LinkButton, Toggle } from '@/ui';
 import Plus from '~icons/lucide/plus';
 import Stamp from '~icons/lucide/stamp';
 import { type Book, hrefOf } from './book';
+import { OwnRules } from './Eigenes';
 import { OwnIcon } from './Frontispiece';
 import type { Rule } from './types';
 
@@ -25,6 +26,7 @@ export function HouseRules({ book }: { book: Book }) {
     <h2>Eigene Zustände</h2>
     {book.conditions.length ? <div className="rw-siegel">{book.conditions.map((c) => <a key={c.id} href={hrefOf(c.id)} className="eigen" style={{ '--z': c.data.color } as CSSProperties}><OwnIcon id={c.data.icon} /><span>{c.name}</span></a>)}</div> : <p className="leise">Blutend, verflucht, durchnässt: Zustände, die es nur bei euch gibt.</p>}
     <div className="reihe"><Button icon={Plus} onClick={() => void condition()}>Zustand anlegen</Button></div>
+    <OwnRules campaign={campaign} />
   </article>;
 }
 function HouseRow({ rule, book }: { rule: Rule; book: Book }) {

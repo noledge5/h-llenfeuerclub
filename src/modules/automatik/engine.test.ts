@@ -2,11 +2,13 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createExample } from '@/beispiel';
 import { emit, on } from '@/core/bus';
 import { createEntity, db, updateEntity } from '@/core/db';
+import { setOwnDamage, setPowers } from '@/core/homebrew';
 import type { Entity, Id } from '@/core/types';
 import { setTracker, startTracker } from '@/modules/tracker/service';
 import { completeQuest, planCompletion } from '@/modules/quests/logic';
 import { beendeKampf, bereiteKampf, tu } from '@/modules/kampf/aktionen';
 import * as K from '@/modules/kampf/logik';
+import { change } from '@/modules/charaktere/teile';
 import { listenLiving } from '@/modules/personen/living';
 import { kannAusfuehren, useZettel } from './aktionen';
 import { type Automatik, lehneAb, macheRueckgaengig, nimmAn, probelauf, ruhe, schalte, setzeAn, startEngine, type Vorschlag } from './engine';
@@ -124,5 +126,17 @@ describe('switches and safety', () => {
     for (const t of AUSLOESER) { const p = await probelauf({ enabled: true, confirm: false, trigger: { event: t.id, filter: Object.fromEntries(t.filter.filter((x) => x.std !== undefined).map((x) => [x.id, x.std])) }, conditions: [], actions: [{ type: 'meldung', params: { text: '{name}' } }] }, cid); expect(p, t.id).toBeTruthy(); if (!t.bus.startsWith('map.')) expect(p!.ausloeser.ok, t.id).toBe(true); }
     const drache = await probelauf(fertigeRegeln()[0].data, cid); expect(drache!.zeilen.length).toBeGreaterThan(8);
     off(); expect(heard).toEqual([]); expect(JSON.stringify(await db.entities.toArray())).toBe(vorher);
+  });
+  it('homebrew: an own power runs dry, and an own damage type hits the group', async () => {
+    const party = (await get(cid)).data.party as Id[], h = await get(party[0]);
+    await updateEntity(h.id, (e: Entity<any>) => { e.data.resources = [...(e.data.resources ?? []), { id: 'eigen:mut', name: 'Mut', max: 1, used: 0, per: 'lang' }]; e.data.tempHp = 0; });
+    setOwnDamage([{ id: 'Heimweh', name: 'Heimweh', color: '#7d6bd6' }]); setPowers([{ id: 'eigen:mut', name: 'Mut', max: 1, per: 'lang' }]);
+    expect(satz({ trigger: { event: 'power.changed', filter: { powerId: 'eigen:mut', art: 'leer' } }, conditions: [], actions: [{ type: 'schaden', params: { expr: '3', type: 'Heimweh' } }] }, () => 'X')).toMatchObject({ wenn: '„Mut“ aufgebraucht ist', dann: 'der Gruppe 3 Heimwehschaden zufügen' });
+    await regel('Mutlos', { trigger: { event: 'power.changed', filter: { powerId: 'eigen:mut', art: 'leer' } }, actions: [{ type: 'schaden', params: { expr: '3', type: 'Heimweh', wer: 'ausloeser' } }, { type: 'kraft', params: { powerId: 'eigen:mut', delta: 1, wer: 'ausloeser' } }] });
+    const hp = (await get(h.id)).data.hp; let art: string | undefined; const off = on('creature.damaged', (p) => { art = p.type; });
+    await change(h.id, (d) => { for (const r of d.resources) if (r.id === 'eigen:mut') r.used = 1; }); await warte();
+    const [b] = await briefe('Mutlos'); expect(b).toBeTruthy(); await nimmAn(b.id); off();
+    expect((await get(h.id)).data.hp).toBe(hp - 3); expect(art).toBe('Heimweh'); expect((await get(h.id)).data.resources.find((r: any) => r.id === 'eigen:mut').used).toBe(0);
+    setOwnDamage(); setPowers();
   });
 });

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { emit } from '@/core/bus';
+import { emitPowers } from '@/core/homebrew';
 import { updateEntity } from '@/core/db';
 import { roll, type RollResult } from '@/core/dice';
 import { useAssetUrl } from '@/core/assets';
@@ -22,7 +23,12 @@ export function useDerived(e: Hero): { x: Derived; items: ItemMap } {
   return { items, x: useMemo(() => deriveCharacter(e, items), [e, items]) };
 }
 /** Every change of the sheet goes through here. The function may change the copy or return a new one. */
-export const change = (id: string, f: (d: CharacterData) => CharacterData | void) => updateEntity<'character'>(id, (e) => { const n = f(e.data); if (n) e.data = n; });
+export async function change(id: string, f: (d: CharacterData) => CharacterData | void) {
+  let before: CharacterData | undefined;
+  const e = await updateEntity<'character'>(id, (x) => { before = { ...x.data, resources: structuredClone(x.data.resources ?? []) }; const n = f(x.data); if (n) x.data = n; });
+  if (e && before) emitPowers(e, before, e.data);
+  return e;
+}
 
 export async function hurt(e: Hero, amount: number, crit = false) {
   if (!amount) return;

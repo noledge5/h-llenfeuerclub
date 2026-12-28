@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db, setSetting } from '@/core/db';
+import { adoptMarks } from '@/core/library';
 import type { Asset, Entity, Id, Kind, LogEntry } from '@/core/types';
 import { entitiesOf, isSnapshotKey, remapEntities, remapValue, settingsOf } from '../kampagnen/kopie';
 import { fromJson, toJson } from '../kampagnen/packen';
@@ -135,6 +136,8 @@ export async function importBackup(b: Backup, mode: ImportMode): Promise<{ campa
     if (logs.length) await db.log.bulkAdd(logs);
     for (const s of settings) if (mode === 'replace' || !(await db.kv.get(s.key))) await db.kv.put(s);
   });
+  // files of older versions carry stars and monster knowledge inside the library entries
+  await adoptMarks(campaigns);
   return { campaigns, written };
 }
 

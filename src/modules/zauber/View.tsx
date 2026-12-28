@@ -14,6 +14,7 @@ import Trash from '~icons/lucide/trash-2';
 import Wand from '~icons/lucide/wand-sparkles';
 import { createEntity, db, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks';
+import { setFavorite } from '@/core/library';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
 import { ABILITIES, DAMAGE_TYPES } from '@/core/rules';
@@ -92,7 +93,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
   const drop = async () => { await deleteEntity(s.id); navigate(moduleHref('zauber')); toast(`${s.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(s.id) } }); };
   return <div className={`zb-detail${edit && own ? ' breit' : ''}`}>
     <div className="zb-leiste"><LinkButton className="zb-zurueck" icon={Back} href={moduleHref('zauber')}>Liste</LinkButton><Button variant="haupt" icon={Swirl} onClick={() => setCast(true)}>Wirken</Button>
-      {own && <LinkButton icon={Pen} href={moduleHref('zauber', s.id, edit ? undefined : { bearbeiten: '1' })}>{edit ? 'Fertig' : 'Bearbeiten'}</LinkButton>}<Button icon={Copy} onClick={() => void copy()}>Variante</Button><IconButton icon={Star} label={s.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!s.favorite} onClick={() => void updateEntity(s.id, { favorite: !s.favorite }, { version: false })} />{own && <span className="rechts"><ConfirmButton icon={Trash} onConfirm={() => void drop()}>Löschen</ConfirmButton></span>}</div>
+      {own && <LinkButton icon={Pen} href={moduleHref('zauber', s.id, edit ? undefined : { bearbeiten: '1' })}>{edit ? 'Fertig' : 'Bearbeiten'}</LinkButton>}<Button icon={Copy} onClick={() => void copy()}>Variante</Button><IconButton icon={Star} label={s.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!s.favorite} onClick={() => void setFavorite(s)} />{own && <span className="rechts"><ConfirmButton icon={Trash} onConfirm={() => void drop()}>Löschen</ConfirmButton></span>}</div>
     {edit && own ? <div className="zb-zwei"><Werkstatt spell={s} /><div className="zb-vorschau"><Blatt spell={s} rules={rules} /></div></div> : <Blatt spell={s} rules={rules} />}
     {cast && <Wirken spell={s} data={forEdition(s, rules).data} onClose={() => setCast(false)} />}
   </div>;

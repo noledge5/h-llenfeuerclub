@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createEntity, deleteEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaign } from '@/core/hooks';
+import { setFavorite } from '@/core/library';
 import { navigate } from '@/core/router';
 import { toast } from '@/core/store';
 import { Button, ConfirmButton, EntityPicker, Field, IconButton, Select, TextArea, TextInput, Toggle } from '@/ui';
@@ -33,7 +34,7 @@ export function Article({ rule, book, edition }: { rule: Rule; book: Book; editi
       <I className="rw-wappen" aria-hidden />
       <div><p className="rw-rubrik">{c.title}</p><h1>{rule.name}</h1>{d.english && <p className="rw-englisch">englisch <i lang="en">{d.english}</i></p>}</div>
       <div className="rw-knoepfe">
-        <IconButton icon={Star} label={rule.favorite ? 'Aus den Favoriten nehmen' : 'Zu den Favoriten'} pressed={!!rule.favorite} className={rule.favorite ? 'rw-stern' : ''} onClick={() => void updateEntity(rule.id, { favorite: !rule.favorite }, { version: false })} />
+        <IconButton icon={Star} label={rule.favorite ? 'Aus den Favoriten nehmen' : 'Zu den Favoriten'} pressed={!!rule.favorite} className={rule.favorite ? 'rw-stern' : ''} onClick={() => void setFavorite(rule)} />
         <IconButton icon={Pen} label="Eigener Kommentar" pressed={note} onClick={() => setNote(!note)} />
       </div>
     </header>

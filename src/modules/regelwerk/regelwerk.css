@@ -78,3 +78,6 @@
   .regel-blatt { width: auto; padding: 0; box-shadow: none; background: #fff; font-size: 9.3pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .regel-blatt .spalten { columns: 3; } .regel-blatt h2 { font-size: 13pt; }
   @page { size: A4; margin: 9mm; }
 }
+
+.rw-eigenes { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; } .rw-eigenes li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .rw-eigenes li > .eingabe { flex: 1 1 170px; width: auto; min-width: 0; } .rw-eigenes .rw-rast { width: auto; } .rw-neu { flex: 0 1 240px; width: auto; }
+.rw-farbe { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--z) 55%, #fff), var(--z) 62%); box-shadow: inset 0 -4px 9px rgba(0, 0, 0, .45); position: relative; cursor: pointer; } .rw-farbe input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .rw-farbe:focus-within { outline: 2px solid var(--fokus, var(--bereich)); outline-offset: 2px; }

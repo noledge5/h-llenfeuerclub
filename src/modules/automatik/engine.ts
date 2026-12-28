@@ -50,7 +50,7 @@ async function platz(c: Kontext): Promise<{ mapId?: Id; x?: number; y?: number }
   const o = m?.objects?.find((x: any) => x.id === p.objectId) ?? m?.tokens?.find((x: any) => x.id === p.tokenId || (p.entityId && x.entityId === p.entityId));
   return { mapId, x: o?.x ?? (m ? m.w / 2 : undefined), y: o?.y ?? (m ? m.h / 2 : undefined) };
 }
-const EREIGNISWORTE: Record<string, string> = { runde: 'round', wurf: 'total', schaden: 'amount', stufe: 'level', zustand: 'status', text: 'text', schwelle: 'at' };
+const EREIGNISWORTE: Record<string, string> = { runde: 'round', wurf: 'total', schaden: 'amount', stufe: 'level', zustand: 'status', text: 'text', schwelle: 'at', kraft: 'power', rest: 'left' };
 /** '$wesen' becomes the thing itself or what belongs to it: the faction of a person, the place of a quest. undefined = nothing fits. */
 function fuerWen(c: Kontext, kinds: string[] = []): Id | undefined {
   const w = c.wesen; if (!w) return undefined;
@@ -79,6 +79,7 @@ export async function plane(d: Pick<AutomationData, 'actions'>, c: Kontext): Pro
     if (a.type === 'figur.zeigen') { a.params.mapId ||= ort.mapId; Object.assign(a.params, { x: ort.x, y: ort.y }); passt &&= !!a.params.mapId; }
     if (a.type === 'effekt') Object.assign(a.params, { mapId: ort.mapId, to: ort.x === undefined ? undefined : [ort.x, ort.y] });
     if (a.type === 'rettungswurf' && a.params.wer === 'ausloeser') a.params.characterId = c.payload.characterId ?? c.payload.entityId ?? (await lade(ort.mapId))?.data?.tokens?.find((t: any) => t.id === c.payload.tokenId)?.entityId;
+    if ((a.type === 'schaden' || a.type === 'kraft') && a.params.wer === 'ausloeser') { const { characterId, entityId, combatId, combatantId, tokenId } = c.payload; Object.assign(a.params, { characterId, entityId, combatId, combatantId, tokenId, mapId: ort.mapId }); passt &&= !!(characterId ?? entityId ?? combatantId ?? tokenId); }
     if (a.type === 'phase') { const pct = c.payload.maxHp ? (c.payload.hp / c.payload.maxHp) * 100 : 50, ph = [...(c.wesen?.data?.phases ?? [])].sort((x: any, y: any) => x.atHpPercent - y.atHpPercent).find((x: any) => pct <= x.atHpPercent); if (ph) a.params.text = `${ph.name}: ${ph.text}`; }
     if (a.type === 'quest.status' && a.params.status === 'erledigt' && !a.params.lohn) { const r = (await lade(a.params.id))?.data?.reward; a.params.lohn = { xp: r?.xp, gold: r?.gold }; }
     if (passt) out.push(a);

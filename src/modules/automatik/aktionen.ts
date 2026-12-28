@@ -3,7 +3,9 @@ import { advanceTime, DAY } from '@/core/clock';
 import { createEntity, db, newId, updateEntity } from '@/core/db';
 import { roll } from '@/core/dice';
 import { generate, hasGenerator } from '@/core/generate';
-import { abilityName, mod, pbForLevel } from '@/core/rules';
+import { emitPowers } from '@/core/homebrew';
+import { setMonsterOpen } from '@/core/library';
+import { abilityName, damageName, mod, pbForLevel } from '@/core/rules';
 import { sound } from '@/core/sound';
 import { setStage } from '@/core/stage';
 import type { Ability, Entity, Id, Kind, MapData, Token } from '@/core/types';
@@ -47,6 +49,19 @@ async function gibGold(l: Lauf, amount: number, reason: string) {
 /** Walls near a point hide nothing here: the rule says who shows up, the game master confirms it. */
 export const naheFiguren = (m: MapData, x: number, y: number, r: number, hidden: boolean): Token[] => m.tokens.filter((t) => !!t.hidden === hidden && t.side !== 'held' && Math.hypot(t.x - x, t.y - y) <= r + t.size / 2);
 
+/** Somebody without a sheet: the hit points lie on the map and in the running fight. */
+async function trifftGegner(p: Params, l: Lauf, n: number) {
+  const kampf = await lade(p.combatId), wer = kampf?.data.combatants?.find((c: any) => c.id === p.combatantId), mapId = kampf?.data.mapId ?? p.mapId, tokenId = wer?.tokenId ?? p.tokenId;
+  let hp: number | undefined, maxHp = 0, name = wer?.name ?? '', dead = false, vor = 0;
+  const neu = (x: { hp?: number; maxHp?: number; tempHp?: number }) => { const top = x.maxHp ?? x.hp ?? 0, puffer = p.heilen ? 0 : Math.min(x.tempHp ?? 0, n); vor = x.hp ?? top; maxHp = top; return p.heilen ? Math.min(top, vor + n) : Math.max(0, vor - (n - puffer)); };
+  if (wer) await l.protokoll.aendern(kampf!.id, (e) => { const c = e.data.combatants.find((x: any) => x.id === wer.id); hp = neu(c); dead = hp <= 0; Object.assign(c, { hp, dead, tempHp: p.heilen ? c.tempHp : Math.max(0, (c.tempHp ?? 0) - n) }); });
+  if (mapId && tokenId) await l.protokoll.aendern(mapId, (e) => { const t = (e.data.tokens as Token[]).find((x) => x.id === tokenId); if (!t) return; hp ??= neu(t); name ||= t.name; dead = hp <= 0; Object.assign(t, { hp, maxHp: t.maxHp ?? maxHp, dead }); });
+  if (hp === undefined) { sageDir(l.name, `${n} ${p.heilen ? 'Heilung' : 'Schaden'}, von Hand eintragen: Dieses Wesen steht gerade weder im Kampf noch auf einer Karte.`); return; }
+  const ziel = { combatId: kampf?.id, combatantId: wer?.id, tokenId, entityId: p.entityId, name, hp, maxHp };
+  if (p.heilen) emit('creature.healed', { ...ziel, amount: hp - vor }, l.campaignId); else emit('creature.damaged', { ...ziel, amount: n, type: p.type || undefined }, l.campaignId);
+  if (dead && vor > 0) emit('creature.defeated', { ...ziel, side: wer?.side ?? 'gegner' }, l.campaignId);
+}
+
 const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
   musik: (p) => sound.music(p.id || null),
   klang: (p) => emit('sfx.play', { sound: p.sound }),
@@ -81,6 +96,27 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
     const alle = await gruppe(l.campaignId), wer = p.wer === 'ausloeser' ? alle.filter((h) => h.id === p.characterId) : alle, a = (p.ability ?? 'dex') as Ability;
     const zeilen = (wer.length ? wer : alle).map((h) => { const pb = h.data.derived?.pb ?? pbForLevel(h.data.classes.reduce((s, c) => s + c.level, 0) || 1), b = mod(h.data.abilities[a]) + (h.data.saves.includes(a) ? pb : 0), r = roll(`1d20${b < 0 ? b : `+${b}`}`, { label: `${h.name}: ${was}`, by: h.name, characterId: h.id }); return `${h.name} ${r.total} ${r.total >= Number(p.dc ?? 13) ? 'geschafft' : 'misslungen'}`; });
     sageDir(was, `${zeilen.join(', ')}.${folge}`);
+  },
+  async schaden(p, l) {
+    const ganze = await gruppe(l.campaignId), opfer = p.wer === 'ausloeser' ? await lade(p.characterId ?? p.entityId) : undefined, r = roll(p.expr || '2d6', { label: l.name }), n = Math.max(0, r.total);
+    if (p.wer === 'ausloeser' && opfer?.kind !== 'character') return trifftGegner(p, l, n);
+    for (const h of opfer ? [opfer as Entity<'character'>] : ganze) {
+      let hp = 0, vor = 0;
+      await l.protokoll.aendern(h.id, (e) => { const d = e.data, puffer = p.heilen ? 0 : Math.min(d.tempHp ?? 0, n); vor = d.hp; hp = p.heilen ? Math.min(d.maxHp, d.hp + n) : Math.max(0, d.hp - (n - puffer)); d.tempHp = (d.tempHp ?? 0) - puffer; d.hp = hp; if (hp > 0) d.deathSaves = { success: 0, fail: 0 }; });
+      const wer = { entityId: h.id, name: h.name, hp, maxHp: h.data.maxHp };
+      if (p.heilen) emit('creature.healed', { ...wer, amount: hp - vor }, l.campaignId); else emit('creature.damaged', { ...wer, amount: n, type: p.type || undefined }, l.campaignId);
+    }
+    sageDir(l.name, `${n} ${p.heilen ? 'Trefferpunkte geheilt' : p.type ? `${damageName(p.type)}schaden` : 'Schaden'}: ${opfer ? opfer.name : ganze.map((h) => h.name).join(', ')}.`);
+  },
+  async kraft(p, l) {
+    const wer = p.wer === 'ausloeser' ? [await lade(p.characterId ?? p.entityId)].filter((e) => e?.kind === 'character') as Entity<'character'>[] : await gruppe(l.campaignId), ohne: string[] = [];
+    for (const h of wer) {
+      if (!h.data.resources?.some((r) => r.id === p.powerId)) { ohne.push(h.name); continue; }
+      let vor = h.data;
+      const e = await l.protokoll.aendern(h.id, (x) => { vor = structuredClone(x.data); for (const r of x.data.resources) if (r.id === p.powerId) r.used = Math.max(0, Math.min(r.max, r.used - (Number(p.delta ?? 1) || 0))); });
+      if (e) emitPowers(e, vor, e.data);
+    }
+    if (ohne.length) sageDir(l.name, `${ohne.join(', ')} ${ohne.length > 1 ? 'haben' : 'hat'} diese Kraft nicht auf dem Bogen.`);
   },
   wuerfeln: (p, l) => { const r = roll(p.expr || '2d6', { label: p.label || l.name, secret: !!p.secret }); sageDir(p.label || l.name, `${String(p.expr || '2d6').replace(/d/g, 'W')} ergibt ${r.total}.`); },
   meldung: (p, l) => sageDir(l.name, p.text),
@@ -176,7 +212,7 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
   async chronik(p, l) { const time = (await jetzt(l)) + Math.max(0, Number(p.tage) || 0) * DAY; await l.protokoll.neu('event', { name: p.name, body: p.text, summary: String(p.text ?? '').split('\n')[0].slice(0, 140) || undefined, campaignId: l.campaignId, links: (p.links ?? []) as { to: Id; rel: string }[], data: { time, type: Number(p.tage) > 0 ? 'geplant' : 'gruppe', placeId: p.placeId ?? null } }); },
   async ort(p, l) { await l.protokoll.aendern(p.id, (e) => { e.data.state = p.state; }); },
   async zeit(p, l) { if (l.campaignId) { await l.protokoll.merke(l.campaignId); await advanceTime(l.campaignId, Math.max(1, Number(p.minuten) || 60)); } },
-  async sichtbar(p, l) { await l.protokoll.aendern(p.id, (e) => { e.visibility = 'players'; }); },
+  async sichtbar(p, l) { const e = await lade(p.id); if (e?.kind === 'monster' && e.campaignId === null) { await setMonsterOpen(e, true); return; } await l.protokoll.aendern(p.id, (e) => { e.visibility = 'players'; }); },
 };
 export const kannAusfuehren = (type: string) => type in LAUF;
 export async function fuehreAus(type: string, params: Params, l: Lauf) { await LAUF[type]?.(params ?? {}, l); }

@@ -17,11 +17,12 @@ const RAHMEN = {
 };
 export const SEITE = { held: 'Heldin oder Held', gegner: 'Gegner', verbuendet: 'Verbündet', neutral: 'Neutral' } as const;
 /** Portrait in a frame that tells the side by its shape (circle, hexagon, shield, diamond). The rim shows the hit points. */
-export function Medaillon({ entityId, name, side = 'gegner', hp, maxHp, dead, hidden, boss, size = 72, nr, kind, style }: { entityId?: Id | null; name: string; side?: Combatant['side']; hp?: number; maxHp?: number; dead?: boolean; hidden?: boolean; boss?: boolean; size?: number; nr?: string; kind?: string; style?: CSSProperties }) {
+export function Medaillon({ entityId, name, side = 'gegner', hp, maxHp, dead, hidden, boss, size = 72, nr, kind, zustaende, style }: { entityId?: Id | null; name: string; side?: Combatant['side']; hp?: number; maxHp?: number; dead?: boolean; hidden?: boolean; boss?: boolean; size?: number; nr?: string; kind?: string; /** conditions change the picture: stone, poison, invisible, lying */ zustaende?: { id: string }[]; style?: CSSProperties }) {
   const e = useEntity(entityId), url = useAssetUrl(e?.image);
   const I = symbolFuer(e, name, kind === 'character' || e?.kind === 'character');
   const p = maxHp ? Math.max(0, Math.min(1, (hp ?? maxHp) / maxHp)) : 1;
-  return <span className={`med med-${side}${dead ? ' med-tot' : ''}${hidden ? ' med-versteckt' : ''}`} style={{ width: size, height: size, '--p': p, ...style } as CSSProperties} data-stand={p > .5 ? 'gut' : p > .25 ? 'wund' : 'schlecht'}>
+  const hat = (id: string) => !dead && !!zustaende?.some((z) => z.id === id);
+  return <span data-stein={hat('versteinert') || undefined} data-gift={hat('vergiftet') || undefined} data-weg={hat('unsichtbar') || undefined} data-liegt={hat('liegend') || hat('bewusstlos') || (!dead && !!maxHp && hp === 0) || undefined} className={`med med-${side}${dead ? ' med-tot' : ''}${hidden ? ' med-versteckt' : ''}`} style={{ width: size, height: size, '--p': p, ...style } as CSSProperties} data-stand={p > .5 ? 'gut' : p > .25 ? 'wund' : 'schlecht'}>
     <span className="med-bild">{url ? <img src={url} alt="" /> : <I aria-hidden />}</span>
     <svg viewBox="0 0 100 100" aria-hidden><path d={RAHMEN[side]} className="med-grund" /><path d={RAHMEN[side]} className="med-tp" pathLength={100} strokeDasharray={`${p * 100} 100`} /></svg>
     {nr && <b className="med-nr">{nr}</b>}

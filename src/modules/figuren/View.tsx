@@ -29,6 +29,7 @@ import PrintIcon from '~icons/lucide/printer';
 import RedoIcon from '~icons/lucide/redo-2';
 import UndoIcon from '~icons/lucide/undo-2';
 import UseIcon from '~icons/lucide/user-round-check';
+import { follows } from './garderobe';
 import { bakeFigure, designForEntity, equip, putOnMap, releaseFigure, useFigureFor as giveFigure } from './bake';
 import { colorsFor, complete, type Design, EFFEKTFARBE, GRUPPEN, type Key, KLASSEN, labelOf, OPTIONS, PALETTEN, type Pose, preset, randomDesign, randomPart, SPEZIES, TIERE, TIERGRUPPEN, KREATUREN, TYPEN } from './design';
 import { Figure } from './Figure';
@@ -181,6 +182,7 @@ function UseDialog({ e, d, set, onClose }: { e: Fig; d: Design; set: SetFn; onCl
       <div className="reihe"><Button variant="haupt" icon={UseIcon} disabled={!who} onClick={() => void give()}>Figur zuweisen</Button></div>
       {users.length > 0 && <div className="reihe"><span className="leise">Benutzt von</span>{users.map((u) => <span key={u.id} className="reihe"><EntityChip id={u.id} /><Button size="klein" variant="geist" onClick={() => void releaseFigure(u.id)}>Lösen</Button></span>)}</div>}
       {hero && <div className="reihe"><Button icon={Swords} onClick={() => void equip(d, hero).then((n) => { set(n); toast(`Zeigt jetzt, was ${hero.name} angelegt hat`); })}>Ausrüstung vom Bogen übernehmen</Button></div>}
+      {users.some((u) => u.kind === 'character') && <Toggle checked={follows(e)} onChange={(v) => void updateEntity<'figure'>(e.id, { data: { gearFollows: v } as any })}>Zieht sich um, sobald sich am Bogen etwas ändert</Toggle>}
     </section>
     <section className="stapel"><h3>Auf eine Karte stellen</h3><EntityPicker kind="map" allowCreate={false} value={map} onChange={(id) => setMap(id)} placeholder="Karte suchen" /><div className="reihe"><Button icon={PinIcon} disabled={!map} onClick={() => void place()}>Als Token auf die Karte</Button></div></section>
   </div></Modal>;

@@ -2,12 +2,17 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect } from 'react';
 import { on, type BusEventName, type BusEvents } from './bus';
 import { db, findBacklinks, setSetting } from './db';
+import { loadMarks, withMarks } from './library';
 import { useApp } from './store';
 import type { Entity, Id, Kind, LogEntry } from './types';
 
 /** Live: re-renders on every change, also from other windows. undefined while loading or missing. */
 export function useEntity<K extends Kind = any>(id?: Id | null): Entity<K> | undefined {
-  return useLiveQuery(async () => (id ? ((await db.entities.get(id)) as Entity<K> | undefined) : undefined), [id]);
+  const campaign = useApp((s) => s.campaignId);
+  return useLiveQuery(async () => {
+    const e = id ? ((await db.entities.get(id)) as Entity<K> | undefined) : undefined;
+    return e && e.campaignId === null && e.kind !== 'campaign' ? withMarks(e, await loadMarks(campaign)) : e;
+  }, [id, campaign]);
 }
 
 export interface ListOptions<K extends Kind> {
@@ -24,9 +29,11 @@ export async function listEntities<K extends Kind>(kind: K | K[], campaign: Id |
   const kinds = Array.isArray(kind) ? kind : [kind];
   const scope = o.scope ?? 'alle';
   const rows = (await db.entities.where('kind').anyOf(kinds).toArray()) as Entity<K>[];
+  const marks = rows.some((e) => e.campaignId === null) ? await loadMarks(campaign) : null;
   return rows
     .filter((e) => (o.trash ? !!e.deletedAt : !e.deletedAt))
     .filter((e) => scope === 'ueberall' || (scope === 'kampagne' ? e.campaignId === campaign : scope === 'bibliothek' ? e.campaignId === null : e.campaignId === null || e.campaignId === campaign))
+    .map((e) => withMarks(e, marks))
     .filter(o.filter ?? (() => true))
     .sort(o.sort ?? ((a, b) => a.name.localeCompare(b.name, 'de')));
 }

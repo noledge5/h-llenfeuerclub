@@ -8,5 +8,8 @@ export default {
   kinds: ['figure'], counts: ['figure'],
   create: [{ kind: 'figure', label: 'Figur' }],
   // generate('figur', { spezies: 'Elf', klasse: 'Magier' }) returns a design for <Figure design={...} />
-  boot: () => registerGenerator({ id: 'figur', title: 'Figur', group: 'Personen', run: async (o: any = {}) => (await import('./design')).randomFigure({ spezies: o.spezies ?? o.species, klasse: o.klasse ?? o.class, seed: o.seed }) }),
+  boot: () => {
+    registerGenerator({ id: 'figur', title: 'Figur', group: 'Personen', run: async (o: any = {}) => (await import('./design')).randomFigure({ spezies: o.spezies ?? o.species, klasse: o.klasse ?? o.class, seed: o.seed }) });
+    void import('./garderobe').then((m) => m.startWardrobe());
+  },
 } satisfies ModuleManifest;

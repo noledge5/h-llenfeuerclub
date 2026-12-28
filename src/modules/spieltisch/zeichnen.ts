@@ -1,5 +1,5 @@
 import { CONDITIONS } from '@/core/rules';
-import type { MapData, MapObject, Token, Wall } from '@/core/types';
+import type { ConditionId, MapData, MapObject, Token, Wall } from '@/core/types';
 import chest from '~icons/game-icons/locked-chest?raw';
 import chestOpen from '~icons/game-icons/open-treasure-chest?raw';
 import trap from '~icons/game-icons/wolf-trap?raw';
@@ -203,10 +203,36 @@ export function drawObject(c: Ctx, o: MapObject, faded: boolean) {
 export const initials = (name: string) => { const w = name.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/); const n = /^\d+$/.test(w[w.length - 1] ?? '') && w.length > 1 ? w.pop()! : ''; return ((w[0]?.[0] ?? '?') + (n || (w[1]?.[0] ?? ''))).toUpperCase(); };
 const sprites = new Map<string, HTMLCanvasElement>();
 export const clearSprites = () => sprites.clear();
+/** What hit points and conditions do to the picture. Players get the same look: it follows from what their device knows anyway. */
+export interface Look { wound: 0 | 1 | 2; down?: boolean; lying?: boolean; stone?: boolean; poison?: boolean; ghost?: boolean }
+export function lookOf(t: Pick<Token, 'hp' | 'maxHp' | 'dead' | 'conditions'> & { hurt?: number }): Look {
+  const f = t.maxHp ? (t.hp ?? t.maxHp) / t.maxHp : typeof t.hurt === 'number' ? t.hurt : 1, has = (c: ConditionId) => !!t.conditions?.includes(c), down = !t.dead && ((!!t.maxHp && f <= 0) || has('bewusstlos'));
+  return { wound: f > 0.5 ? 0 : f > 0.25 ? 1 : 2, down, lying: down || (!t.dead && has('liegend')), stone: has('versteinert'), poison: has('vergiftet'), ghost: has('unsichtbar') };
+}
+export const NO_LOOK: Look = { wound: 0 };
+/** Claw marks and blood at the rim. The strokes are fixed, so a wound does not jump about. */
+const CUTS = [[-0.62, -0.5, 0.1, 0.32, 0.5], [-0.38, -0.66, 0.34, 0.16, 0.42], [-0.14, -0.78, 0.55, -0.02, 0.3], [0.62, 0.02, 0.1, 0.72, 0.36], [0.78, 0.22, 0.3, 0.86, 0.26]];
+function paintLook(c: Ctx, m: number, r: number, l: Look) {
+  const fill = (color: string, mode: GlobalCompositeOperation) => { c.globalCompositeOperation = mode; c.fillStyle = color; c.fillRect(m - r, m - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; };
+  if (l.poison) { fill('#5fae3a', 'color'); fill('rgba(120,210,70,.22)', 'screen'); }
+  if (l.down) { fill('#7d7f95', 'color'); fill('rgba(20,16,40,.45)', 'multiply'); }
+  if (l.stone) {
+    fill('#8f8b84', 'color'); c.strokeStyle = 'rgba(25,22,20,.75)'; c.lineWidth = r * 0.035; c.beginPath();
+    for (const [x, y, ...way] of [[-0.9, -0.3, -0.4, -0.12, -0.24, 0.24, 0.12, 0.3, 0.3, 0.86], [0.2, -0.95, 0.3, -0.42, 0.72, -0.2, 0.96, 0.1], [-0.4, -0.12, -0.1, -0.5, 0.3, -0.42]]) { c.moveTo(m + x * r, m + y * r); for (let i = 0; i < way.length; i += 2) c.lineTo(m + way[i] * r, m + way[i + 1] * r); }
+    c.stroke();
+  }
+  if (l.wound && !l.stone) {
+    const g = c.createRadialGradient(m, m, r * (l.wound > 1 ? 0.3 : 0.55), m, m, r); g.addColorStop(0, 'rgba(150,8,20,0)'); g.addColorStop(1, l.wound > 1 ? 'rgba(165,10,22,.82)' : 'rgba(150,12,24,.55)'); c.fillStyle = g; c.fillRect(m - r, m - r, r * 2, r * 2);
+    for (const [x, y, x2, y2, w] of CUTS.slice(0, l.wound > 1 ? 5 : 3)) for (const [col, k] of [['rgba(60,2,8,.9)', 0.17], ['#d8222f', 0.09]] as const) {
+      const a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2, q = r * k * (0.6 + w), mx = m + ((x + x2) / 2) * r, my = m + ((y + y2) / 2) * r;
+      c.fillStyle = col; c.beginPath(); c.moveTo(m + x * r, m + y * r); c.quadraticCurveTo(mx + Math.cos(a) * q, my + Math.sin(a) * q, m + x2 * r, m + y2 * r); c.quadraticCurveTo(mx - Math.cos(a) * q, my - Math.sin(a) * q, m + x * r, m + y * r); c.fill();
+    }
+  }
+}
 /** Medallion with bronze ring and side colour. Cached, so that 60 figures cost 60 image copies. */
-export function sprite(t: Token, px: number, img?: HTMLImageElement): HTMLCanvasElement {
+export function sprite(t: Token, px: number, img?: HTMLImageElement, look: Look = NO_LOOK): HTMLCanvasElement {
   const D = px <= 48 ? 48 : px <= 96 ? 96 : px <= 192 ? 192 : 384, color = t.color || SIDE[t.side] || SIDE.neutral;
-  const key = `${img ? img.src : initials(t.name)}|${color}|${D}|${t.dead ? 1 : 0}`;
+  const key = `${img ? img.src : initials(t.name)}|${color}|${D}|${t.dead ? 1 : 0}|${look.wound}${look.down ? 'k' : ''}${look.lying ? 'l' : ''}${look.stone ? 's' : ''}${look.poison ? 'g' : ''}`;
   const old = sprites.get(key);
   if (old) return old;
   if (sprites.size > 240) sprites.clear();
@@ -222,12 +248,16 @@ export function sprite(t: Token, px: number, img?: HTMLImageElement): HTMLCanvas
   const r = R * 0.765;
   c.save(); c.beginPath(); c.arc(m, m, r, 0, 7); c.clip();
   if (t.dead) c.filter = 'grayscale(1) brightness(.6)';
+  c.save();
+  if (look.lying) { c.translate(m, m); c.rotate(-Math.PI * 0.46); c.translate(-m, -m); }
   if (img) { const f = Math.max((2 * r) / img.naturalWidth, (2 * r) / img.naturalHeight), w = img.naturalWidth * f, h = img.naturalHeight * f; c.fillStyle = '#241c33'; c.fillRect(0, 0, k.width, k.height); c.drawImage(img, m - w / 2, m - r - (h - 2 * r) * 0.22, w, h); }
   else {
     const g = c.createRadialGradient(m - r * 0.35, m - r * 0.45, r * 0.1, m, m, r * 1.1); g.addColorStop(0, shade(color, -0.35)); g.addColorStop(1, shade(color, -0.82));
     c.fillStyle = g; c.fillRect(0, 0, k.width, k.height);
     const text = initials(t.name); c.fillStyle = '#f9efdc'; c.font = `600 ${r * (text.length > 2 ? 0.8 : text.length > 1 ? 1.02 : 1.25)}px ${TITLE_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = r * 0.12; c.shadowOffsetY = r * 0.05; c.fillText(text, m, m + r * 0.06);
   }
+  c.restore();
+  if (!t.dead) paintLook(c, m, r, look);
   c.restore();
   const inner = c.createRadialGradient(m, m + r * 0.1, r * 0.72, m, m, r); inner.addColorStop(0, 'rgba(0,0,0,0)'); inner.addColorStop(1, 'rgba(0,0,0,.55)');
   c.fillStyle = inner; c.beginPath(); c.arc(m, m, r, 0, 7); c.fill();

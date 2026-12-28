@@ -176,7 +176,7 @@ export function mapForPlayers(m: MapData): MapData {
     drawings: (m.drawings ?? []).filter((d) => !d.dm).map((d) => ({ id: d.id, points: d.points, color: d.color, width: d.width, temporary: d.temporary })),
     templates: (m.templates ?? []).filter((t: any) => !t.dm && !t.hidden).map((t) => ({ id: t.id, shape: t.shape, x: t.x, y: t.y, angle: t.angle, size: t.size, width: t.width, color: t.color, label: t.label })),
     fog: { enabled: !!m.fog?.enabled, ops: m.fog?.ops ?? [], explored: m.fog?.explored },
-    ambient: m.ambient, vision: m.vision, weather: m.weather,
+    ambient: m.ambient, vision: m.vision, weather: m.weather, plainLook: m.plainLook,
   };
 }
 /**

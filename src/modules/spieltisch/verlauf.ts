@@ -3,7 +3,7 @@ import { db, updateEntity } from '@/core/db';
 import type { Entity, Id, MapData } from '@/core/types';
 
 /** Undo and redo for everything that happens on a map. Steps hold only the parts of the map that changed. */
-interface Step { label: string; before: Partial<MapData>; after: Partial<MapData> }
+interface Step { label: string; before: Partial<MapData>; after: Partial<MapData>; /** for what does not lie on the map alone: hit points, conditions */ run?: (back: boolean) => Promise<void> }
 interface Stack { past: Step[]; future: Step[]; version: number }
 const stacks = new Map<Id, Stack>();
 const listeners = new Set<() => void>();
@@ -11,7 +11,7 @@ const stackOf = (id: Id) => { let s = stacks.get(id); if (!s) stacks.set(id, (s 
 const tell = (s: Stack) => { s.version++; listeners.forEach((l) => l()); };
 /** Steps run one after the other, so two quick actions never overwrite each other. */
 let queue: Promise<unknown> = Promise.resolve();
-const inLine = <T,>(job: () => Promise<T>): Promise<T> => { const p = queue.then(job, job); queue = p.catch(() => undefined); return p; };
+export const inLine = <T,>(job: () => Promise<T>): Promise<T> => { const p = queue.then(job, job); queue = p.catch(() => undefined); return p; };
 
 export function diff(before: MapData, after: MapData): Pick<Step, 'before' | 'after'> | null {
   const b: any = {}, a: any = {};
@@ -41,6 +41,14 @@ export function change(mapId: Id, label: string, fn: (d: MapData) => void, opts:
     tell(s);
   });
 }
+/** A step that knows itself how to go back and forth. The deed is already done. */
+export function remember(mapId: Id, label: string, run: (back: boolean) => Promise<void>) {
+  const s = stackOf(mapId);
+  s.past.push({ label, before: {}, after: {}, run });
+  if (s.past.length > 80) s.past.shift();
+  s.future = [];
+  tell(s);
+}
 type Row = { id: Id; [k: string]: any };
 const rows = (v: unknown): v is Row[] => Array.isArray(v) && v.every((x) => x && typeof x === 'object' && typeof x.id === 'string');
 /** Goes from one side of a step to the other, but keeps what changed elsewhere in the meantime (hit points, other figures). */
@@ -65,6 +73,7 @@ const step = (mapId: Id, back: boolean) => inLine(async () => {
   const s = stackOf(mapId), it = (back ? s.past : s.future).pop();
   if (!it) return undefined;
   (back ? s.future : s.past).push(it);
+  if (it.run) { await it.run(back); tell(s); return it.label; }
   const e = (await db.entities.get(mapId)) as Entity<'map'> | undefined;
   if (!e) return undefined;
   await updateEntity<'map'>(mapId, { data: back ? apply(e.data, it.after, it.before) : apply(e.data, it.before, it.after) }, { version: false });

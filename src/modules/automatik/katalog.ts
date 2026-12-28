@@ -1,6 +1,7 @@
 import type { BusEventName } from '@/core/bus';
 import { DEFAULT_CALENDAR, formatDuration, gameDate, type GameDate } from '@/core/clock';
 import type { IconType } from '@/core/registry';
+import { POWERS } from '@/core/homebrew';
 import { ABILITIES, abilityName, CONDITIONS, conditionName, DAMAGE_TYPES, damageName, signed } from '@/core/rules';
 import type { CalendarData, Entity, Id, Kind } from '@/core/types';
 import Bell from '~icons/game-icons/ringing-bell';
@@ -85,6 +86,10 @@ export const QUESTSTATUS: Wahl[] = [['geruecht', 'Gerücht'], ['offen', 'offen']
 export const NPCSTATUS: Wahl[] = [{ value: 'lebt', label: 'lebt' }, { value: 'vermisst', label: 'vermisst' }, { value: 'tot', label: 'tot' }];
 const MONDE: Wahl[] = [{ value: 'voll', label: 'Vollmond' }, { value: 'neu', label: 'Neumond' }, { value: 'zunehmend', label: 'zunehmend' }, { value: 'abnehmend', label: 'abnehmend' }];
 const ZUSTAENDE: Wahl[] = CONDITIONS.map((c) => ({ value: c.id, label: c.name }));
+/** read each time: a campaign may add its own */
+const schadensarten = (): Wahl[] => DAMAGE_TYPES.map((d) => ({ value: d.id, label: d.name }));
+const kraefte = (): Wahl[] => POWERS.map((p) => ({ value: p.id, label: p.name }));
+const kraftName = (id?: string) => POWERS.find((p) => p.id === id)?.name ?? 'eine Kraft';
 const aus = (o: Wahl[], v: any) => o.find((x) => x.value === v)?.label ?? String(v ?? '');
 /** full or new moon last a night, everything else is waxing or waning */
 export function mondphase(d: GameDate, cal: CalendarData): string {
@@ -113,7 +118,7 @@ export const AUSLOESER: AusloeserDef[] = [
     match: (c, f) => { const { hp, amount, maxHp } = c.payload; return maxHp > 0 && faelltUnter(((hp + amount) / maxHp) * 100, (hp / maxHp) * 100, Number(f.percent ?? 50)) && wesenPasst(c, f); },
     beispiel: (f, b) => { const maxHp = hpVon(b.wesen), hp = Math.max(1, Math.floor((maxHp * Number(f.percent ?? 50)) / 100)); return { ...probe(b, f.side || 'gegner'), boss: !!f.boss, hp, maxHp, amount: Math.max(1, Math.round(maxHp / 8)) }; } },
   { id: 'creature.damaged', bus: 'creature.damaged', gruppe: 'Kampf', label: 'Ein Wesen erleidet Schaden', icon: Drops, um: (p) => p.entityId, umKinds: WESEN,
-    filter: [{ id: 'type', label: 'Schadensart', typ: 'auswahl', optionen: DAMAGE_TYPES.map((d) => ({ value: d.id, label: d.name })), leer: 'Jede Art' }, { id: 'min', label: 'Mindestens', typ: 'zahl', min: 0, max: 500 }, ...wesenFilter],
+    filter: [{ id: 'type', label: 'Schadensart', typ: 'auswahl', get optionen() { return schadensarten(); }, leer: 'Jede Art' }, { id: 'min', label: 'Mindestens', typ: 'zahl', min: 0, max: 500 }, ...wesenFilter],
     satz: (f, n) => `${wer(f, n)} ${f.min ? `mindestens ${f.min} ` : ''}${f.type ? `${damageName(f.type)}schaden` : 'Schaden'} erleidet`,
     match: (c, f) => (leer(f.type) || c.payload.type === f.type) && c.payload.amount >= Number(f.min || 0) && wesenPasst(c, f),
     beispiel: (f, b) => { const maxHp = hpVon(b.wesen); return { ...probe(b, f.side || 'gegner'), amount: Math.max(12, Number(f.min || 0)), type: f.type || 'feuer', hp: Math.round(maxHp * 0.7), maxHp }; } },
@@ -122,6 +127,11 @@ export const AUSLOESER: AusloeserDef[] = [
     satz: (f) => `${f.condition ? `der Zustand „${conditionName(f.condition)}“` : 'ein Zustand'} ${f.art === 'aus' ? 'endet' : 'beginnt'}`,
     match: (c, f) => (leer(f.condition) || c.payload.condition === f.condition) && c.payload.on === (f.art !== 'aus'),
     beispiel: (f, b) => ({ ...probe(b), condition: f.condition || 'vergiftet', on: f.art !== 'aus' }) },
+  { id: 'power.changed', bus: 'power.changed', gruppe: 'Kampf', label: 'Eine Kraft wird verbraucht oder kehrt zurück', icon: Spell, um: (p) => p.characterId, umKinds: ['character'],
+    filter: [{ id: 'powerId', label: 'Kraft', typ: 'auswahl', get optionen() { return kraefte(); }, leer: 'Jede Kraft' }, { id: 'art', label: 'Wann', typ: 'auswahl', optionen: [{ value: 'verbraucht', label: 'wird verbraucht' }, { value: 'leer', label: 'ist aufgebraucht' }, { value: 'zurueck', label: 'kehrt zurück' }, { value: 'voll', label: 'ist wieder voll' }], std: 'verbraucht' }, { id: 'characterId', label: 'Bei wem', typ: 'eintrag', kinds: ['character'], leer: 'Bei jedem' }],
+    satz: (f, n) => `${f.characterId ? `bei ${n(f.characterId)} ` : ''}${f.powerId ? `„${kraftName(f.powerId)}“` : 'eine Kraft'} ${{ leer: 'aufgebraucht ist', zurueck: 'zurückkehrt', voll: 'wieder voll ist' }[f.art as string] ?? 'verbraucht wird'}`,
+    match: (c, f) => { const p = c.payload, art = f.art || 'verbraucht'; return (leer(f.powerId) || p.powerId === f.powerId) && (leer(f.characterId) || p.characterId === f.characterId) && (art === 'verbraucht' ? p.delta < 0 : art === 'leer' ? p.delta < 0 && p.left === 0 : art === 'voll' ? p.delta > 0 && p.left === p.max : p.delta > 0); },
+    beispiel: (f, b) => { const auf = f.art === 'zurueck' || f.art === 'voll'; return { characterId: f.characterId || b.wesen?.id, name: b.wesen?.name ?? 'Eine Heldin', powerId: f.powerId || 'probe', power: kraftName(f.powerId), left: auf ? 3 : f.art === 'leer' ? 0 : 1, max: 3, delta: auf ? 1 : -1 }; } },
   { id: 'combat.started', bus: 'combat.started', gruppe: 'Kampf', label: 'Ein Kampf beginnt', icon: Swords, um: (p) => p.encounterId, umKinds: ['encounter'],
     filter: [{ id: 'boss', label: 'Nur mit Boss', typ: 'schalter' }, { id: 'encounterId', label: 'Bestimmte Begegnung', typ: 'eintrag', kinds: ['encounter'], leer: 'Jeder Kampf' }],
     satz: (f, n) => (f.encounterId ? `der Kampf „${n(f.encounterId)}“ beginnt` : f.boss ? 'ein Bosskampf beginnt' : 'ein Kampf beginnt'),
@@ -241,7 +251,8 @@ export const fraktionenVon = (e?: Entity<any>): Id[] => (e ? [e.data?.factionId,
 export const WERTE: WertDef[] = [
   { id: 'event.percent', gruppe: 'Aus dem Auslöser', label: 'Lebenspunkte in Prozent', typ: 'zahl', nur: HP, lies: (c) => (c.payload.maxHp ? Math.round((c.payload.hp / c.payload.maxHp) * 100) : undefined) },
   { id: 'event.amount', gruppe: 'Aus dem Auslöser', label: 'Schaden', typ: 'zahl', nur: HP, lies: (c) => c.payload.amount },
-  { id: 'event.type', gruppe: 'Aus dem Auslöser', label: 'Schadensart', typ: 'auswahl', optionen: DAMAGE_TYPES.map((d) => ({ value: d.id, label: d.name })), nur: HP, lies: (c) => c.payload.type },
+  { id: 'event.type', gruppe: 'Aus dem Auslöser', label: 'Schadensart', typ: 'auswahl', get optionen() { return schadensarten(); }, nur: HP, lies: (c) => c.payload.type },
+  { id: 'event.left', gruppe: 'Aus dem Auslöser', label: 'Verbleibende Anwendungen', typ: 'zahl', nur: ['power.changed'], lies: (c) => c.payload.left },
   { id: 'event.boss', gruppe: 'Aus dem Auslöser', label: 'Es ist ein Boss', typ: 'janein', ja: 'es ein Boss ist', nein: 'es kein Boss ist', nur: [...TOT, ...HP, 'combat.started'], lies: (c) => istBoss(c.payload, c.wesen) },
   { id: 'event.cr', gruppe: 'Aus dem Auslöser', label: 'Herausforderungsgrad', typ: 'zahl', nur: [...TOT, ...HP], lies: (c) => c.payload.cr ?? c.wesen?.data?.cr },
   { id: 'event.round', gruppe: 'Aus dem Auslöser', label: 'Kampfrunde', typ: 'zahl', nur: ['combat.round'], lies: (c) => c.payload.round },
@@ -280,7 +291,7 @@ export function bedingungSatz(b: { left: string; op: string; right: any }, n: Na
   if (w.id === 'zufall') return `der Zufall es will (${b.op === '<=' || b.op === '<' ? `${r} %` : `W100 ${b.op} ${r}`})`;
   if (w.id === 'wesen.fraktion') return `das Wesen ${b.op === '!=' ? 'nicht ' : ''}zu ${r} gehört`;
   if (w.id === 'welt.ort') return `die Gruppe ${b.op === '!=' ? 'nicht ' : ''}in ${r} ist`;
-  const was = w.von ? ({ 'tracker.stand': `„${n(id)}“`, 'quest.status': `die Quest ${x}`, 'npc.status': n(id), 'npc.haltung': `die Haltung von ${n(id)}`, 'fraktion.ruf': `der Ruf bei ${n(id)}` } as Record<string, string>)[w.id] ?? x : ({ 'event.percent': 'das Leben (in %)', 'event.amount': 'der Schaden', 'event.type': 'die Schadensart', 'event.cr': 'der Herausforderungsgrad', 'event.round': 'die Runde', 'event.total': 'das Ergebnis', 'event.name': 'der Name', 'wesen.schlagwort': 'das Schlagwort', 'wesen.typ': 'der Kreaturentyp', 'welt.wetter': 'das Wetter', 'welt.temperatur': 'die Temperatur', 'welt.stunde': 'die Stunde', 'welt.mond': 'der Mond', 'welt.jahreszeit': 'die Jahreszeit', 'welt.gold': 'die Gruppenkasse' } as Record<string, string>)[w.id] ?? w.label;
+  const was = w.von ? ({ 'tracker.stand': `„${n(id)}“`, 'quest.status': `die Quest ${x}`, 'npc.status': n(id), 'npc.haltung': `die Haltung von ${n(id)}`, 'fraktion.ruf': `der Ruf bei ${n(id)}` } as Record<string, string>)[w.id] ?? x : ({ 'event.percent': 'das Leben (in %)', 'event.amount': 'der Schaden', 'event.left': 'der Rest der Kraft', 'event.type': 'die Schadensart', 'event.cr': 'der Herausforderungsgrad', 'event.round': 'die Runde', 'event.total': 'das Ergebnis', 'event.name': 'der Name', 'wesen.schlagwort': 'das Schlagwort', 'wesen.typ': 'der Kreaturentyp', 'welt.wetter': 'das Wetter', 'welt.temperatur': 'die Temperatur', 'welt.stunde': 'die Stunde', 'welt.mond': 'der Mond', 'welt.jahreszeit': 'die Jahreszeit', 'welt.gold': 'die Gruppenkasse' } as Record<string, string>)[w.id] ?? w.label;
   return b.op === 'enthaelt' ? `${was} ${r} enthält` : `${was} ${{ '=': '', '!=': 'nicht ', '>': 'über ', '<': 'unter ', '>=': 'mindestens ', '<=': 'höchstens ' }[b.op] ?? ''}${r} ist`;
 }
 
@@ -314,6 +325,10 @@ export const AKTIONEN: AktionDef[] = [
   { id: 'tuer', gruppe: 'Spieltisch', label: 'Tür öffnen oder schließen', icon: Door, params: [{ id: 'mapId', label: 'Karte', typ: 'eintrag', kinds: ['map'], pflicht: true }, { id: 'wallId', label: 'Tür', typ: 'kartenteil', teil: 'tueren', pflicht: true, wenn: (p) => !!p.mapId }, { id: 'zu', label: 'Schließen statt öffnen', typ: 'schalter' }], satz: (p, n) => `Tür auf „${n(p.mapId)}“ ${p.zu ? 'schließen' : 'öffnen'}` },
   { id: 'rettungswurf', fluechtig: true, gruppe: 'Spieltisch', label: 'Rettungswurf fordern', icon: Shield, wert: 'dc', params: [{ id: 'ability', label: 'Attribut', typ: 'auswahl', optionen: ABILITIES.map((a) => ({ value: a.id, label: a.name })), std: 'dex' }, { id: 'dc', label: 'Schwierigkeit', typ: 'zahl', min: 1, max: 30, std: 13 }, { id: 'wer', label: 'Wer', typ: 'auswahl', optionen: [{ value: 'gruppe', label: 'Die ganze Gruppe' }, { value: 'ausloeser', label: 'Nur wer es ausgelöst hat' }], std: 'gruppe' }, { id: 'wuerfeln', label: 'Die App würfelt', typ: 'schalter', hinweis: 'Aus: Du bekommst eine Ansage, gewürfelt wird am Tisch.' }, { id: 'folge', label: 'Bei Misslingen', typ: 'text', hinweis: 'zum Beispiel: 2W6 Stichschaden, sonst die Hälfte' }], satz: (p) => `Rettungswurf auf ${abilityName(p.ability ?? 'dex')} gegen SG ${p.dc ?? 13} ${p.wuerfeln ? 'würfeln' : 'ansagen'}` },
   { id: 'wuerfeln', fluechtig: true, gruppe: 'Spieltisch', label: 'Würfeln', icon: Dice, wert: 'expr', params: [{ id: 'expr', label: 'Formel', typ: 'wuerfel', std: '2d6' }, { id: 'label', label: 'Wofür', typ: 'text' }, { id: 'secret', label: 'Verdeckt', typ: 'schalter' }], satz: (p) => `${String(p.expr ?? '2d6').replace(/d/g, 'W')} würfeln${p.label ? ` (${kurz(p.label, 30)})` : ''}` },
+  { id: 'schaden', gruppe: 'Spieltisch', label: 'Schaden zufügen oder heilen', icon: Drops, wert: 'expr', params: [{ id: 'expr', label: 'Wie viel', typ: 'wuerfel', std: '2d6' }, { id: 'heilen', label: 'Heilung statt Schaden', typ: 'schalter' }, { id: 'type', label: 'Schadensart', typ: 'auswahl', get optionen() { return schadensarten(); }, leer: 'Ohne Art', wenn: (p) => !p.heilen }, { id: 'wer', label: 'Wen', typ: 'auswahl', optionen: [{ value: 'gruppe', label: 'Die ganze Gruppe' }, { value: 'ausloeser', label: 'Wen es betrifft' }], std: 'gruppe' }],
+    satz: (p) => `${p.wer === 'ausloeser' ? 'dem Betroffenen' : 'der Gruppe'} ${String(p.expr ?? '2d6').replace(/d/g, 'W')} ${p.heilen ? 'Trefferpunkte heilen' : p.type ? `${damageName(p.type)}schaden zufügen` : 'Schaden zufügen'}` },
+  { id: 'kraft', gruppe: 'Spieltisch', label: 'Kraft verbrauchen oder auffüllen', icon: Spell, wert: 'delta', params: [{ id: 'powerId', label: 'Kraft', typ: 'auswahl', get optionen() { return kraefte(); }, leer: 'Bitte wählen', pflicht: true }, { id: 'delta', label: 'Anwendungen dazu (negativ: weg)', typ: 'zahl', min: -98, max: 98, std: 1 }, { id: 'wer', label: 'Wem', typ: 'auswahl', optionen: [{ value: 'gruppe', label: 'Der ganzen Gruppe' }, { value: 'ausloeser', label: 'Wen es betrifft' }], std: 'gruppe' }],
+    satz: (p) => `${p.wer === 'ausloeser' ? 'dem Betroffenen' : 'der Gruppe'} ${Math.abs(Number(p.delta ?? 1))} × „${kraftName(p.powerId)}“ ${Number(p.delta ?? 1) < 0 ? 'nehmen' : 'geben'}` },
   { id: 'verwandeln', gruppe: 'Spieltisch', label: 'Person verwandeln', icon: Wolf, params: [ziel('Person', ['npc'], { ausloeser: 'Die Person des Auslösers' }), { id: 'monsterId', label: 'Wird zu', typ: 'eintrag', kinds: ['monster'], pflicht: true }], satz: (p, n) => `${wem(p.id, n, 'jemanden')} in „${n(p.monsterId)}“ verwandeln` },
   // Belohnung
   { id: 'ep', gruppe: 'Belohnung', label: 'Erfahrungspunkte geben', icon: Crown, wert: 'xp', params: [{ id: 'xp', label: 'Erfahrungspunkte', typ: 'zahl', min: 0, max: 999999, step: 50, std: 100 }, { id: 'jeder', label: 'Für jeden, nicht aufgeteilt', typ: 'schalter' }], satz: (p) => `${p.xp ?? 0} EP ${p.jeder ? 'an jeden geben' : 'auf die Gruppe verteilen'}` },

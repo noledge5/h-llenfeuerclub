@@ -465,6 +465,8 @@ export interface MapData {
   /** true = players see only what their tokens see */
   vision?: boolean;
   weather?: WeatherKind | null;
+  /** true = hit points and conditions do not change the pictures of the figures */
+  plainLook?: boolean;
   music?: string | null;
   levels?: { id: Id; name: string; mapId: Id }[];
   [k: string]: any;

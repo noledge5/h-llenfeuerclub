@@ -17,6 +17,7 @@ import Trash from '~icons/lucide/trash-2';
 import { useAssetUrl } from '@/core/assets';
 import { createEntity, db, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
+import { setFact, setFavorite, setMonsterOpen } from '@/core/library';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
 import { crLabel, damageName, SIZES } from '@/core/rules';
@@ -124,7 +125,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
       <Select className="best-vorlage" label="Vorlage anwenden" value="" empty="Vorlage …" options={[...TEMPLATES.map((t) => ({ value: t.id as string, label: t.name })), ...(own ? [{ value: 'kopie', label: 'Genaue Kopie' }] : [])]} onChange={(v) => { if (v === 'kopie') void variant(); const t = TEMPLATES.find((x) => x.id === v); if (t) void variant(t); }} />
       <span className="rechts">
         <IconButton icon={Pin} label={pins.includes(id) ? 'Vom Spielleiterschirm lösen' : 'An die Monsterkarten im Spielleiterschirm heften'} pressed={pins.includes(id)} onClick={() => toggle(id)} />
-        <IconButton icon={Star} label={m.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!m.favorite} onClick={() => void updateEntity(id, { favorite: !m.favorite }, { version: false })} />
+        <IconButton icon={Star} label={m.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!m.favorite} onClick={() => void setFavorite(m)} />
         <IconButton icon={Download} label="Als JSON speichern" onClick={() => exportMonster(m)} />
         {own && <ConfirmButton icon={Trash} aria-label="Löschen" title="Löschen, zweimal tippen" onConfirm={() => { void deleteEntity(id); navigate(moduleHref('bestiarium')); toast(`„${m.name}“ liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(id) } }); }} />}
       </span>
@@ -146,6 +147,5 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
 function Knowledge({ m }: { m: Monster }) {
   const lore = m.data.lore ?? [];
   const suggest = () => { const d = m.data, dc = 10 + Math.floor(d.cr / 2), out = [{ text: `${typeLine(d)}${d.habitat?.length ? `, zu Hause: ${d.habitat.map((h) => HABITATS[h] ?? h).join(', ')}` : ''}.`, dc: 10 }]; if (d.vulnerabilities?.length) out.push({ text: `Anfällig für ${d.vulnerabilities.map(damageName).join(', ')}.`, dc: dc + 2 }); if (d.immunities?.length) out.push({ text: `Immun gegen ${d.immunities.map(damageName).join(', ')}.`, dc: dc + 2 }); const big = d.actions?.find((a) => a.recharge); if (big) out.push({ text: `Gefürchtet für: ${big.name}.`, dc }); if (d.traits?.[0]) out.push({ text: `Besonderheit: ${d.traits[0].name}.`, dc: dc + 4 }); void updateEntity<'monster'>(m.id, { data: { lore: out } }); };
-  const flip = (i: number, known: boolean) => void updateEntity<'monster'>(m.id, (e) => { e.data.lore![i].known = known; if (known) e.visibility = 'players'; });
-  return <Panel title="Was die Gruppe weiß">{lore.length ? <>{lore.map((l, i) => <div className="best-fakt" key={i}><span>{l.text}</span><b>SG {l.dc}</b><Toggle checked={!!l.known} onChange={(v) => flip(i, v)}><span className="sr">{l.text} freigeben</span></Toggle></div>)}<p style={{ marginTop: 8 }}><Toggle checked={m.visibility === 'players'} onChange={(v) => void updateEntity(m.id, { visibility: v ? 'players' : 'dm' })}>Eintrag für Spielende sichtbar, nur mit freigegebenem Wissen</Toggle></p></> : <EmptyState title="Noch kein Wissen notiert" action={<Button onClick={suggest}>Aus den Werten vorschlagen</Button>}>Fakten mit Schwierigkeit, die Du einzeln freigibst.</EmptyState>}</Panel>;
+  return <Panel title="Was die Gruppe weiß">{lore.length ? <>{lore.map((l, i) => <div className="best-fakt" key={i}><span>{l.text}</span><b>SG {l.dc}</b><Toggle checked={!!l.known} onChange={(v) => void setFact(m, l.text, v)}><span className="sr">{l.text} freigeben</span></Toggle></div>)}<p style={{ marginTop: 8 }}><Toggle checked={m.visibility === 'players'} onChange={(v) => void setMonsterOpen(m, v)}>Eintrag für Spielende sichtbar, nur mit freigegebenem Wissen</Toggle></p></> : <EmptyState title="Noch kein Wissen notiert" action={<Button onClick={suggest}>Aus den Werten vorschlagen</Button>}>Fakten mit Schwierigkeit, die Du einzeln freigibst.</EmptyState>}</Panel>;
 }

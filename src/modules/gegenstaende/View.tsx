@@ -10,6 +10,7 @@ import Star from '~icons/lucide/star';
 import Trash from '~icons/lucide/trash-2';
 import { createEntity, db, deleteEntity, duplicateEntity, restoreEntity, updateEntity } from '@/core/db';
 import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
+import { setFavorite } from '@/core/library';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
 import { toast } from '@/core/store';
@@ -81,7 +82,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
   const copy = async () => { const c = await duplicateEntity<'item'>(e.id, { name: `${e.name} (Variante)`, campaignId: campaign, source: 'eigen', favorite: false, links: [{ to: e.id, rel: 'Variante von' }] }); if (c) navigate(moduleHref('gegenstaende', c.id, { bearbeiten: '1' })); };
   const drop = async () => { await deleteEntity(e.id); navigate(moduleHref('gegenstaende')); toast(`${e.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(e.id) } }); };
   return <div className={`gg-detail${shop ? ' breit' : ''}`}><div className="gg-leiste"><LinkButton className="gg-zurueck" icon={Back} href={moduleHref('gegenstaende')}>Liste</LinkButton><Button variant="haupt" icon={Hand} onClick={() => setHand('held')}>An Charakter geben</Button><Button icon={Chest} onClick={() => setHand('kasse')}>In die Gruppenkasse</Button>
-      {own && <LinkButton icon={Pen} href={moduleHref('gegenstaende', e.id, edit ? undefined : { bearbeiten: '1' })}>{edit ? 'Fertig' : 'Bearbeiten'}</LinkButton>}<Button icon={Copy} onClick={() => void copy()}>Variante</Button><IconButton icon={Star} label={e.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!e.favorite} onClick={() => void updateEntity(e.id, { favorite: !e.favorite }, { version: false })} />{own && <span className="rechts"><ConfirmButton icon={Trash} onConfirm={() => void drop()}>Löschen</ConfirmButton></span>}</div>
+      {own && <LinkButton icon={Pen} href={moduleHref('gegenstaende', e.id, edit ? undefined : { bearbeiten: '1' })}>{edit ? 'Fertig' : 'Bearbeiten'}</LinkButton>}<Button icon={Copy} onClick={() => void copy()}>Variante</Button><IconButton icon={Star} label={e.favorite ? 'Nicht mehr merken' : 'Merken'} pressed={!!e.favorite} onClick={() => void setFavorite(e)} />{own && <span className="rechts"><ConfirmButton icon={Trash} onConfirm={() => void drop()}>Löschen</ConfirmButton></span>}</div>
     {shop ? <div className="gg-zwei"><Editor item={e} /><div className="gg-vorschau"><Karte item={e} /></div></div> : <Karte item={e} />}
     {hand && <Geben item={e} stash={hand === 'kasse'} onClose={() => setHand(null)} />}</div>;
 }

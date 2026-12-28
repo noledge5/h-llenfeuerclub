@@ -28,7 +28,7 @@ export function Reihe({ s, ziel, onPick, size = 66 }: { s: CombatState; ziel?: I
   useEffect(() => { const el = box.current, li = el?.children[s.turn] as HTMLElement | undefined; if (el && li) el.scrollTo({ left: li.offsetLeft - el.clientWidth / 2 + li.clientWidth / 2, behavior: 'smooth' }); }, [s.turn, s.round, s.combatants.length]);
   return <ol className="kampf-reihe" ref={box}>{s.combatants.map((c, i) => <li key={c.id} className={i === s.turn && s.status !== 'vorbereitung' ? 'dran' : ''} aria-current={i === s.turn ? 'step' : undefined}>
     <button type="button" aria-pressed={ziel === c.id} onClick={() => onPick(c.id)} aria-label={`${c.name}, Initiative ${c.initiative ?? 'offen'}, ${c.hp} von ${c.maxHp} TP${c.dead ? ', besiegt' : c.fled ? ', geflohen' : ''}`}>
-      <em>{c.initiative ?? '?'}</em><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={i === s.turn ? size * 1.36 : size} /><ZustandPunkte c={c} />
+      <em>{c.initiative ?? '?'}</em><Medaillon entityId={c.entityId} zustaende={c.conditions} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={i === s.turn ? size * 1.36 : size} /><ZustandPunkte c={c} />
       <b>{c.name}</b><small>{c.fled ? 'geflohen' : c.dead ? 'besiegt' : `${c.hp} TP${c.tempHp ? ` +${c.tempHp}` : ''}`}</small></button></li>)}</ol>;
 }
 
@@ -105,7 +105,7 @@ function Kreatur({ s, c, opt, fremd, zeile, onBack, mache, onZeile, onZiel, chil
   return <section className={`kampf-kreatur ks-${c.side}`}>
     {fremd && <div className="kampf-fremd"><span>Du siehst {c.name}. Am Zug ist {L.aktiv(s)?.name}.</span><Button size="klein" onClick={onBack}>Zurück zum Zug</Button></div>}
     <div className="kampf-held">
-      <Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} boss={c.boss} hidden={c.hidden} size={172} />
+      <Medaillon entityId={c.entityId} zustaende={c.conditions} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} boss={c.boss} hidden={c.hidden} size={172} />
       <div className="kampf-kopf"><small>{held ? `${(d.classes ?? []).map((k: any) => `${k.name} ${k.level}`).join(', ') || 'Charakter'}${d.player ? `, gespielt von ${d.player}` : ''}` : `${d.type ?? 'Gegner'}${c.cr != null ? `, HG ${crLabel(c.cr)}` : ''}`}</small><h2>{c.name}</h2>
         <div className="kampf-werte"><span className="kampf-tp"><b>{c.hp}</b> von {c.maxHp} TP{c.tempHp ? ` und ${c.tempHp} temporär` : ''}</span><span className="kampf-rk"><Shield aria-hidden /><b>{c.ac}</b></span></div>
         <div className="kampf-vorrat">{(['aktion', 'bonus', 'reaktion'] as const).map((k) => <button type="button" key={k} aria-pressed={!!u[k]} onClick={() => void mache((x) => L.verbrauche(x, c.id, k), { undo: false })}><i aria-hidden />{k === 'aktion' ? 'Aktion' : k === 'bonus' ? 'Bonus' : 'Reaktion'}</button>)}
@@ -149,7 +149,7 @@ function ZielFeld({ s, c, akt, modus, setModus, pad, mache, onClose, onBlick }: 
   const v = L.vorschau(c, [{ betrag: n, typ: typ || undefined }]);
   const ab = (halb?: boolean) => { if (!n) return; void mache((x) => (modus === 'heilen' ? L.heile(x, c.id, n) : modus === 'temp' ? L.tempTp(x, c.id, n) : L.schaden(x, c.id, [{ betrag: n, typ: typ || undefined }], { von: von && L.verfeindet(von, c) ? von.name : undefined, vonId: von?.id, halb }))); setZahl(''); pad.current?.blur(); };
   return <section className={`kampf-ziel ks-${c.side}`} aria-label={`Ziel ${c.name}`}>
-    <header><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} size={58} /><div><b>{c.name}</b><small>{c.hp} von {c.maxHp} TP, RK {c.ac}</small></div><IconButton icon={Close} label="Auswahl aufheben" onClick={onClose} /></header>
+    <header><Medaillon entityId={c.entityId} zustaende={c.conditions} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} dead={c.dead} size={58} /><div><b>{c.name}</b><small>{c.hp} von {c.maxHp} TP, RK {c.ac}</small></div><IconButton icon={Close} label="Auswahl aufheben" onClick={onClose} /></header>
     <Segmented label="Bereich" value={tab} onChange={setTab} options={[{ value: 'pad', label: 'TP' }, { value: 'zustand', label: 'Zustände' }, { value: 'mehr', label: 'Mehr' }]} />
     {tab === 'pad' && <>
       <div className="kampf-modusleiste">{(['schaden', 'heilen', 'temp'] as const).map((m) => <button type="button" key={m} data-m={m} aria-pressed={modus === m} onClick={() => setModus(m)}>{m === 'schaden' ? 'Schaden' : m === 'heilen' ? 'Heilen' : 'Temporär'}</button>)}</div>

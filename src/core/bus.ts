@@ -29,6 +29,8 @@ export interface BusEvents {
   'party.moved': { placeId: Id; name: string };
   'rest.short': { characterIds: Id[] };
   'rest.long': { characterIds: Id[] };
+  /** uses of a power on the sheet: rage, focus points, or one the campaign invented */
+  'power.changed': { characterId: Id; name: string; powerId: Id; power: string; left: number; max: number; delta: number };
   'character.levelup': { characterId: Id; name: string; level: number };
   'quest.updated': { questId: Id; name: string; status: string };
   'quest.completed': { questId: Id; name: string; xp?: number; gold?: number };

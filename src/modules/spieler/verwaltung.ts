@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { emit, on } from '@/core/bus';
 import { createEntity, db, getSetting, newId, updateEntity } from '@/core/db';
 import { isDice, roll } from '@/core/dice';
+import { emitPowers } from '@/core/homebrew';
+import { openMonsters } from '@/core/library';
 import { STAGE_DEFAULT, type StageState } from '@/core/stage';
 import { campaignId, toast } from '@/core/store';
 import type { CharacterData, Entity, Id, MapData, MapObject, Pt } from '@/core/types';
@@ -60,10 +62,11 @@ async function sammle(): Promise<Quelle | null> {
   const runde = await getSetting<Runde | null>(RUNDE, null);
   if (!runde) return null;
   const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), cid = runde.campaignId ?? '';
-  const [entities, campaign, stageEntity, map, combat, roll, rolls, chat, zettel] = await Promise.all([
-    db.entities.where('campaignId').equals(cid).toArray() as Promise<Entity<any>[]>, db.entities.get(cid), stage.entityId ? db.entities.get(stage.entityId) : undefined, stage.mode === 'karte' && stage.mapId ? db.entities.get(stage.mapId) : undefined,
+  const [own, monsters, campaign, stageEntity, map, combat, roll, rolls, chat, zettel] = await Promise.all([
+    db.entities.where('campaignId').equals(cid).toArray() as Promise<Entity<any>[]>, openMonsters(cid), db.entities.get(cid), stage.entityId ? db.entities.get(stage.entityId) : undefined, stage.mode === 'karte' && stage.mapId ? db.entities.get(stage.mapId) : undefined,
     laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}),
   ]);
+  const entities: Entity<any>[] = [...own, ...monsters];
   const all = entities.filter((e) => e.kind === 'character' && !e.deletedAt), party: Id[] = campaign?.data.party ?? [], characters = party.length ? all.filter((c) => party.includes(c.id)) : all;
   // goods on the counter come from the library: without them the price lacks its category and an unidentified thing would show its real name
   const itemIds = [...new Set([...characters.flatMap((c) => c.data.inventory ?? []), ...((stageEntity?.kind === 'shop' && (stageEntity as Entity<any>).data.stock) || [])].map((i: any) => i.itemId).filter(Boolean))] as Id[];
@@ -172,8 +175,9 @@ export function starteLeitung(runde: Runde): () => void {
       case 'bogen': {
         if (!held || !rechte.bogen) return void nein(von, 'Deinen Bogen ändert gerade die Spielleitung.');
         const slots = werte(held, new Map())?.slots ?? [];
-        let before = held.data.hp, after: CharacterData | undefined;
-        await updateEntity<'character'>(held.id, (c) => { before = c.data.hp; const p = bogenAenderung(c.data, w.d, (l) => slots.find((s) => s.level === l)?.max ?? 0); if (p) Object.assign(c.data, p); after = c.data; });
+        let before = held.data.hp, old = held.data, after: CharacterData | undefined;
+        await updateEntity<'character'>(held.id, (c) => { before = c.data.hp; old = structuredClone(c.data); const p = bogenAenderung(c.data, w.d, (l) => slots.find((s) => s.level === l)?.max ?? 0); if (p) Object.assign(c.data, p); after = c.data; });
+        if (after) emitPowers(held, old, after);
         if (after && after.hp !== before) { const p = { entityId: held.id, name: held.name, amount: Math.abs(after.hp - before), hp: after.hp, maxHp: after.maxHp }; if (after.hp < before) emit('creature.damaged', p); else emit('creature.healed', p); }
         return;
       }

@@ -1,14 +1,14 @@
 import { emit } from '@/core/bus';
 import { saveAsset } from '@/core/assets';
 import { createEntity, db, newId, updateEntity } from '@/core/db';
-import { SIZES } from '@/core/rules';
+import { conditionName, SIZES } from '@/core/rules';
 import { sound } from '@/core/sound';
 import { toast } from '@/core/store';
 import type { Combatant, ConditionId, Entity, Id, MapData, Pt, Token } from '@/core/types';
 import { heroToken } from './beispiel';
 import { snap } from './raster';
 import { LIGHTS } from './tisch';
-import { change } from './verlauf';
+import { change, inLine, remember } from './verlauf';
 
 /** Library entry becomes a figure on the table. */
 export function tokenFor(e: Entity<any>, at: Pt, others: Token[]): Token {
@@ -38,6 +38,22 @@ export async function place(mapId: Id, e: Entity<any>, at: Pt): Promise<Id | und
   return id;
 }
 
+interface Body { hp: number; temp: number; dead: boolean; saves?: { success: number; fail: number } }
+/** From one state to the other on the map, on the sheet and in the fight. What somebody else changed in between is kept: only the difference counts. */
+async function setBody(mapId: Id, tokenId: Id, from: Body, to: Body, top?: number) {
+  let hp = to.hp, dead = to.dead, maxHp = top, entityId: Id | null | undefined;
+  // runs inside the queue of the history (`inLine`), therefore not through change()
+  await updateEntity<'map'>(mapId, (m) => {
+    const k = m.data.tokens.find((q) => q.id === tokenId); if (!k) return;
+    maxHp ??= k.maxHp ?? to.hp; entityId = k.entityId;
+    hp = Math.max(0, Math.min(maxHp, (k.hp ?? from.hp) + to.hp - from.hp)); dead = hp <= 0 && k.side !== 'held' && (to.dead || !!k.dead);
+    Object.assign(k, { hp, maxHp, dead });
+  }, { version: false });
+  const sheet = entityId ? ((await db.entities.get(entityId)) as Entity<any> | undefined) : undefined, temp = (now: number | undefined) => Math.max(0, (now ?? from.temp) + to.temp - from.temp);
+  if (sheet?.kind === 'character') await updateEntity(sheet.id, (e: Entity<any>) => { Object.assign(e.data, { hp, tempHp: temp(e.data.tempHp), ...(to.saves ? { deathSaves: to.saves } : {}) }); });
+  const fight = await fightOn(mapId);
+  if (fight) await updateEntity<'combat'>(fight.id, (e) => { const k = e.data.combatants.find((q) => q.tokenId === tokenId); if (k) Object.assign(k, { hp, tempHp: temp(k.tempHp), dead }); });
+}
 /** Hit points of a figure. Writes through to the character sheet and the running fight, and tells everybody. */
 export async function hit(mapId: Id, tokenId: Id, delta: number) {
   if (!delta) return;
@@ -49,22 +65,29 @@ export async function hit(mapId: Id, tokenId: Id, delta: number) {
   let rest = delta, temp = c?.tempHp ?? (hero ? sheet!.data.tempHp ?? 0 : 0);
   if (rest < 0 && temp > 0) { const used = Math.min(temp, -rest); temp -= used; rest += used; }
   const hp = Math.max(0, Math.min(maxHp, before + rest)), dead = hp <= 0 && !hero;
-  await change(mapId, 'Trefferpunkte', (m) => { const k = m.tokens.find((q) => q.id === tokenId); if (k) { k.hp = hp; k.maxHp = maxHp; k.dead = dead; } }, { undo: false });
-  if (hero) await updateEntity(sheet!.id, { data: { hp, tempHp: temp, ...(hp > 0 ? { deathSaves: { success: 0, fail: 0 } } : {}) } });
-  if (fight && c) await updateEntity<'combat'>(fight.id, (e) => { const k = e.data.combatants.find((q) => q.id === c.id); if (k) Object.assign(k, { hp, tempHp: temp, dead }); });
+  const was: Body = { hp: before, temp: c?.tempHp ?? (hero ? sheet!.data.tempHp ?? 0 : 0), dead: !!t.dead, ...(hero ? { saves: sheet!.data.deathSaves } : {}) }, now: Body = { hp, temp, dead, ...(hero ? { saves: hp > 0 ? { success: 0, fail: 0 } : sheet!.data.deathSaves } : {}) };
+  await inLine(() => setBody(mapId, tokenId, was, now, maxHp));
+  remember(mapId, `${t.name}: ${delta < 0 ? '−' : '+'}${delta < 0 ? -delta : hp - before} TP`, (back) => (back ? setBody(mapId, tokenId, now, was) : setBody(mapId, tokenId, was, now)));
   const who = { combatId: fight?.id, combatantId: c?.id, entityId: t.entityId, tokenId, name: t.name };
   if (delta < 0) emit('creature.damaged', { ...who, amount: -delta, hp, maxHp }); else emit('creature.healed', { ...who, amount: hp - before, hp, maxHp });
   if (dead && before > 0) { emit('creature.defeated', { ...who, side: t.side, xp: sheet?.data.xp, cr: sheet?.data.cr }); }
 }
 export async function setConditions(mapId: Id, t: Token, id: ConditionId) {
-  const on = !t.conditions?.includes(id), next = on ? [...(t.conditions ?? []), id] : (t.conditions ?? []).filter((k) => k !== id);
-  await change(mapId, 'Zustand', (m) => { const k = m.tokens.find((q) => q.id === t.id); if (k) k.conditions = next; }, { undo: false });
+  const on = !t.conditions?.includes(id);
+  await inLine(() => writeCondition(mapId, t.id, id, on));
+  remember(mapId, `${t.name}: ${conditionName(id)}${on ? '' : ' vorbei'}`, (back) => writeCondition(mapId, t.id, id, back ? !on : on));
+  emit('creature.condition', { entityId: t.entityId, tokenId: t.id, name: t.name, condition: id, on });
+}
+async function writeCondition(mapId: Id, tokenId: Id, id: ConditionId, on: boolean) {
+  const t = ((await db.entities.get(mapId)) as Entity<'map'> | undefined)?.data.tokens.find((k) => k.id === tokenId);
+  if (!t || !!t.conditions?.includes(id) === on) return;
+  const next = on ? [...(t.conditions ?? []), id] : (t.conditions ?? []).filter((k) => k !== id);
+  await updateEntity<'map'>(mapId, (m) => { const k = m.data.tokens.find((q) => q.id === t.id); if (k) k.conditions = next; }, { version: false });
   const merge = (old: { id: ConditionId; rounds?: number | null }[] = []) => next.map((c) => old.find((o) => o.id === c) ?? { id: c });
   const sheet = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined;
   if (sheet?.kind === 'character') await updateEntity(sheet.id, (e: Entity<any>) => { e.data.conditions = merge(e.data.conditions); });
   const fight = await fightOn(mapId);
   if (fight) await updateEntity<'combat'>(fight.id, (e) => { const k = e.data.combatants.find((q) => q.tokenId === t.id); if (k) k.conditions = merge(k.conditions); });
-  emit('creature.condition', { entityId: t.entityId, tokenId: t.id, name: t.name, condition: id, on });
 }
 
 /** The fight that belongs to a map and is not over. */
