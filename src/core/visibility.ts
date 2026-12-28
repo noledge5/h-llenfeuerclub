@@ -1,4 +1,4 @@
-import type { CombatState, ConditionId, Entity, FogOp, Id, InventoryEntry, Kind, MapData, MapObject, Pt, Scenery, Token, Wall } from './types';
+import type { Action, CombatState, ConditionId, Entity, Gestalt, StatBlock, FogOp, Id, InventoryEntry, Kind, MapData, MapObject, Pt, Scenery, Token, Wall } from './types';
 
 /**
  * The only door between the game master's data and the players.
@@ -29,13 +29,24 @@ function shell(e: Entity<any>, data: Record<string, any>): Entity<any> {
   };
 }
 
+const gestaltForPlayers = (g: Gestalt | null | undefined, whole: boolean) => (!g ? undefined : { id: g.id, name: g.name, art: g.art, image: g.image, ...(whole ? { tp: g.tp, auto: g.auto, block: blockForPlayers(g.block), eigen: pick(g.eigen, ['hp', 'maxHp', 'tempHp']) } : {}) });
+const BLOCK_PUBLIC = ['size', 'type', 'ac', 'hp', 'speed', 'abilities', 'saves', 'skills', 'senses', 'pb', 'cr'];
+const actionForPlayers = (a: Action): Action => pick(a, ['name', 'text', 'attack', 'damage', 'save', 'area', 'recharge']) as Action;
+/** The numbers of a beast somebody has become or commands. Nothing else of the bestiary entry. */
+export const blockForPlayers = (b: Partial<StatBlock>) => ({ ...pick(b, BLOCK_PUBLIC), traits: (b.traits ?? []).map((t) => pick(t, ['name', 'text'])), actions: (b.actions ?? []).map(actionForPlayers), bonusActions: (b.bonusActions ?? []).map(actionForPlayers) }) as Gestalt['block'];
+/** A companion or summoned creature, for the person whose hero it follows. */
+export interface PublicCompanion { id: Id; name: string; art: string; image?: Id | null; hp: number; maxHp: number; ac: number; speed: StatBlock['speed']; traits: { name: string; text: string }[]; attacks: Action[]; tokenId?: Id }
+export function companionForOwner(c: { id: Id; name: string; art: string; image?: Id | null; hp: number; maxHp: number; ac?: number; tokenId?: Id }, block: Partial<StatBlock>): PublicCompanion {
+  const b = blockForPlayers(block);
+  return { id: c.id, name: c.name, art: c.art, image: c.image, hp: c.hp, maxHp: c.maxHp, ac: c.ac ?? b.ac ?? 10, speed: b.speed ?? { gehen: 9 }, traits: b.traits as any, attacks: [...b.actions!, ...b.bonusActions!], tokenId: c.tokenId };
+}
 /** What everybody at the table knows about a hero of the group. */
 function heroForOthers(e: Entity<any>): Entity<any> {
   const d = e.data ?? {};
   return {
     ...shell(e, {
       player: d.player, species: d.species, classes: (d.classes ?? []).map((c: any) => pick(c, ['id', 'name', 'level', 'subclass'])),
-      hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp, conditions: (d.conditions ?? []).map((c: any) => ({ id: c.id })), figureId: d.figureId,
+      hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp, conditions: (d.conditions ?? []).map((c: any) => ({ id: c.id })), figureId: d.figureId, gestalt: gestaltForPlayers(d.gestalt, false),
       derived: d.derived ? { level: d.derived.level } : undefined,
     }),
     body: undefined,
@@ -55,7 +66,7 @@ const SHEET = ['player', 'rules', 'species', 'background', 'classes', 'xp', 'abi
 /** The whole sheet, for the person who plays this hero. */
 function heroForOwner(e: Entity<any>, itemOf?: (id: Id) => Entity<any> | undefined): Entity<any> {
   const d = e.data ?? {};
-  return shell(e, { ...pick(d, SHEET), conditions: (d.conditions ?? []).map((c: any) => pick(c, ['id', 'rounds'])), inventory: inventoryForPlayers(d.inventory, itemOf) });
+  return shell(e, { ...pick(d, SHEET), gestalt: gestaltForPlayers(d.gestalt, true), conditions: (d.conditions ?? []).map((c: any) => pick(c, ['id', 'rounds'])), inventory: inventoryForPlayers(d.inventory, itemOf) });
 }
 
 export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id: Id) => Entity<any> | undefined): Entity<any> | null {
@@ -153,7 +164,8 @@ const THING: Record<MapObject['type'], string> = { truhe: 'Truhe', falle: 'Falle
 const OPEN_STATE = /^(offen|zu|geschlossen|geoeffnet|geöffnet|an|aus|aktiv|inaktiv|ausgeloest|ausgelöst|entschaerft|entschärft|entdeckt|leer|benutzt)$/i;
 const plainToken = (t: Token): Token => ({
   id: t.id, x: t.x, y: t.y, size: t.size, name: t.name, image: t.image, figureId: t.figureId, entityId: t.entityId, color: t.color, side: t.side,
-  rotation: t.rotation, elevation: t.elevation, conditions: t.conditions, dead: t.dead, aura: t.aura,
+  rotation: t.rotation, elevation: t.elevation, conditions: t.conditions, dead: t.dead, aura: t.aura, begleiterVon: t.begleiterVon, reitet: t.reitet,
+  gestalt: t.gestalt && t.side === 'held' ? { id: t.gestalt.id, name: t.gestalt.name, monsterId: t.gestalt.monsterId, vorher: { size: t.gestalt.vorher?.size ?? 1, shift: 0 } } : undefined,
 });
 /** `hurt` 0 … 1 instead of numbers for everybody who is not a hero. Applying it twice changes nothing. */
 const tokenForPlayers = (t: Token): Token => (t.side === 'held' ? { ...plainToken(t), hp: t.hp, maxHp: t.maxHp, vision: t.vision } : { ...plainToken(t), hurt: t.maxHp ? Math.max(0, Math.min(1, Math.round(((t.hp ?? 0) / t.maxHp) * 4) / 4)) : t.hurt });
@@ -210,7 +222,7 @@ export function mapForDevice(m: MapData, /** ground the group has explored on a 
     zones: p.zones?.filter((z) => z.points.some(open)),
     objects: p.objects?.filter((o) => open([o.x, o.y])),
     drawings: p.drawings?.filter((d) => d.points.some(open)),
-    tokens: p.tokens.map((t) => (t.side === 'held' ? t : { ...t, entityId: undefined, figureId: undefined })),
+    tokens: p.tokens.map((t) => (t.side === 'held' ? t : { ...t, entityId: undefined, figureId: undefined })).map((t) => (t.gestalt ? { ...t, gestalt: { ...t.gestalt, monsterId: undefined } } : t)),
     fog: { enabled: false, ops: [] }, vision: false,
     // would show the ground plan of what nobody has found yet
     scenery: undefined,

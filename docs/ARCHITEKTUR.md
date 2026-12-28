@@ -52,6 +52,15 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Der Spieltisch zeigt den Deckwechsler, sobald eine Karte `levels` hat.
 - Eine Zone mit `quiet` zählt für die Regeln, wird aber nicht schraffiert, weil das Bild sie schon zeigt. Sichtbar wird sie mit dem Zonenwerkzeug.
 
+## Gestalten und Begleiter
+
+- Eine Gestalt (`Gestalt` in `core/types.ts`) liegt als `data.gestalt` am Bogen, als `gestalt` am Kämpfer und an der Figur. Sie trägt den Block des Wesens und unter `eigen` alles, was danach zurückkommt. Gerechnet wird nur in `core/gestalt.ts` (rein, getestet).
+- Drei Arten, TP zu zählen: `tausch` (SRD 5.1: Das Tier hat eigene TP, Überschuss trifft den Menschen), `puffer` (Verwandlung nach 5.2: temporäre TP, danach ist Schluss) und `zugabe` (Tiergestalt nach 5.2: eigene TP plus temporäre).
+- **Schaden an Helden und Kämpfern immer über `treffe`** (steckt in `takeDamage` und `L.schaden`). Wer `hp` selbst abzieht und bei 0 kappt, verliert den Überschuss.
+- Werte eines Bogens immer über `deriveCharacter`. Es legt die Gestalt über die eigenen Werte, niemand sonst muss davon wissen.
+- Verwandelt wird mit `werdeZu` und `werdeWieder` (`charaktere/gestaltTaten.ts`), im Kampf mit `L.verwandle`. Figuren, Kampf und Bogen gleichen sich danach selbst ab.
+- Ein Begleiter ist eine Person mit `data.begleiter`. Beschworene Wesen haben keinen Eintrag, nur `begleiterVon` an Figur und Kämpfer. Wer Figuren bewegt, ruft danach `zieheMit` auf, damit Reiter und Reittier zusammenbleiben.
+
 ## Eigene Regeln
 
 Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Einträge der Arten `class`, `species`, `background` und `feat` mit `data.own: true` (Unterklasse: `class` mit `data.parent`). `charaktere/daten/eigene.ts` übersetzt sie in dieselbe Form wie die SRD-Tabellen und hält sie in `OWN` bereit, `charaktere/eigen.ts` zieht bestehende Bögen nach. Wer Regeln nachschlägt, nimmt `classRule`, `speciesRule`, `featRule` und bekommt beides. Nachgeschlagen wird über die ID, nie über den Namen.

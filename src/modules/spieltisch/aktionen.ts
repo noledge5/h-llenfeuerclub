@@ -4,7 +4,8 @@ import { createEntity, db, newId, updateEntity } from '@/core/db';
 import { conditionName, SIZES } from '@/core/rules';
 import { sound } from '@/core/sound';
 import { toast } from '@/core/store';
-import type { Combatant, ConditionId, Entity, Id, MapData, Pt, Token } from '@/core/types';
+import type { Combatant, ConditionId, Entity, Gestalt, Id, MapData, Pt, Token } from '@/core/types';
+import { figurMit, kaempferMit, treffe } from '@/core/gestalt';
 import { cutTo, gridOf, wholeCells } from '@/core/gitter';
 import { heroToken } from './beispiel';
 import { FOREIGN, readForeign } from './fremdkarte';
@@ -15,11 +16,11 @@ import { change, inLine, remember } from './verlauf';
 /** Library entry becomes a figure on the table. */
 export function tokenFor(e: Entity<any>, at: Pt, others: Token[]): Token {
   if (e.kind === 'character') return heroToken(e, at);
-  const d = e.data, twins = others.filter((t) => t.entityId === e.id).length;
-  const size = SIZES.find((s) => s.id === d.size)?.cells ?? 1, hp = typeof d.hp === 'number' ? d.hp : undefined;
+  const d = e.data, b = e.kind === 'npc' ? e.data.begleiter : null, twins = others.filter((t) => t.entityId === e.id).length;
+  const size = SIZES.find((s) => s.id === (b?.size ?? d.size))?.cells ?? 1, hp = b?.hp ?? (typeof d.hp === 'number' ? d.hp : undefined);
   return {
-    id: newId(), name: e.kind === 'monster' ? `${e.name} ${twins + 1}` : e.name, x: at[0], y: at[1], size, side: e.kind === 'monster' ? 'gegner' : (d.attitude ?? 0) >= 40 ? 'verbuendet' : 'neutral',
-    entityId: e.id, image: d.figureId ? null : e.image, figureId: d.figureId, hp, maxHp: hp, vision: { range: 60, dark: (d.senses?.dunkelsicht ?? 0) / 1.5 }, dead: d.status === 'tot' || undefined,
+    id: newId(), name: e.kind === 'monster' ? `${e.name} ${twins + 1}` : e.name, x: at[0], y: at[1], size, side: e.kind === 'monster' ? 'gegner' : b || (d.attitude ?? 0) >= 40 ? 'verbuendet' : 'neutral',
+    entityId: e.id, image: d.figureId ? null : e.image, figureId: d.figureId, hp, maxHp: b?.maxHp ?? hp, vision: { range: 60, dark: (d.senses?.dunkelsicht ?? 0) / 1.5 }, dead: d.status === 'tot' || undefined, ...(b ? { begleiterVon: b.von } : {}),
   };
 }
 /** Next free place around a point. */
@@ -31,30 +32,32 @@ export function freeSpot(m: MapData, at: Pt, size: number): Pt {
 }
 export async function place(mapId: Id, e: Entity<any>, at: Pt): Promise<Id | undefined> {
   let id: Id | undefined;
-  // a hero stands on the table only once
+  // heroes and their companions stand on the table only once
   await change(mapId, `${e.name} aufgestellt`, (m) => {
-    const there = e.kind === 'character' ? m.tokens.find((t) => t.entityId === e.id) : undefined;
+    const there = e.kind === 'character' || e.data.begleiter ? m.tokens.find((t) => t.entityId === e.id) : undefined;
     const t = there ?? tokenFor(e, at, m.tokens); [t.x, t.y] = freeSpot({ ...m, tokens: m.tokens.filter((k) => k !== there) }, at, t.size); id = t.id;
     if (!there) m.tokens.push(t);
   });
   return id;
 }
 
-interface Body { hp: number; temp: number; dead: boolean; saves?: { success: number; fail: number } }
+interface Body { hp: number; temp: number; dead: boolean; saves?: { success: number; fail: number }; /** only when the hit ends a shape or brings it back */ top?: number; shape?: Gestalt | null }
 /** From one state to the other on the map, on the sheet and in the fight. What somebody else changed in between is kept: only the difference counts. */
 async function setBody(mapId: Id, tokenId: Id, from: Body, to: Body, top?: number) {
   let hp = to.hp, dead = to.dead, maxHp = top, entityId: Id | null | undefined;
   // runs inside the queue of the history (`inLine`), therefore not through change()
   await updateEntity<'map'>(mapId, (m) => {
     const k = m.data.tokens.find((q) => q.id === tokenId); if (!k) return;
+    if (to.top) { maxHp = to.top; figurMit(k, to.shape); }
     maxHp ??= k.maxHp ?? to.hp; entityId = k.entityId;
     hp = Math.max(0, Math.min(maxHp, (k.hp ?? from.hp) + to.hp - from.hp)); dead = hp <= 0 && k.side !== 'held' && (to.dead || !!k.dead);
     Object.assign(k, { hp, maxHp, dead });
   }, { version: false });
   const sheet = entityId ? ((await db.entities.get(entityId)) as Entity<any> | undefined) : undefined, temp = (now: number | undefined) => Math.max(0, (now ?? from.temp) + to.temp - from.temp);
-  if (sheet?.kind === 'character') await updateEntity(sheet.id, (e: Entity<any>) => { Object.assign(e.data, { hp, tempHp: temp(e.data.tempHp), ...(to.saves ? { deathSaves: to.saves } : {}) }); });
+  if (sheet?.kind === 'character') await updateEntity(sheet.id, (e: Entity<any>) => { Object.assign(e.data, { hp, tempHp: temp(e.data.tempHp), ...(to.saves ? { deathSaves: to.saves } : {}), ...(to.top ? { maxHp: to.top, gestalt: to.shape ?? null } : {}) }); });
+  if (sheet?.kind === 'npc' && sheet.data.begleiter) await updateEntity(sheet.id, (e: Entity<any>) => { e.data.begleiter = { ...e.data.begleiter, hp }; });
   const fight = await fightOn(mapId);
-  if (fight) await updateEntity<'combat'>(fight.id, (e) => { const k = e.data.combatants.find((q) => q.tokenId === tokenId); if (k) Object.assign(k, { hp, tempHp: temp(k.tempHp), dead }); });
+  if (fight) await updateEntity<'combat'>(fight.id, (e) => { const i = e.data.combatants.findIndex((q) => q.tokenId === tokenId), k = e.data.combatants[i]; if (k) e.data.combatants[i] = { ...(to.top ? kaempferMit(k, to.shape) : k), hp, tempHp: temp(k.tempHp), dead, ...(to.top ? { maxHp: to.top } : {}) }; });
 }
 /** Hit points of a figure. Writes through to the character sheet and the running fight, and tells everybody. */
 export async function hit(mapId: Id, tokenId: Id, delta: number) {
@@ -64,14 +67,14 @@ export async function hit(mapId: Id, tokenId: Id, delta: number) {
   const sheet = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, hero = sheet?.kind === 'character';
   const fight = await fightOn(mapId), c = fight?.data.combatants.find((k) => k.tokenId === tokenId);
   const maxHp = t.maxHp ?? c?.maxHp ?? 10, before = t.hp ?? c?.hp ?? maxHp;
-  let rest = delta, temp = c?.tempHp ?? (hero ? sheet!.data.tempHp ?? 0 : 0);
-  if (rest < 0 && temp > 0) { const used = Math.min(temp, -rest); temp -= used; rest += used; }
-  const hp = Math.max(0, Math.min(maxHp, before + rest)), dead = hp <= 0 && !hero;
-  const was: Body = { hp: before, temp: c?.tempHp ?? (hero ? sheet!.data.tempHp ?? 0 : 0), dead: !!t.dead, ...(hero ? { saves: sheet!.data.deathSaves } : {}) }, now: Body = { hp, temp, dead, ...(hero ? { saves: hp > 0 ? { success: 0, fail: 0 } : sheet!.data.deathSaves } : {}) };
-  await inLine(() => setBody(mapId, tokenId, was, now, maxHp));
+  const tempHp = c?.tempHp ?? (hero ? sheet!.data.tempHp ?? 0 : 0), shape: Gestalt | null = (hero ? sheet!.data.gestalt : c?.gestalt) ?? null, r = treffe({ hp: before, maxHp, tempHp, gestalt: shape }, -delta), changed = delta < 0 && (r.leib.gestalt ?? null) !== shape;
+  const temp = delta < 0 ? r.leib.tempHp : tempHp, hp = delta < 0 ? r.leib.hp : Math.min(maxHp, before + delta), dead = hp <= 0 && !hero && !(r.wartet && shape?.tp === 'tausch');
+  const was: Body = { hp: before, temp: tempHp, dead: !!t.dead, ...(changed ? { top: maxHp, shape } : {}), ...(hero ? { saves: sheet!.data.deathSaves } : {}) }, now: Body = { hp, temp, dead, ...(changed ? { top: r.leib.maxHp, shape: r.leib.gestalt ?? null } : {}), ...(hero ? { saves: hp > 0 ? { success: 0, fail: 0 } : sheet!.data.deathSaves } : {}) };
+  await inLine(() => setBody(mapId, tokenId, was, now, changed ? undefined : maxHp));
+  if (r.beendet && delta < 0) toast(`${t.name} ist wieder in der eigenen Gestalt.`);
   remember(mapId, `${t.name}: ${delta < 0 ? '−' : '+'}${delta < 0 ? -delta : hp - before} TP`, (back) => (back ? setBody(mapId, tokenId, now, was) : setBody(mapId, tokenId, was, now)));
   const who = { combatId: fight?.id, combatantId: c?.id, entityId: t.entityId, tokenId, name: t.name };
-  if (delta < 0) emit('creature.damaged', { ...who, amount: -delta, hp, maxHp }); else emit('creature.healed', { ...who, amount: hp - before, hp, maxHp });
+  if (delta < 0) emit('creature.damaged', { ...who, amount: -delta, hp, maxHp: r.leib.maxHp }); else emit('creature.healed', { ...who, amount: hp - before, hp, maxHp });
   if (dead && before > 0) { emit('creature.defeated', { ...who, side: t.side, xp: sheet?.data.xp, cr: sheet?.data.cr }); }
 }
 export async function setConditions(mapId: Id, t: Token, id: ConditionId) {
@@ -100,10 +103,10 @@ export async function fightOn(mapId: Id): Promise<Entity<'combat'> | undefined> 
 async function combatantFor(t: Token): Promise<Combatant> {
   const e = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, stat = e?.kind === 'npc' && e.data.statblockId ? ((await db.entities.get(e.data.statblockId)) as Entity<any> | undefined) : e, d = stat?.data ?? {};
   const hp = t.hp ?? d.hp ?? 10, maxHp = t.maxHp ?? d.maxHp ?? d.hp ?? 10;
-  return {
+  return kaempferMit<Combatant>({
     id: newId(), name: t.name, entityId: t.entityId ?? null, kind: e?.kind === 'character' || e?.kind === 'monster' || e?.kind === 'npc' ? e.kind : 'frei', side: t.side, initiative: null, hp, maxHp, tempHp: d.tempHp ?? 0, ac: d.derived?.ac ?? d.ac ?? 10,
-    conditions: e?.kind === 'character' ? e.data.conditions ?? [] : (t.conditions ?? []).map((id) => ({ id })), concentration: null, used: {}, hidden: t.hidden, dead: t.dead, tokenId: t.id, morale: d.morale, behaviour: d.behaviour,
-  };
+    conditions: e?.kind === 'character' ? e.data.conditions ?? [] : (t.conditions ?? []).map((id) => ({ id })), concentration: null, used: {}, hidden: t.hidden, dead: t.dead, tokenId: t.id, morale: d.morale, behaviour: d.behaviour, ...(t.begleiterVon ? { begleiterVon: t.begleiterVon, nach: e?.data.begleiter?.nach ?? true } : {}),
+  }, e?.kind === 'character' ? e.data.gestalt : null);
 }
 /** Opens the fight of this map, or makes one from the figures on the table. */
 export async function startCombat(map: Entity<'map'>, ids: Id[]) {

@@ -36,6 +36,7 @@ export async function hurt(e: Hero, amount: number, crit = false) {
   await change(e.id, (d) => { r = takeDamage(d, amount, crit); return r.data; });
   if (!r) return;
   emit('creature.damaged', { entityId: e.id, name: e.name, amount, hp: r.data.hp, maxHp: r.data.maxHp, crit });
+  if (r.shape) toast(`${e.name} verliert die Gestalt (${r.shape.name}).`);
   if (r.dead) toast(`${e.name} ist gestorben.`, { tone: 'gefahr' });
   else if (r.down) toast(`${e.name} fällt auf 0 TP. Jetzt zählen Todesrettungswürfe.`, { tone: 'gefahr' });
   else if (r.concentrationDc) { const dc = r.concentrationDc; toast(`Konzentration auf ${e.data.concentration}: KON-Rettungswurf SG ${dc}`, { tone: 'warnung', action: { label: 'Würfeln', run: () => void concentration(e, dc) } }); }

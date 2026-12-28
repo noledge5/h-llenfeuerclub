@@ -1,3 +1,4 @@
+import { tempo } from '@/core/gestalt';
 import type { CharacterData, CombatState, Entity, MapData, Pt, Token } from '@/core/types';
 import { blocksMove, clearLine } from '@/core/visibility';
 
@@ -40,19 +41,21 @@ export function pruefeZug(m: Pick<MapData, 'w' | 'h' | 'walls' | 'zones'>, from:
 
 const STEHT = new Set(['festgesetzt', 'gepackt', 'gelaehmt', 'bewusstlos', 'versteinert', 'betaeubt']);
 /** Cells a hero may walk right now, with the reason when it is none. */
-export function reichweite(m: MapData, token: Token, c: CharacterData, combat?: Entity<'combat'> | null): { max: number; grund?: string } {
+type Gaenger = Pick<CharacterData, 'hp' | 'speed' | 'conditions'> & Partial<CharacterData>;
+/** `fremd`: a companion, for the wording. In a shape the shape's legs count, on a mount those of the mount. */
+export function reichweite(m: MapData, token: Token, c: Gaenger, combat?: Entity<'combat'> | null, fremd = false): { max: number; grund?: string } {
   const unit = m.grid?.unit || 1.5, state = combat?.data as CombatState | undefined;
   const stopped = c.conditions?.find((x) => STEHT.has(x.id));
-  if (c.hp <= 0) return { max: 0, grund: 'Du liegst am Boden.' };
-  if (stopped) return { max: 0, grund: 'Dein Zustand hält dich fest.' };
-  let speed = c.speed || 9;
+  if (c.hp <= 0) return { max: 0, grund: fremd ? `${token.name} liegt am Boden.` : 'Du liegst am Boden.' };
+  if (stopped) return { max: 0, grund: fremd ? `${token.name} hängt fest.` : 'Dein Zustand hält dich fest.' };
+  let speed = c.gestalt?.block ? tempo(c.gestalt.block) : c.speed || 9;
   if (c.conditions?.some((x) => x.id === 'liegend')) speed /= 2;
   if (c.rules === '2024' && c.exhaustion) speed -= c.exhaustion * 1.5;
   const fighter = state?.status === 'laeuft' ? state.combatants.find((x) => x.tokenId === token.id || (!!x.entityId && x.entityId === token.entityId)) : undefined;
   if (fighter) {
-    if (state!.combatants[state!.turn]?.id !== fighter.id) return { max: 0, grund: 'Du bist noch nicht dran.' };
+    if (state!.combatants[state!.turn]?.id !== fighter.id) return { max: 0, grund: fremd ? `${token.name} ist noch nicht dran.` : 'Du bist noch nicht dran.' };
     speed -= fighter.used?.bewegung ?? 0;
   }
   const max = Math.max(0, Math.floor(speed / unit + 1e-6));
-  return max ? { max } : { max: 0, grund: 'Deine Bewegung ist für diese Runde verbraucht.' };
+  return max ? { max } : { max: 0, grund: `${fremd ? 'Die' : 'Deine'} Bewegung ist für diese Runde verbraucht.` };
 }

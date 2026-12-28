@@ -261,6 +261,7 @@ export interface NpcData {
   memories?: { id: Id; time: number; text: string; delta?: number }[];
   schedule?: { from: string; to: string; what: string; placeId?: Id | null }[];
   statblockId?: Id | null;
+  begleiter?: Begleiter | null;
   itemIds?: Id[];
   [k: string]: any;
 }
@@ -390,8 +391,51 @@ export interface SpellData {
   [k: string]: any;
 }
 
+/** Another body on loan: wild shape, polymorph, a curse at full moon. See core/gestalt.ts. */
+export interface Gestalt {
+  id: Id;
+  /** name of the new body, "Schwarzbär" */
+  name: string;
+  /** wild: keeps mind, training and class features. verwandlung: everything becomes the beast's */
+  art: 'wild' | 'verwandlung';
+  /** tausch: hit points of the beast, what is too much goes on to the owner (5.1). puffer: temporary hit points, with the last one the shape ends (polymorph 5.2). zugabe: some temporary hit points, the own ones stay (wild shape 5.2) */
+  tp: 'tausch' | 'puffer' | 'zugabe';
+  block: Partial<StatBlock> & Pick<StatBlock, 'size' | 'type' | 'ac' | 'hp' | 'speed' | 'abilities'>;
+  monsterId?: Id | null;
+  image?: Id | null;
+  /** what comes back afterwards; in a fight also armour class, speed and resistances */
+  eigen: { hp: number; maxHp: number; tempHp: number; [k: string]: any };
+  /** ends by itself at 0 hit points */
+  auto: boolean;
+  /** took one use of wild shape; undo gives it back */
+  kostet?: boolean;
+  /** campaign time in minutes */
+  bis?: number | null;
+  /** combatant who concentrates on it */
+  vonId?: Id | null;
+  /** damage beyond the last hit point of the shape, kept while it does not end by itself */
+  ueber?: number;
+}
+/** Animal at somebody's side. The person entry (npc) stays a normal person with a stat block. */
+export interface Begleiter {
+  /** hero */
+  von: Id;
+  art: 'vertrauter' | 'gefaehrte' | 'reittier' | 'haustier' | 'soeldner';
+  hp: number;
+  maxHp: number;
+  ac: number;
+  size: Size;
+  /** joins fights by itself */
+  dabei: boolean;
+  /** acts right after the hero, else rolls an own initiative */
+  nach: boolean;
+}
 export interface CharacterData {
   player?: string;
+  /** the body right now, null = the own one */
+  gestalt?: Gestalt | null;
+  /** beasts this hero knows as wild shapes */
+  formen?: Id[];
   rules: RuleProfile;
   species: string;
   background: string;
@@ -517,6 +561,12 @@ export interface Token {
   groupId?: Id | null;
   dead?: boolean;
   aura?: { size: number; color: string } | null;
+  /** stands here in another shape; `vorher` brings the old look back */
+  gestalt?: { id: Id; name: string; monsterId?: Id | null; vorher: { size: number; image?: Id | null; figureId?: Id | null; vision?: Token['vision']; shift: number } } | null;
+  /** hero this companion or summoned creature belongs to */
+  begleiterVon?: Id | null;
+  /** token this one rides on; both move together */
+  reitet?: Id | null;
   [k: string]: any;
 }
 export interface MapObject { id: Id; x: number; y: number; type: 'truhe' | 'falle' | 'portal' | 'hebel' | 'schild' | 'pin' | 'treppe' | 'gegenstand'; name: string; hidden?: boolean; state?: string; entityId?: Id | null; targetMapId?: Id | null; targetXY?: Pt; text?: string }
@@ -560,6 +610,10 @@ export interface Combatant {
   tokenId?: Id | null;
   morale?: number;
   behaviour?: MonsterData['behaviour'];
+  gestalt?: Gestalt | null;
+  begleiterVon?: Id | null;
+  /** companion: always right behind its hero in the order */
+  nach?: boolean;
 }
 export interface CombatState {
   status: 'vorbereitung' | 'laeuft' | 'pause' | 'fertig';

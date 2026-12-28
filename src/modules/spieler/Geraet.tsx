@@ -1,3 +1,4 @@
+import { speedText, wegText } from '@/modules/charaktere/gestaltRegeln';
 import { type CSSProperties, type ReactNode, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { assetUrl, provideAsset } from '@/core/assets';
 import { emit } from '@/core/bus';
@@ -124,16 +125,18 @@ function Bogen({ e, teile, bitte }: { e: Entity<'character'>; teile: Partial<Tei
       {r.bogen && <div className="betrag"><span>Wie viel?</span><NumberInput label="Betrag" value={n} min={1} max={999} onChange={setN} /></div>}</section>
     {d.hp <= 0 && <section className="geheim"><h3>Todesrettung</h3><div className="reihe"><span>Erfolge {d.deathSaves.success} von 3, Fehlschläge {d.deathSaves.fail} von 3</span><Button size="klein" onClick={() => wurf('1d20', 'Todesrettung')}>Würfeln</Button><Button size="klein" disabled={!r.bogen} onClick={() => bogen({ tod: { ...d.deathSaves, success: Math.min(3, d.deathSaves.success + 1) } })}>Erfolg</Button><Button size="klein" disabled={!r.bogen} onClick={() => bogen({ tod: { ...d.deathSaves, fail: Math.min(3, d.deathSaves.fail + 1) } })}>Fehlschlag</Button></div></section>}
     <div className="reihe">{d.conditions.map((c) => <Chip key={c.id} color={CONDITIONS.find((x) => x.id === c.id)?.color} title={CONDITIONS.find((x) => x.id === c.id)?.short} onRemove={r.bogen ? () => bogen({ zustand: { id: c.id, an: false } }) : undefined}>{conditionName(c.id)}</Chip>)}{d.concentration && <Chip onRemove={r.bogen ? () => bogen({ konzentration: null }) : undefined}>Konzentration: {d.concentration}</Chip>}{r.bogen && <Button size="klein" variant="geist" onClick={() => setZustand(true)}>Zustand eintragen</Button>}</div>
+    {d.gestalt && <section className="rd-gestalt"><EntityImage entity={{ kind: 'monster', name: d.gestalt.name, image: d.gestalt.image ?? undefined }} size={64} /><div><small>Du bist gerade</small><b>{d.gestalt.name}</b><span>{d.gestalt.tp === 'tausch' ? `Darunter warten ${d.gestalt.eigen.hp} von ${d.gestalt.eigen.maxHp} eigenen TP.` : d.gestalt.tp === 'puffer' ? 'Endet mit dem letzten temporären TP.' : 'Deine eigenen TP zählen weiter.'}</span></div><Button size="klein" disabled={!r.bogen} onClick={() => bitte({ a: 'gestalt', id: null })}>Zurück</Button></section>}
     {w && <>
-      <div className="rd-zahlen"><div><b>{w.ac}</b><small>Rüstung</small></div><div><b>{String(w.speed).replace('.', ',')} m</b><small>Tempo</small></div><div><b>{w.passive}</b><small>Passiv</small></div><div><b>{signed(w.pb)}</b><small>Übung</small></div></div>
+      <div className="rd-zahlen"><div><b>{w.ac}</b><small>Rüstung</small></div><div><b>{String(w.speed).replace('.', ',')} m</b><small>{speedText(w) || 'Tempo'}</small></div><div><b>{w.passive}</b><small>Passiv</small></div><div><b>{signed(w.pb)}</b><small>Übung</small></div></div>
       <Segmented label="Nächster Wurf" value={mode} onChange={setMode} options={[{ value: 'normal', label: 'Normal' }, { value: 'vorteil', label: 'Vorteil' }, { value: 'nachteil', label: 'Nachteil' }]} />
       <div className="rd-werte">{ABILITIES.map((a) => <button key={a.id} type="button" disabled={!r.wuerfeln} aria-label={`${a.name} würfeln`} onClick={() => d20(w.mods[a.id], a.name)}><small>{a.short}</small><b>{signed(w.mods[a.id])}</b></button>)}</div>
       <button type="button" className="rd-knopfreihe" disabled={!r.wuerfeln} onClick={() => d20(w.initiative, 'Initiative')}><b>Initiative</b><em>{signed(w.initiative)}</em></button>
-      {!!w.attacks.length && <><h2 className="rd-titel">Angriffe</h2>{w.attacks.map((a) => <div key={a.id} className="reihe" style={{ flexWrap: 'nowrap' }}><button type="button" className="rd-knopfreihe" disabled={!r.wuerfeln} onClick={() => d20(a.bonus, a.name)}><span><b>{a.name}</b><small>{[a.type && damageName(a.type as any), a.range].filter(Boolean).join(', ')}</small></span><em>{signed(a.bonus)}</em></button><Button disabled={!r.wuerfeln} style={{ minHeight: 56 }} onClick={() => wurf(a.damage, `${a.name}, Schaden`, 'normal')}>{a.damage.replace(/d/g, 'W')}</Button></div>)}</>}
+      {!!w.attacks.length && <><h2 className="rd-titel">Angriffe</h2>{w.attacks.map((a) => <div key={a.id} className="reihe" style={{ flexWrap: 'nowrap' }}><button type="button" className="rd-knopfreihe" disabled={!r.wuerfeln} onClick={() => d20(a.bonus, a.name)}><span><b>{a.name}</b><small>{[a.type && damageName(a.type as any), a.range, a.note].filter(Boolean).join(', ')}</small></span><em>{signed(a.bonus)}</em></button><Button disabled={!r.wuerfeln} style={{ minHeight: 56 }} onClick={() => wurf(a.damage, `${a.name}, Schaden`, 'normal')}>{a.damage.replace(/d/g, 'W')}</Button></div>)}</>}
       <h2 className="rd-titel">Fertigkeiten</h2><div className="rd-zwei">{skills.slice(0, alle ? 18 : 6).map((k) => <button key={k.id} type="button" className="rd-knopfreihe" disabled={!r.wuerfeln} onClick={() => d20(k.value, k.name)}><b>{k.name}</b><em>{signed(k.value)}</em></button>)}</div>{!alle && <Button variant="geist" onClick={() => setAlle(true)}>Alle 18 zeigen</Button>}
       <h2 className="rd-titel">Rettungswürfe</h2><div className="rd-werte">{ABILITIES.map((a) => <button key={a.id} type="button" disabled={!r.wuerfeln} aria-label={`Rettungswurf ${a.name}`} onClick={() => d20(w.saves[a.id].value, `Rettungswurf ${a.name}`)}><small>{a.short}</small><b>{signed(w.saves[a.id].value)}</b></button>)}</div>
       {!!w.slots.length && <><h2 className="rd-titel">Zauberplätze{w.casting[0] ? `, SG ${w.casting[0].dc}` : ''}</h2>{w.slots.map((x) => <div key={x.level} className="reihe"><b style={{ width: 70 }}>Grad {x.level}</b><Perlen label={`Platz Grad ${x.level}`} max={x.max} used={d.slotsUsed[x.level] ?? 0} onChange={(used) => bogen({ platz: { stufe: x.level, used } })} /></div>)}</>}
     </>}
+    <Gefolge teile={teile} bitte={bitte} wurf={wurf} />
     {!!d.resources.length && <><h2 className="rd-titel">Kräfte</h2>{d.resources.map((x) => <div key={x.id} className="stapel" style={{ '--s': '5px' } as CSSProperties}><b>{x.name}</b>{x.max <= 10 ? <Perlen label={x.name} max={x.max} used={x.used} onChange={(used) => bogen({ ressource: { id: x.id, used } })} /> : <span className="reihe"><NumberInput label={x.name} min={0} max={x.max} value={x.max - x.used} onChange={(v) => bogen({ ressource: { id: x.id, used: x.max - v } })} /> von {x.max}</span>}</div>)}</>}
     {!!d.spells?.length && <><h2 className="rd-titel">Zauber</h2><div className="reihe">{[...d.spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'de')).map((x) => <Chip key={x.name}>{x.level ? `${x.level}. ` : ''}{x.name}</Chip>)}</div></>}
     {!!d.features?.length && <><h2 className="rd-titel">Fähigkeiten</h2>{d.features.map((x, i) => <details key={i} className="rd-knopfreihe" style={{ display: 'block' }}><summary><b>{x.name}</b></summary><Markdown text={x.text} /></details>)}</>}
@@ -143,14 +146,31 @@ function Bogen({ e, teile, bitte }: { e: Entity<'character'>; teile: Partial<Tei
   </main>;
 }
 
+/** Shapes to choose from, and everybody who follows the hero. */
+function Gefolge({ teile, bitte, wurf }: { teile: Partial<Teile>; bitte: Bitte; wurf: (expr: string, label: string, m?: 'normal') => void }) {
+  const g = teile.gestalten, r = teile.runde!.du.rechte, [form, setForm] = useState<string | null>(null);
+  if (!g) return null;
+  const wahl = g.formen.find((f) => f.id === form);
+  return <>
+    {!!g.formen.length && !teile.bogen?.data.gestalt && <><h2 className="rd-titel">Wilde Gestalt</h2><p>{g.frei > 0 ? `Noch ${g.frei} ${g.frei === 1 ? 'Verwandlung' : 'Verwandlungen'} übrig.` : 'Gerade keine Verwandlung übrig. Raste, dann geht es wieder.'}</p>
+      <div className="rd-formen">{g.formen.map((f) => <button key={f.id} type="button" disabled={!r.bogen || g.frei <= 0} onClick={() => setForm(f.id)}><EntityImage entity={{ kind: 'monster', name: f.name, image: f.image ?? undefined }} size={54} /><b>{f.name}</b><small>{f.text}</small></button>)}</div></>}
+    {!!g.begleiter.length && <><h2 className="rd-titel">An deiner Seite</h2>{g.begleiter.map((b) => <section key={b.id} className={`rd-begleiter${b.hp <= 0 ? ' weg' : ''}`}>
+      <header><EntityImage entity={{ kind: 'monster', name: b.name, image: b.image ?? undefined }} size={54} /><div><b>{b.name}</b><small>{[b.art, `RK ${b.ac}`, wegText(b.speed)].join(', ')}</small></div><span className="rd-btp">{b.art !== 'Beschworen' && <Button size="klein" disabled={!r.bogen} aria-label={`${b.name}: 1 Schaden`} onClick={() => bitte({ a: 'begleiter', id: b.id, schaden: 1 })}>−</Button>}<b>{b.hp}/{b.maxHp}</b>{b.art !== 'Beschworen' && <Button size="klein" disabled={!r.bogen} aria-label={`${b.name}: 1 Heilung`} onClick={() => bitte({ a: 'begleiter', id: b.id, heilung: 1 })}>+</Button>}</span></header>
+      {b.attacks.filter((a) => a.attack).map((a) => <div key={a.name} className="reihe" style={{ flexWrap: 'nowrap' }}><button type="button" className="rd-knopfreihe" disabled={!r.wuerfeln} onClick={() => wurf(`1d20${signed(a.attack!.bonus).replace('−', '-')}`, `${b.name}: ${a.name}`)}><b>{a.name}</b><em>{signed(a.attack!.bonus)}</em></button>{a.damage?.[0] && <Button disabled={!r.wuerfeln} style={{ minHeight: 48 }} onClick={() => wurf(a.damage![0].dice, `${b.name}: ${a.name}, Schaden`, 'normal')}>{a.damage[0].dice.replace(/d/g, 'W')}</Button>}</div>)}
+      {b.traits.map((t) => <details key={t.name}><summary>{t.name}</summary><p>{t.text}</p></details>)}
+    </section>)}</>}
+    {wahl && <Modal title={`${wahl.name} werden?`} onClose={() => setForm(null)} footer={<Button variant="haupt" size="gross" onClick={() => { bitte({ a: 'gestalt', id: wahl.id }); setForm(null); }}>Verwandeln</Button>}><p>{wahl.text}. Das kostet eine deiner {g.frei} Verwandlungen.</p></Modal>}
+  </>;
+}
+
 // ------------------------------------------------------------------ stage, knowledge, round, notes
 /** Pictures arrive over the network a moment after the map does. */
 const laden = async (id: Id) => { for (let i = 0; i < 80; i++) { const u = await assetUrl(id); if (u) return u; await new Promise((r) => setTimeout(r, 250)); } return undefined; };
 function Szene({ teile, bitte }: { teile: Partial<Teile>; bitte: Bitte }) {
   const v = teile.buehne, k = teile.karte, cid = teile.runde!.du.characterId, table = useRef<any>(null);
   // a move that was refused comes back as the same data in a new object, so the figure jumps back
-  const data = useMemo(() => k?.karte.data, [k]), max = k?.zug?.max ?? 0, combat = v?.combat, unit = data?.grid.unit || 1.5;
-  useEffect(() => { table.current?.setSpeed(max); }, [max]);
+  const data = useMemo(() => k?.karte.data, [k]), max = k?.zug?.max ?? 0, folge = k?.zuege ?? [], weit = Math.max(max, ...folge.map((z) => z.max)), jede = Object.fromEntries([...(k?.zug ? [k.zug] : []), ...folge].map((z) => [z.tokenId, z.max])), jedeKey = JSON.stringify(jede), combat = v?.combat, unit = data?.grid.unit || 1.5;
+  useEffect(() => { table.current?.setSpeed(max, jede); }, [max, jedeKey]);
   if (!v) return null;
   if (v.mode === 'raetsel' && v.puzzle && PuzzleBoard) {
     const p = v.puzzle, darf = teile.runde!.du.rechte.raetseln;
@@ -162,9 +182,9 @@ function Szene({ teile, bitte }: { teile: Partial<Teile>; bitte: Bitte }) {
     return <main className="rd-seite"><Suspense fallback={null}><Theke shop={v.shop} heroId={cid} money={geld} onWish={darf ? (ware: Id) => bitte({ a: 'kauf', id, ware }) : undefined} onBid={darf ? (betrag: number) => bitte({ a: 'gebot', id, betrag }) : undefined} /></Suspense>{!darf && <p className="rd-zuschauen">{cid ? 'Du schaust dich gerade nur um.' : 'Wähle zuerst deine Figur, dann kannst du einkaufen.'}</p>}</main>;
   }
   if (v.mode !== 'karte' || !k || !data || !MapView) return <main className="rd-seite voll"><Buehne view={v} /></main>;
-  return <main className="rd-seite voll"><Buehne view={v} karte={<Suspense fallback={null}><MapView key={k.id} mapId={k.id} role="spieler" characterId={max > 0 ? cid : null} data={data} loadAsset={laden} camera={null} interactive activeTokenId={combat?.order.find((c) => c.active)?.tokenId ?? null}
-      onTokenMove={(tokenId: Id, x: number, y: number) => bitte({ a: 'zug', mapId: k.id, tokenId, x, y })} events={{ ping: (x: number, y: number) => bitte({ a: 'ping', mapId: k.id, x, y }) }} onReady={(t: any) => { table.current = t; t?.setSpeed(max); }} /></Suspense>} />
-    {k.zug && <p className="rd-kartenfuss">{max > 0 ? `Zieh deine Figur, bis zu ${String(max * unit).replace('.', ',')} m` : k.zug.grund}</p>}
+  return <main className="rd-seite voll"><Buehne view={v} karte={<Suspense fallback={null}><MapView key={k.id} mapId={k.id} role="spieler" characterId={weit > 0 ? cid : null} data={data} loadAsset={laden} camera={null} interactive activeTokenId={combat?.order.find((c) => c.active)?.tokenId ?? null}
+      onTokenMove={(tokenId: Id, x: number, y: number) => bitte({ a: 'zug', mapId: k.id, tokenId, x, y })} events={{ ping: (x: number, y: number) => bitte({ a: 'ping', mapId: k.id, x, y }) }} onReady={(t: any) => { table.current = t; t?.setSpeed(max, jede); }} /></Suspense>} />
+    {(k.zug || weit > 0) && <p className="rd-kartenfuss">{max <= 0 && weit > 0 ? `Zieh ${folge.filter((z) => z.max > 0).map((z) => data.tokens.find((t) => t.id === z.tokenId)?.name).filter(Boolean).slice(0, 3).join(', ')}` : max > 0 ? `Zieh deine Figur, bis zu ${String(max * unit).replace('.', ',')} m` : k.zug?.grund}</p>}
   </main>;
 }
 function Wissen({ list, neu, gesehen }: { list: Entity<any>[]; neu: Set<Id>; gesehen: (id: Id) => void }) {

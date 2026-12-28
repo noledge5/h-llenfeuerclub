@@ -32,7 +32,17 @@ export const MODELS = 'tisch3d:modelle';
 /** Models of your own, by entity. Kept outside the entity, so nothing of it travels to a player's phone. */
 export const modelsOf = async (): Promise<Record<Id, Id>> => (await db.kv.get(MODELS))?.value ?? {};
 
-export async function miniFor(t: Token, load: (id: Id) => Promise<string | undefined>, look: Look = { wound: 0 }): Promise<MiniSpec> {
+/** The creature whose body stands there: the shape worn, or the beast behind a companion that shows only its generated coin. */
+async function wesenOf(k: Token): Promise<Entity<any> | undefined> {
+  if (k.gestalt) return k.gestalt.monsterId ? db.entities.get(k.gestalt.monsterId) : undefined;
+  if (!k.begleiterVon || !k.entityId || k.figureId) return undefined;
+  const e = (await db.entities.get(k.entityId)) as Entity<any> | undefined, m = e?.kind === 'npc' && e.data.statblockId ? await db.entities.get(e.data.statblockId) : e, pic = k.image ?? e?.image;
+  return m?.kind === 'monster' && (!pic || (await db.assets.get(pic))?.tags?.includes('wesen')) && !(await modelsOf())[k.entityId] ? m : undefined;
+}
+
+export async function miniFor(k: Token, load: (id: Id) => Promise<string | undefined>, look: Look = { wound: 0 }): Promise<MiniSpec> {
+  // somebody in another shape stands there as that creature, not as a coin with its picture
+  const form = await wesenOf(k), t: Token = form ? { ...k, entityId: form.id, name: form.name, figureId: null, image: form.image ?? null } : k;
   const e = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, open = !!e && saysWho(t.name, e.name), who = open ? e : undefined;
   const all = await modelsOf(), own = (who && all[who.id]) ?? (t.figureId ? all[t.figureId] : undefined), model = own ? await db.assets.get(own) : undefined;
   if (model) return { k: 'modell', id: model.id, blob: model.blob, name: model.name };

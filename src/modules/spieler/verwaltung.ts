@@ -20,7 +20,10 @@ import { useKlang } from '@/modules/klang/engine';
 import { laufenderKampf } from './lokal';
 import { heroBid, wish } from '@/modules/handel/aktionen';
 import { playPuzzle } from '@/modules/raetsel/store';
-import { bilderIn, bogenAenderung, type Quelle, rechteVon, reduceRunde, teileFuer, werte } from './projektion';
+import { zieheMit } from '@/core/gestalt';
+import { wildFrei, wildGrenzen, wildNein } from '@/modules/charaktere/gestaltRegeln';
+import { aendereBegleiter, werdeWieder, werdeZu } from '@/modules/charaktere/gestaltTaten';
+import { aufRoss, bilderIn, bogenAenderung, gangVon, gefolge, type Quelle, rechteVon, reduceRunde, teileFuer, werte } from './projektion';
 import { httpAddress, type Leitung, type Leitungszustand, stuecke, verbinde, wsAddress } from './sync';
 import { type Ansage, type ChatMsg, RECHTE, type Runde, type Teile, type Wunsch } from './typen';
 
@@ -78,6 +81,8 @@ async function sammle(): Promise<Quelle | null> {
   // goods on the counter come from the library: without them the price lacks its category and an unidentified thing would show its real name
   const itemIds = [...new Set([...characters.flatMap((c) => c.data.inventory ?? []), ...((stageEntity?.kind === 'shop' && (stageEntity as Entity<any>).data.stock) || [])].map((i: any) => i.itemId).filter(Boolean))] as Id[];
   const items = new Map((await db.entities.bulkGet(itemIds)).filter(Boolean).map((e) => [e!.id, e!]));
+  const wesenIds = [...new Set([...characters.flatMap((c) => c.data.formen ?? []), ...own.filter((e) => e.kind === 'npc' && e.data.begleiter).map((e) => e.data.statblockId), ...(map?.data.tokens ?? []).filter((t: any) => t.begleiterVon).map((t: any) => t.entityId)].filter(Boolean))] as Id[];
+  const wesen = new Map((await db.entities.bulkGet(wesenIds)).filter((e) => e?.kind === 'monster').map((e) => [e!.id, e as Entity<any>]));
   // pictures for figures without an own one
   const bilder = new Map<Id, Id>();
   for (const x of [...(map?.data.tokens ?? []), ...characters]) {
@@ -87,7 +92,7 @@ async function sammle(): Promise<Quelle | null> {
     if (pic) bilder.set(x.id, pic);
   }
   const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;
-  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel };
+  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, wesen };
 }
 
 // ------------------------------------------------------------------ picture of the map with the darkness baked in
@@ -181,13 +186,14 @@ export function starteLeitung(runde: Runde): () => void {
         const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), e = stage.mode === 'karte' && stage.mapId === w.mapId ? ((await db.entities.get(w.mapId)) as Entity<'map'> | undefined) : undefined;
         if (!e || typeof w.x !== 'number' || typeof w.y !== 'number') return;
         if (w.a === 'ping') { const p = { mapId: e.id, x: w.x, y: w.y, by: name }; emit('map.ping', p); if (typeof BroadcastChannel !== 'undefined') { const c = new BroadcastChannel('hfc-ping'); c.postMessage({ ...p, id: newId() }); c.close(); } return; }
-        const tok = e.data.tokens.find((x) => x.id === w.tokenId && !!held && x.entityId === held.id), kampf = await laufenderKampf(r.campaignId, e.id);
+        const folge = held && last ? gefolge(held.id, last, e) : [], mein = folge.find((f) => f.token?.id === w.tokenId);
+        const tok = e.data.tokens.find((x) => x.id === w.tokenId && !!held && (x.entityId === held.id || !!mein)), kampf = await laufenderKampf(r.campaignId, e.id);
         const zurueck = (text: string) => { sent.get(von)?.delete('karte'); bald(); nein(von, text); };
         if (!tok || !held || !rechte.bewegen) return void zurueck('Diese Figur kannst du nicht bewegen.');
-        const reach = reichweite(e.data, tok, held.data, kampf), step = reach.max ? pruefeZug(mapForPlayers(e.data), [tok.x, tok.y], [w.x, w.y], reach.max) : null;
+        const reach = mein ? reichweite(e.data, tok, gangVon(mein), kampf, true) : reichweite(e.data, tok, aufRoss(tok, held.data, folge), kampf), step = reach.max ? pruefeZug(mapForPlayers(e.data), [tok.x, tok.y], [w.x, w.y], reach.max) : null;
         if (!step) return void zurueck(reach.grund ?? 'So weit kommst du nicht.');
-        await updateEntity<'map'>(e.id, (m) => { const x = m.data.tokens.find((y) => y.id === tok.id); if (x) { x.x = step.x; x.y = step.y; } }, { version: false });
-        const f = kampf?.data.status === 'laeuft' ? kampf.data.combatants.find((c) => c.tokenId === tok.id || c.entityId === held.id) : undefined;
+        await updateEntity<'map'>(e.id, (m) => { const x = m.data.tokens.find((y) => y.id === tok.id); if (x) { x.x = step.x; x.y = step.y; zieheMit(m.data.tokens, [x.id]); } }, { version: false });
+        const f = kampf?.data.status === 'laeuft' ? kampf.data.combatants.find((c) => c.tokenId === tok.id || (!mein && c.entityId === held.id)) : undefined;
         if (kampf && f) await updateEntity<'combat'>(kampf.id, (k) => { const c = k.data.combatants.find((y) => y.id === f.id); if (c) c.used = { ...c.used, bewegung: (c.used?.bewegung ?? 0) + step.d * (e.data.grid.unit || 1.5) }; });
         emit('map.entered', { mapId: e.id, tokenId: tok.id, name: tok.name, x: step.x, y: step.y });
         const trap = (e.data.objects as MapObject[] | undefined)?.find((o) => o.type === 'falle' && (o.state ?? 'scharf') === 'scharf' && Math.hypot(o.x - step.x, o.y - step.y) < 0.9);
@@ -201,6 +207,20 @@ export function starteLeitung(runde: Runde): () => void {
         await updateEntity<'character'>(held.id, (c) => { before = c.data.hp; old = structuredClone(c.data); const p = bogenAenderung(c.data, w.d, (l) => slots.find((s) => s.level === l)?.max ?? 0); if (p) Object.assign(c.data, p); after = c.data; });
         if (after) emitPowers(held, old, after);
         if (after && after.hp !== before) { const p = { entityId: held.id, name: held.name, amount: Math.abs(after.hp - before), hp: after.hp, maxHp: after.maxHp }; if (after.hp < before) emit('creature.damaged', p); else emit('creature.healed', p); }
+        return;
+      }
+      case 'gestalt': {
+        if (!held || !rechte.bogen) return void nein(von, 'Deinen Bogen ändert gerade die Spielleitung.');
+        if (w.id === null) { await werdeWieder(held.id); return; }
+        const g = wildGrenzen(held.data), m = typeof w.id === 'string' && held.data.formen?.includes(w.id) ? ((await db.entities.get(w.id)) as Entity<'monster'> | undefined) : undefined;
+        if (!g || m?.kind !== 'monster' || wildNein(m, g)) return void nein(von, 'Diese Gestalt kannst du nicht annehmen.');
+        if (wildFrei(held.data) <= 0) return void nein(von, 'Du hast gerade keine Wilde Gestalt mehr übrig.');
+        await werdeZu(held.id, m, { art: 'wild', stunden: g.stunden }); return;
+      }
+      case 'begleiter': {
+        if (!held || !rechte.bogen) return void nein(von, 'Deinen Bogen ändert gerade die Spielleitung.');
+        const e = (await db.entities.get(String(w.id))) as Entity<'npc'> | undefined, b = e?.kind === 'npc' && e.data.begleiter?.von === held.id ? e.data.begleiter : null, zahl = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(999, Math.round(v))) : 0);
+        if (b) await aendereBegleiter(e!.id, { hp: Math.max(0, Math.min(b.maxHp, b.hp - zahl(w.schaden) + zahl(w.heilung))) });
         return;
       }
       case 'raetsel': {

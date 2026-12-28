@@ -33,7 +33,7 @@ export default async ({ open, ok }) => {
   await page.keyboard.press('t'); await tap(7.4, 3); await page.getByRole('button', { name: /^Geheimtür/ }).click(); await tap(22.4, 10);
   await page.keyboard.press('b'); await drag([6, 14], [12, 16], [18, 14]); await page.getByRole('button', { name: 'Wasser', exact: true }).click(); await drag([11, 15.6], [12.5, 15.6]);
   await page.keyboard.press('o'); await page.getByRole('button', { name: 'Kamin' }).click(); await tap(23, 3.6); await page.getByRole('button', { name: 'Runder Tisch' }).click(); await tap(7, 6);
-  await page.keyboard.press('x'); await page.getByLabel('Text', { exact: true }).fill('Alte Wache'); await tap(7, 11);
+  await page.keyboard.press('x'); await page.getByLabel('Text', { exact: true }).fill('Alte Wache'); await page.waitForTimeout(150); await tap(7, 11);
   await page.keyboard.press('m'); await page.getByLabel('Art der Marke').selectOption('falle'); await tap(15, 6.5); await t.shot('editor');
   await page.getByText('Gesichert', { exact: true }).waitFor({ timeout: 25_000 });
   const n = await read(own);

@@ -2,6 +2,7 @@ import BackIcon from '~icons/lucide/arrow-left';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit } from '@/core/bus';
+import { zieheMit } from '@/core/gestalt';
 import { createEntity, db, deleteEntity, newId, restoreEntity, setSetting } from '@/core/db';
 import { useCampaignId, useEntities, useEntity, useSetting } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
@@ -145,7 +146,7 @@ function Table({ map }: { map: Entity<'map'> }) {
   const duplicate = () => { const s = new Set(sel), fresh: Id[] = []; void change(id, 'Dupliziert', (d) => { for (const t of d.tokens.filter((k) => s.has(k.id))) { const n = newId(); fresh.push(n); d.tokens.push({ ...structuredClone(t), id: n, groupId: null, x: Math.min(d.w - 0.5, t.x + t.size), name: nextName(t.name, d.tokens) }); } }).then(() => select(fresh)); };
   const group = () => { if (tokens.length < 2) return; const same = tokens.every((t) => t.groupId && t.groupId === tokens[0].groupId), g = same ? null : newId(); void edit(same ? 'Gruppe gelöst' : 'Gruppiert', (t) => { t.groupId = g; }); };
   const hide = () => { const h = !tokens.every((t) => t.hidden); void edit(h ? 'Versteckt' : 'Aufgedeckt', (t) => { t.hidden = h; }); };
-  const nudge = (ax: number, ay: number) => { if (!table) return; const [dx, dy] = raum ? along(raum.heading, ax, ay) : [ax, ay]; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } }); };
+  const nudge = (ax: number, ay: number) => { if (!table) return; const [dx, dy] = raum ? along(raum.heading, ax, ay) : [ax, ay]; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } zieheMit(d.tokens, sel); }); };
   const step = (back: boolean) => void (back ? undo(id) : redo(id)).then((l) => l && toast(`${back ? 'Zurückgenommen' : 'Wiederholt'}: ${l}`));
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);

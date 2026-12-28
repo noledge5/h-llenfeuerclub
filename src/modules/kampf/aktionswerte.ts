@@ -1,3 +1,4 @@
+import { rettungIn } from '@/core/gestalt';
 import { mod } from '@/core/rules';
 import type { Ability, Action, Combatant, Entity, ItemData, SpellData, StatBlock } from '@/core/types';
 
@@ -33,6 +34,7 @@ export function ausBogen(e: Entity<'character'>, items: Entity<'item'>[], spells
 }
 /** Saving throw bonus of anybody in the fight. */
 export function rettung(e: Entity<any> | undefined, c: Combatant, a: Ability): number {
+  if (c.gestalt) return rettungIn(c.gestalt, a, e?.data?.abilities ?? c.gestalt.block.abilities, !!(e?.kind === 'character' && e.data.saves?.includes(a)), e?.data?.derived?.pb ?? 2);
   if (e?.kind === 'character') return mod(e.data.abilities?.[a] ?? 10) + (e.data.saves?.includes(a) ? e.data.derived?.pb ?? 2 : 0);
   return e?.data?.saves?.[a] ?? (e?.data?.abilities ? mod(e.data.abilities[a] ?? 10) : a === 'dex' ? c.dex ?? 0 : a === 'con' ? c.conSave ?? 0 : 0);
 }

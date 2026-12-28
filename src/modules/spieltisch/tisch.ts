@@ -1,3 +1,4 @@
+import { gespann, zieheMit } from '@/core/gestalt';
 import { newId } from '@/core/db';
 import type { FogOp, Id, Light, MapData, MapObject, Pt, Token, Wall } from '@/core/types';
 import { cellsIn, hits, outline, type Shape, type Template } from './flaechen';
@@ -120,7 +121,7 @@ export class Tisch {
   private live = new Map<Id, Pt>(); private anim = new Map<Id, { from: Pt; to: Pt; t0: number }>(); private flight?: { from: Camera; to: Camera; t0: number };
   private polys = new Map<string, { poly: Pt[]; path: Path2D }>(); private edges = new Map<string, boolean>(); private wallKey = '';
   private explored?: { text: string; c: HTMLCanvasElement };
-  private pings: Ping[] = []; private active: Id | null = null; private reach: { key: string; cells: Reach[]; range: number } | null = null; private speed = 0;
+  private pings: Ping[] = []; private active: Id | null = null; private reach: { key: string; cells: Reach[]; range: number } | null = null;
   private drag: Drag | null = null; private chain: Pt[] = []; private mouse: Pt | null = null; private pointers = new Map<number, Pt>(); private hover: Id | null = null; private space = false;
   private seen = canvas(1, 1); private lit = canvas(1, 1); private manual = canvas(1, 1); private mist?: HTMLCanvasElement; private hatch = new Map<string, CanvasPattern>();
   private off: (() => void)[] = []; private dead = false; private room?: Space;
@@ -166,7 +167,10 @@ export class Tisch {
   setPictures(p: Map<Id, Id>) { this.pictures = p; this.mark('figures'); }
   setActive(id: Id | null) { if (id !== this.active) { this.active = id; this.mark('over'); } }
   /** movement of the selected figure in cells, 0 = no highlight */
-  setSpeed(cells: number) { if (cells !== this.speed) { this.speed = cells; this.reach = null; this.mark('figures'); } }
+  /** Reach in cells. `each` names figures that go further or less far, like a companion. */
+  setSpeed(cells: number, each: Record<Id, number> = {}) { const k = JSON.stringify([cells, each]); if (k !== this.speedKey) { this.speedKey = k; this.own = cells; this.each = each; this.reach = null; this.mark('figures'); } }
+  private own = 0; private each: Record<Id, number> = {}; private speedKey = '';
+  private get speed() { const d = this.drag, id = d?.k === 'tokens' ? d.lead.id : this.selection.size === 1 ? [...this.selection][0] : undefined; return id ? this.each[id] ?? this.own : this.own; }
   setTool(t: Tool, s?: Partial<ToolSettings>) { if (t !== this.tool) { this.chain = []; this.drag = null; } this.tool = t; if (s) this.set = { ...this.set, ...s }; this.reach = null; this.host.dataset.werkzeug = t; this.mark('over', 'figures'); }
   select(ids: Id[]) { this.selection = new Set(ids); this.reach = null; this.mark('over', 'figures'); }
   setSpace(on: boolean) { this.space = on; this.host.classList.toggle('st-greift', on); }
@@ -291,7 +295,7 @@ export class Tisch {
   }
   private objectAt = (x: number, y: number) => [...(this.map!.objects ?? [])].reverse().find((o) => Math.hypot(o.x - x, o.y - y) < 0.42);
   private lightAt = (x: number, y: number) => this.map!.lights.find((l) => !l.tokenId && Math.hypot(l.x - x, l.y - y) < Math.max(0.4, 14 / this.cam.zoom));
-  private canMove = (t: Token) => this.interactive && (this.role === 'dm' || (!!this.character && t.entityId === this.character));
+  private canMove = (t: Token) => this.interactive && (this.role === 'dm' || (!!this.character && (t.entityId === this.character || t.begleiterVon === this.character) && this.each[t.id] !== 0));
 
   // ---------------------------------------------------------------- ways
   private shut = (a: Pt, b: Pt) => { const k = `${a[0]},${a[1]},${b[0]},${b[1]}`; let v = this.edges.get(k); if (v === undefined) { v = blocked(this.map!.walls, a, b); this.edges.set(k, v); } return v; };
@@ -407,6 +411,7 @@ export class Tisch {
     else if (!ids.includes(t.id)) { ids = group; this.pick(ids); }
     if (!this.canMove(t)) { this.drag = null; return; }
     if (this.role === 'spieler') ids = [t.id];
+    ids = [...new Set(ids.flatMap((id) => [id, ...gespann(m.tokens, id).map((k) => k.id)]))];
     const at = this.at(t);
     this.drag = { k: 'tokens', lead: t, grab: [p[0] - at[0], p[1] - at[1]], ids, from: new Map(ids.map((id) => { const k = m.tokens.find((q) => q.id === id)!; return [id, [k.x, k.y] as Pt]; })), marks: [[t.x, t.y]], path: [[t.x, t.y]], bad: false, moved: false, wish: [t.x, t.y] };
   }
@@ -472,7 +477,7 @@ export class Tisch {
         const to = new Map(this.live), lead = to.get(d.lead.id);
         if (!lead || d.bad || (lead[0] === d.lead.x && lead[1] === d.lead.y)) { this.live.clear(); break; }
         const path = d.path;
-        this.ev.change(d.ids.length > 1 ? `${d.ids.length} Figuren bewegt` : `${d.lead.name} bewegt`, (m) => { for (const t of m.tokens) { const q = to.get(t.id); if (q) { t.x = round(q[0]); t.y = round(q[1]); } } });
+        this.ev.change(d.ids.length > 1 ? `${d.ids.length} Figuren bewegt` : `${d.lead.name} bewegt`, (m) => { for (const t of m.tokens) { const q = to.get(t.id); if (q) { t.x = round(q[0]); t.y = round(q[1]); } } zieheMit(m.tokens, d.ids); });
         this.ev.moved?.({ ...d.lead, x: lead[0], y: lead[1] }, path);
         break;
       }

@@ -73,3 +73,5 @@
 .med[data-stand=wund]:not(.med-tot) .med-bild::after { background: radial-gradient(circle, transparent 45%, rgba(150, 12, 24, .6)); } .med[data-stand=schlecht]:not(.med-tot) .med-bild::after { background: linear-gradient(118deg, transparent 38%, rgba(190, 20, 34, .85) 40%, transparent 44% 52%, rgba(190, 20, 34, .8) 54%, transparent 57%), radial-gradient(circle, transparent 24%, rgba(165, 10, 22, .82)); }
 .med[data-gift] .med-bild > * { filter: sepia(1) hue-rotate(52deg) saturate(2.2); } .med[data-stein] .med-bild > * { filter: grayscale(1) contrast(1.25) brightness(.9); } .med[data-weg] .med-bild { opacity: .42; } .med[data-liegt] .med-bild > * { transform: rotate(-83deg); filter: saturate(.4) brightness(.8); }
 @media (prefers-reduced-motion: reduce) { .med-bild::after, .med-bild > * { transition: none; } }
+
+.kampf-gestalt { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 6px 12px; border-left: 3px solid var(--gut); background: color-mix(in srgb, var(--gut) 14%, transparent); border-radius: 0 8px 8px 0; } .kampf-gestalt span { color: var(--text-2); }

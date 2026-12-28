@@ -1,5 +1,6 @@
-import { ABILITIES, mod, pbForLevel, SKILLS, XP_BY_LEVEL } from '@/core/rules';
-import type { Ability, CharacterData, DamageType, Entity, Feature, InventoryEntry, ItemData } from '@/core/types';
+import { attribute, treffe, zurueck } from '@/core/gestalt';
+import { ABILITIES, abilityName, damageName, mod, pbForLevel, SKILLS, XP_BY_LEVEL } from '@/core/rules';
+import type { Ability, CharacterData, DamageType, Entity, Feature, Gestalt, InventoryEntry, ItemData } from '@/core/types';
 import { BUILTIN, isLight, itemKey } from './daten/ausruestung';
 import { classRule } from './daten/klassen';
 import { offered, OWN } from './daten/eigene';
@@ -57,7 +58,7 @@ export const itemMap = (items: Entity<'item'>[]): ItemMap => new Map(items.map((
 export const itemOf = (e: InventoryEntry, items: ItemMap): ItemData | undefined => (e.itemId ? items.get(e.itemId)?.data : undefined) ?? BUILTIN.get(itemKey(e.name));
 const active = (e: InventoryEntry, i?: ItemData) => !!e.equipped && !e.unidentified && (!i?.attunement || !!e.attuned);
 export const entryWeight = (e: InventoryEntry, items: ItemMap) => (e.weight ?? itemOf(e, items)?.weight ?? 0) * (e.qty || 0);
-export interface Attack { id: string; name: string; bonus: number; damage: string; versatile?: string; type?: DamageType; range?: string; mastery?: string; props: string[]; proficient: boolean; qty?: number }
+export interface Attack { id: string; name: string; bonus: number; damage: string; /** what else a hit does, from the stat block */ note?: string; versatile?: string; type?: DamageType; range?: string; mastery?: string; props: string[]; proficient: boolean; qty?: number }
 const add = (dice: string, n: number) => (n ? `${dice}${n > 0 ? '+' : '-'}${Math.abs(n)}` : dice);
 const metres = (n: number) => String(n).replace('.', ',');
 export const PROP_NAMES: Record<string, string> = { finesse: 'Finesse', leicht: 'Leicht', wurfwaffe: 'Wurfwaffe', vielseitig: 'Vielseitig', zweihaendig: 'Zweihändig', schwer: 'Schwer', weitreichend: 'Weitreichend', geschosse: 'Geschosse', laden: 'Laden' };
@@ -90,7 +91,7 @@ export const martialDie = (level: number, ed: Edition) => `1d${ed === '2024' ? s
 // ---------------------------------------------------------------- everything
 export interface Derived {
   level: number; pb: number; scores: Record<Ability, number>; mods: Mods;
-  ac: number; acParts: string[]; initiative: number; initiativeAdv: boolean; speed: number; darkvision: number;
+  ac: number; acParts: string[]; initiative: number; initiativeAdv: boolean; speed: number; /** other ways to move, only in a shape */ speeds?: Record<string, number>; darkvision: number;
   saves: Record<Ability, { value: number; prof: boolean }>; skills: Record<string, { value: number; prof: number }>;
   passive: number; passiveInsight: number; passiveInvestigation: number;
   attacks: Attack[]; sneak?: string; rage?: number;
@@ -101,7 +102,32 @@ export interface Derived {
   d20: number; warnings: string[]; maxHpFixed: number;
 }
 
+/** Every number of the sheet. In another shape the body's numbers come from its stat block, `data` itself stays as it is. */
 export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemList: Entity<'item'>[] | ItemMap = []): Derived {
+  const g = entity.data.gestalt, own = deriveOwn(entity, itemList);
+  return g?.block?.abilities ? shaped(entity.data, g, own) : own;
+}
+/** SRD: a wild shape keeps mind, training and class features, and the better number counts. Any other shape replaces everything. */
+function shaped(d: CharacterData, g: Gestalt, own: Derived): Derived {
+  const b = g.block, wild = g.art === 'wild', abilities = attribute(d.abilities, g), bare = deriveOwn({ data: { ...d, gestalt: null, abilities, inventory: [] } }, []);
+  const mods = Object.fromEntries(ABILITIES.map(({ id }) => [id, mod(abilities[id])])) as Mods, pb = wild ? own.pb : b.pb ?? 2;
+  const saves = Object.fromEntries(ABILITIES.map(({ id }) => { const v = b.saves?.[id]; return [id, wild ? { value: Math.max(bare.saves[id].value, v ?? -99), prof: bare.saves[id].prof || (v ?? -99) > bare.saves[id].value } : { value: v ?? mods[id], prof: v !== undefined }]; })) as Derived['saves'];
+  const skills = Object.fromEntries(SKILLS.map((s) => { const v = b.skills?.[s.id], w = bare.skills[s.id]; return [s.id, wild ? { value: Math.max(w.value, v ?? -99), prof: Math.max(w.prof, v !== undefined ? 1 : 0) } : { value: v ?? mods[s.ability], prof: v !== undefined ? 1 : 0 }]; }));
+  const slow = edition(d) === '2024' ? 1.5 * Math.min(6, d.exhaustion ?? 0) : 0, walk = b.speed.gehen ?? 0, cast = wild && classLevel(d, 'druide') >= 18;
+  const attacks: Attack[] = [...(b.actions ?? []), ...(b.bonusActions ?? [])].flatMap((a, i) => (!a.attack ? [] : [{
+    id: `gestalt:${i}`, name: a.name, bonus: a.attack.bonus, damage: a.damage?.[0]?.dice ?? '0', type: a.damage?.[0]?.type, props: [], proficient: true,
+    range: a.attack.range ? `${metres(a.attack.range[0])}/${metres(a.attack.range[1])} m` : (a.attack.reach ?? 1.5) > 1.5 ? `${metres(a.attack.reach!)} m` : undefined,
+    note: [...(a.damage ?? []).slice(1).map((x) => `dazu ${x.dice.replace(/d/g, 'W')} ${x.type ? damageName(x.type) : ''}`.trim()), a.save && `${abilityName(a.save.ability)}-Rettungswurf SG ${a.save.dc}`].filter(Boolean).join(', ') || undefined,
+  }]));
+  return {
+    ...own, pb, scores: abilities, mods, ac: b.ac + (Number(d.acBonus) || 0), acParts: [`${g.name} ${b.ac}`, ...(d.acBonus ? [`Eigener Bonus ${d.acBonus}`] : [])], initiative: wild ? bare.initiative : mods.dex, initiativeAdv: wild && own.initiativeAdv,
+    speed: Math.max(0, walk - slow), speeds: Object.fromEntries(Object.entries(b.speed).filter(([k, v]) => k !== 'gehen' && v)), darkvision: b.senses?.dunkelsicht ?? 0,
+    saves, skills, passive: 10 + skills.wahrnehmung.value, passiveInsight: 10 + skills['motiv-erkennen'].value, passiveInvestigation: 10 + skills.nachforschungen.value,
+    attacks, sneak: undefined, rage: wild ? own.rage : undefined, casting: wild ? own.casting : [],
+    warnings: own.casting.length && !cast ? ['In dieser Gestalt kannst du nicht zaubern. Eine laufende Konzentration bleibt bestehen.'] : [],
+  };
+}
+function deriveOwn(entity: Pick<Entity<'character'>, 'data'>, itemList: Entity<'item'>[] | ItemMap = []): Derived {
   const d = entity.data, items = itemList instanceof Map ? itemList : itemMap(itemList), ed = edition(d), level = totalLevel(d);
   const inv = (d.inventory ?? []).map((e) => ({ e, i: itemOf(e, items), key: itemKey((e.itemId && items.get(e.itemId)?.name) || e.name) }));
   const on = inv.filter((x) => active(x.e, x.i));
@@ -215,7 +241,7 @@ export function autoDisadvantage(d: CharacterData, what: 'probe' | 'angriff' | '
   const has = (id: string) => (d.conditions ?? []).some((c) => c.id === id), ex = edition(d) === '2014' ? d.exhaustion ?? 0 : 0;
   if (what === 'probe') {
     if (has('vergiftet')) return 'vergiftet'; if (has('veraengstigt')) return 'verängstigt'; if (ex >= 1) return 'erschöpft';
-    if (key === 'heimlichkeit' && (d.inventory ?? []).some((e) => e.equipped && itemOf(e, items)?.armor?.stealthDisadvantage)) return 'laute Rüstung';
+    if (key === 'heimlichkeit' && !d.gestalt && (d.inventory ?? []).some((e) => e.equipped && itemOf(e, items)?.armor?.stealthDisadvantage)) return 'laute Rüstung';
   }
   if (what === 'angriff') { for (const [id, t] of [['vergiftet', 'vergiftet'], ['veraengstigt', 'verängstigt'], ['blind', 'blind'], ['liegend', 'liegend'], ['festgesetzt', 'festgesetzt']]) if (has(id)) return t; if (ex >= 3) return 'erschöpft'; }
   if (what === 'rettung') { if (key === 'dex' && has('festgesetzt')) return 'festgesetzt'; if (ex >= 3) return 'erschöpft'; }
@@ -256,23 +282,28 @@ export function shortRest(d: CharacterData, dice: number, heal: number): Charact
     resources: d.resources.map((r) => (r.per === 'kurz' ? { ...r, used: 0 } : oneBack(d, r.id) ? { ...r, used: Math.max(0, r.used - 1) } : r)),
     features: d.features.map((f) => (f.uses?.per === 'kurz' ? { ...f, uses: { ...f.uses, used: 0 } } : f)) };
 }
-export function longRest(d: CharacterData): CharacterData {
+/** Eight hours are longer than any wild shape. A curse stays on, only its numbers are full again. */
+export function longRest(x: CharacterData): CharacterData {
+  const d: CharacterData = x.gestalt?.art === 'wild' ? { ...x, ...zurueck(x) } : x, g = d.gestalt?.tp === 'tausch' ? { ...d.gestalt, ueber: undefined, eigen: { ...d.gestalt.eigen, hp: d.gestalt.eigen.maxHp } } : d.gestalt;
   const level = totalLevel(d), ed = edition(d);
-  return { ...d, hp: d.maxHp, tempHp: 0, hitDiceUsed: ed === '2024' ? 0 : Math.max(0, (d.hitDiceUsed ?? 0) - Math.max(1, Math.floor(level / 2))), pactUsed: 0, slotsUsed: {}, deathSaves: { success: 0, fail: 0 }, exhaustion: Math.max(0, (d.exhaustion ?? 0) - 1), concentration: null,
+  return { ...d, ...(d.gestalt ? { gestalt: g } : {}), hp: d.maxHp, tempHp: 0, hitDiceUsed: ed === '2024' ? 0 : Math.max(0, (d.hitDiceUsed ?? 0) - Math.max(1, Math.floor(level / 2))), pactUsed: 0, slotsUsed: {}, deathSaves: { success: 0, fail: 0 }, exhaustion: Math.max(0, (d.exhaustion ?? 0) - 1), concentration: null,
     inspiration: d.inspiration || (ed === '2024' && speciesOf(d)?.id === 'mensch'),
     resources: d.resources.map((r) => ({ ...r, used: 0 })), features: d.features.map((f) => (f.uses ? { ...f, uses: { ...f.uses, used: 0 } } : f)) };
 }
 
 // ---------------------------------------------------------------- damage
-export interface HitResult { data: CharacterData; /** difficulty of the concentration save */ concentrationDc?: number; dead?: boolean; down?: boolean }
+export interface HitResult { data: CharacterData; /** difficulty of the concentration save */ concentrationDc?: number; dead?: boolean; down?: boolean; /** the shape this hit ended */ shape?: Gestalt }
 export function takeDamage(d: CharacterData, amount: number, crit = false): HitResult {
-  const n = Math.max(0, Math.floor(amount)), temp = Math.min(d.tempHp ?? 0, n), rest = n - temp, hp = Math.max(0, d.hp - rest);
-  const next: CharacterData = { ...d, tempHp: (d.tempHp ?? 0) - temp, hp };
+  const n = Math.max(0, Math.floor(amount)), t = treffe({ hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp ?? 0, gestalt: d.gestalt }, n), rest = n - Math.min(d.tempHp ?? 0, n), { gestalt, ...body } = t.leib;
+  const next: CharacterData = { ...d, ...body, ...(d.gestalt ? { gestalt } : {}) }, shape = t.beendet ?? undefined;
   if (!n) return { data: next };
+  // the shape is used up and waits for the game master: nobody falls yet
+  if (t.wartet && d.gestalt?.tp === 'tausch') return { data: next, concentrationDc: dcOf(d, n) };
   if (d.hp === 0 && rest > 0) { const fail = Math.min(3, d.deathSaves.fail + (crit ? 2 : 1)); const dead = rest >= d.maxHp || fail >= 3; next.deathSaves = { ...d.deathSaves, fail: dead ? 3 : fail }; return { data: next, dead }; }
-  if (hp === 0) { const dead = rest - d.hp >= d.maxHp; next.concentration = null; next.deathSaves = { success: 0, fail: dead ? 3 : 0 }; return { data: next, down: true, dead }; }
-  return { data: next, concentrationDc: d.concentration ? Math.min(edition(d) === '2024' ? 30 : 999, Math.max(10, Math.floor(n / 2))) : undefined };
+  if (next.hp === 0) { const dead = t.uebrig >= next.maxHp; next.concentration = null; next.deathSaves = { success: 0, fail: dead ? 3 : 0 }; return { data: next, down: true, dead, shape }; }
+  return { data: next, concentrationDc: dcOf(d, n), shape };
 }
+const dcOf = (d: CharacterData, n: number) => (d.concentration ? Math.min(edition(d) === '2024' ? 30 : 999, Math.max(10, Math.floor(n / 2))) : undefined);
 export const heal = (d: CharacterData, amount: number): CharacterData => ({ ...d, hp: Math.min(d.maxHp, d.hp + Math.max(0, Math.floor(amount))), deathSaves: amount > 0 ? { success: 0, fail: 0 } : d.deathSaves });
 
 // ---------------------------------------------------------------- abilities at creation
@@ -302,7 +333,8 @@ export function levelUpInfo(d: CharacterData, classId: string) {
     newCantrips: r.caster ? r.caster.cantrips(next) - (now ? r.caster.cantrips(now) : 0) : 0, newSpells: r.caster ? Math.max(0, r.caster.prepared(next, m, ed) - (now ? r.caster.prepared(now, m, ed) : 0)) : 0, classes: after,
   };
 }
-export function applyLevelUp(d: CharacterData, c: LevelUpChoice): CharacterData {
+export function applyLevelUp(x: CharacterData, c: LevelUpChoice): CharacterData {
+  const d: CharacterData = x.gestalt ? { ...x, ...zurueck(x) } : x;
   const info = levelUpInfo(d, c.classId);
   if (!info || totalLevel(d) >= 20 && d.classes.length) return d;
   const before = bonusHp(d), oldCon = mod(d.abilities.con), oldLevel = totalLevel(d), cap = info.epic ? 30 : 20;

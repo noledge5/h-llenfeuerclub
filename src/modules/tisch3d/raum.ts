@@ -207,7 +207,7 @@ export class Raum implements Space {
     const mk = t.mark3, seen = new Set<Id>(), list = t.placed(), eye = this.eye; let shadow = fresh;
     for (const { t: k, x, y, held } of list) {
       seen.add(k.id); let f = this.figures.get(k.id); if (!f) { f = new Figur(k, this.L, this.env, () => { this.gl.shadowMap.needsUpdate = true; this.wake(); }); this.figures.set(k.id, f); this.scene.add(f.root); f.root.userData.at = [x, y]; }
-      const look = m.plainLook ? { wound: 0 as const } : lookOf(k), spec = JSON.stringify([k.name, k.image, k.figureId, k.entityId, k.side, k.color, look.wound, look.ghost]); if (this.specs.get(k.id) !== spec) { this.specs.set(k.id, spec); const g = f; void miniFor(k, this.load, look).then((s) => g.wear(s)).catch(() => g.wear({ k: 'muenze', token: k, look })); }
+      const look = m.plainLook ? { wound: 0 as const } : lookOf(k), spec = JSON.stringify([k.name, k.image, k.figureId, k.entityId, k.gestalt?.id, k.side, k.color, look.wound, look.ghost]); if (this.specs.get(k.id) !== spec) { this.specs.set(k.id, spec); const g = f; void miniFor(k, this.load, look).then((s) => g.wear(s)).catch(() => g.wear({ k: 'muenze', token: k, look })); }
       const plain: Token = m.plainLook ? { ...k, conditions: k.conditions?.filter((c) => c === 'bewusstlos') } : k; if (f.root.position.x !== x || f.root.position.z !== y || held) shadow = true;
       f.set(plain, x, y, { selected: t.selection.has(k.id), active: mk.active === k.id, hover: mk.hover === k.id, held, finish: this.settings.finish, ground: this.ground(x, y), unit: m.grid.unit || 1.5, calm: still() }, now); f.root.visible = k.id !== eye;
     }

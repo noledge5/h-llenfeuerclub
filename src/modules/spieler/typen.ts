@@ -1,6 +1,6 @@
 import type { StageView } from '@/core/stage';
 import type { Entity, Id } from '@/core/types';
-import type { PublicRoll } from '@/core/visibility';
+import type { PublicCompanion, PublicRoll } from '@/core/visibility';
 import type { Move } from '@/modules/raetsel/moves';
 import type { FernBlock, FernWunsch, TeilFern } from './fern';
 
@@ -39,8 +39,11 @@ export interface TeilRunde {
   freieWahl: boolean;
   umfrage?: { id: string; frage: string; optionen: string[]; meine: number | null; offen: boolean; /** votes per option once the poll is closed */ ergebnis: number[] | null } | null;
 }
-export interface TeilKarte { id: Id; titel?: string; karte: Entity<'map'>; /** picture with the fog baked in, black where nobody has been */ bild: Id | null; zug: { tokenId: Id; max: number; grund?: string } | null }
-export interface Teile { runde: TeilRunde; buehne: StageView; karte: TeilKarte | null; bogen: Entity<'character'> | null; wissen: Entity<any>[]; chat: ChatMsg[]; wuerfe: PublicRoll[]; zettel: { id: string; at: number; blatt: Entity<any> } | null; /** null for everybody but the game master's own phone */ fern: TeilFern | null; fernwerte: Record<Id, FernBlock> | null }
+export interface Zugrecht { tokenId: Id; max: number; grund?: string }
+/** Shapes this player may choose, companions, and what a shape costs. */
+export interface TeilGestalten { formen: { id: Id; name: string; image?: Id | null; text: string }[]; frei: number; begleiter: PublicCompanion[] }
+export interface TeilKarte { id: Id; titel?: string; karte: Entity<'map'>; /** picture with the fog baked in, black where nobody has been */ bild: Id | null; zug: Zugrecht | null; /** companions of the own hero */ zuege?: Zugrecht[] }
+export interface Teile { runde: TeilRunde; buehne: StageView; karte: TeilKarte | null; bogen: Entity<'character'> | null; gestalten: TeilGestalten | null; wissen: Entity<any>[]; chat: ChatMsg[]; wuerfe: PublicRoll[]; zettel: { id: string; at: number; blatt: Entity<any> } | null; /** null for everybody but the game master's own phone */ fern: TeilFern | null; fernwerte: Record<Id, FernBlock> | null }
 export type TeilKey = keyof Teile;
 
 /** Wishes of a player. The game master's browser checks and applies them. */
@@ -49,6 +52,7 @@ export type Wunsch =
   | { a: 'chat'; text: string; an?: 'leitung' } | { a: 'wurf'; expr: string; label?: string; mode?: 'normal' | 'vorteil' | 'nachteil' }
   | { a: 'zug'; mapId: Id; tokenId: Id; x: number; y: number } | { a: 'ping'; mapId: Id; x: number; y: number }
   | { a: 'bogen'; d: BogenWunsch } | { a: 'figur'; characterId: Id | null } | { a: 'notiz'; titel: string; text: string }
+  | { a: 'gestalt'; id: Id | null } | { a: 'begleiter'; id: Id; schaden?: number; heilung?: number }
   | { a: 'raetsel'; id: Id; zug: Move } | { a: 'kauf'; id: Id; ware: Id; qty?: number } | { a: 'gebot'; id: Id; betrag: number } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] } | { a: 'fern'; key: string } | { a: 'f'; d: FernWunsch };
 export interface BogenWunsch { schaden?: number; heilung?: number; tempHp?: number; platz?: { stufe: number; used: number }; ressource?: { id: Id; used: number }; tod?: { success: number; fail: number }; konzentration?: string | null; inspirationWeg?: boolean; zustand?: { id: string; an: boolean } }
 /** Messages of the game master's browser to one player. */

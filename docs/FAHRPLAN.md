@@ -116,3 +116,8 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Hinter dem Titel läuft ein Film (Burg oder Taverne), die gemalte Zitadelle bleibt wählbar. | Der Film beeindruckt, aber nur die gemalte folgt Uhrzeit, Mond und Wetter der Kampagne. |
 | 28.12.2026 | Die Filme liegen als stumme Schleifen in der App, je etwa 1 MB, und stehen bei wenig Bewegung oder Leistung still. | Der Startbildschirm soll ohne Internet und auf Schulrechnern gehen. |
 | 28.12.2026 | Szenenkarten hängen an der Kampagne und nicht an einer Szene. | Man braucht sie auch zwischen den Szenen, und eine Szene kann ihr Bild und ihre Musik mitgeben. |
+| 28.12.2026 | Tiergestalt und Verwandlung rechnen nach der Ausgabe des Bogens (5.1 oder 5.2). | Die beiden Ausgaben zählen TP ganz verschieden, und Gruppen spielen beides. |
+| 28.12.2026 | Die Wahl zeigt nur erlaubte Gestalten. Mit einem Schalter gehen alle, der Grund steht dabei. | Regeln helfen, aber die Spielleitung entscheidet. |
+| 28.12.2026 | Reißt die Konzentration ab, fragt die App, ob die Verwandlung endet. Bei 0 TP wechselt sie von selbst zurück, abschaltbar. | Das eine ist oft eine Ermessensfrage, das andere sagt die Regel. |
+| 28.12.2026 | Begleiter sind Personen der Kampagne, beschworene Wesen nur Figuren auf Zeit. | Ein Hund hat eine Geschichte, der vierte beschworene Wolf nicht. |
+| 28.12.2026 | Auf dem Handy wählen Spielende nur aus Gestalten, die am Bogen als bekannt markiert sind. | So bleibt das Bestiarium geheim. |

@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid';
 import type { BusEventName, BusEvents } from '@/core/bus';
+import { kaempferIn, kaempferMit, kaempferZurueck, inGestalt, type NeueGestalt, treffe, zurueck } from '@/core/gestalt';
 import { conditionName, damageName, mod, XP_BY_CR } from '@/core/rules';
 import type { Combatant, CombatState, ConditionId, DamageType, Entity, Id, StatBlock } from '@/core/types';
 import type { Reserve } from './typen';
@@ -9,7 +10,7 @@ import type { Reserve } from './typen';
  * Invariant: `combatants` is always in initiative order, `combatants[turn]` is the one who acts.
  */
 export type Ereignis = { [E in BusEventName]: { type: E; payload: Omit<BusEvents[E], 'combatId'> } }[BusEventName];
-export interface Hinweis { art: 'konzentration' | 'todeswurf' | 'moral' | 'immun' | 'welle' | 'zustand'; id: Id; text: string; sg?: number }
+export interface Hinweis { art: 'konzentration' | 'todeswurf' | 'moral' | 'immun' | 'welle' | 'zustand' | 'gestalt'; id: Id; text: string; sg?: number }
 export interface Schritt { state: CombatState; events: Ereignis[]; hints: Hinweis[] }
 export interface Teil { betrag: number; typ?: DamageType }
 
@@ -33,14 +34,19 @@ const FERN = Number.MAX_SAFE_INTEGER;
 const vergleiche = (a: Combatant, b: Combatant) =>
   (b.initiative ?? -999) - (a.initiative ?? -999) || (a.rank ?? FERN) - (b.rank ?? FERN) || (b.dex ?? 0) - (a.dex ?? 0)
   || Number(a.side === 'gegner') - Number(b.side === 'gegner') || a.name.localeCompare(b.name, 'de', { numeric: true });
-export const sortiert = (list: Combatant[]) => [...list].sort(vergleiche);
+/** Companions stand right behind their hero as long as both have the same initiative. */
+export function sortiert(list: Combatant[]): Combatant[] {
+  const alle = [...list].sort(vergleiche), folgt = (c: Combatant) => !!c.nach && alle.some((h) => h !== c && h.entityId === c.begleiterVon && h.initiative === c.initiative);
+  return alle.filter((c) => !folgt(c)).flatMap((c) => [c, ...alle.filter((b) => folgt(b) && b.begleiterVon === c.entityId)]);
+}
 /** New list, same creature stays active. */
 function mitListe(s: CombatState, list: Combatant[]): CombatState {
   const id = aktiv(s)?.id, i = list.findIndex((c) => c.id === id);
   return { ...s, combatants: list, turn: i >= 0 ? i : Math.max(0, Math.min(s.turn, list.length - 1)) };
 }
 export function setzeInitiative(s: CombatState, id: Id, wert: number | null): CombatState {
-  const list = sortiert(s.combatants.map((c) => (c.id === id ? { ...c, initiative: wert, rank: undefined } : c)));
+  const held = finde(s, id), mit = (c: Combatant) => c.id === id || (!!c.nach && !!held?.entityId && c.begleiterVon === held.entityId);
+  const list = sortiert(s.combatants.map((c) => (mit(c) ? { ...c, initiative: wert, rank: undefined } : c)));
   return s.status === 'vorbereitung' ? { ...s, combatants: list, turn: 0 } : mitListe(s, list);
 }
 /** Manual order: the creature moves to index `ziel` and takes the initiative of its new neighbour. */
@@ -150,23 +156,25 @@ export function schaden(s: CombatState, id: Id, was: number | Teil[], o: Schaden
   const typ = teile.length === 1 ? teile[0].typ : undefined;
   const arten = teile.map((t) => t.typ && damageName(t.typ)).filter(Boolean).join(', ');
   const events: Ereignis[] = [], hints: Hinweis[] = [];
-  const temp = Math.min(c.tempHp, betrag), rest = betrag - temp, hp = Math.max(0, c.hp - rest), drueber = rest - c.hp;
-  let n: Combatant = { ...c, hp, tempHp: c.tempHp - temp, lastFoe: o.vonId && o.vonId !== id ? o.vonId : c.lastFoe };
-  let zusatz = '';
-  if (betrag > 0 && c.hp <= 0 && c.kind === 'character') {
+  const t = treffe(c, betrag), { gestalt, ...leib } = t.leib, hp = leib.hp, drueber = t.uebrig;
+  let n: Combatant = { ...(t.beendet ? kaempferZurueck(c) : c), ...leib, ...(gestalt ? { gestalt } : {}), lastFoe: o.vonId && o.vonId !== id ? o.vonId : c.lastFoe };
+  let zusatz = t.beendet ? ` und verliert die Gestalt (${t.beendet.name})` : '';
+  if (t.wartet) hints.push({ art: 'gestalt', id, text: `${c.name}: Die Gestalt (${c.gestalt!.name}) ist aufgebraucht.` });
+  if (t.wartet && c.gestalt!.tp === 'tausch') zusatz = ', die Gestalt ist aufgebraucht';
+  else if (betrag > 0 && c.hp <= 0 && c.kind === 'character') {
     // already down: every hit is a failed death save, a critical one counts twice
     const fail = Math.min(3, (c.deathSaves?.fail ?? 0) + (o.krit ? 2 : 1));
     n = { ...n, stable: false, deathSaves: { success: 0 + (c.stable ? 0 : c.deathSaves?.success ?? 0), fail } };
     if (fail >= 3 || betrag >= c.maxHp) { n.dead = true; zusatz = ' und stirbt'; } else zusatz = `, Fehlschlag gegen den Tod ${fail} von 3`;
   } else if (hp === 0 && c.hp > 0) {
     if (c.kind === 'character') {
-      if (drueber >= c.maxHp) { n = { ...n, dead: true, deathSaves: { success: 0, fail: 3 } }; zusatz = ' und ist auf der Stelle tot'; }
-      else { n = { ...n, stable: false, deathSaves: { success: 0, fail: 0 }, conditions: mitZustand(mitZustand(n.conditions, 'bewusstlos', null, '0 TP'), 'liegend', null, '0 TP') }; zusatz = ' und geht zu Boden'; events.push({ type: 'creature.condition', payload: { entityId: c.entityId, tokenId: c.tokenId, name: c.name, condition: 'bewusstlos', on: true } }); }
-    } else { n = { ...n, dead: true }; zusatz = ' und ist besiegt'; }
+      if (drueber >= n.maxHp) { n = { ...n, dead: true, deathSaves: { success: 0, fail: 3 } }; zusatz += ' und ist auf der Stelle tot'; }
+      else { n = { ...n, stable: false, deathSaves: { success: 0, fail: 0 }, conditions: mitZustand(mitZustand(n.conditions, 'bewusstlos', null, '0 TP'), 'liegend', null, '0 TP') }; zusatz += ' und geht zu Boden'; events.push({ type: 'creature.condition', payload: { entityId: c.entityId, tokenId: c.tokenId, name: c.name, condition: 'bewusstlos', on: true } }); }
+    } else { n = { ...n, dead: true }; zusatz += ' und ist besiegt'; }
   }
   if (n.concentration && (n.dead || hp === 0)) { n.concentration = null; hints.push({ art: 'konzentration', id, text: `${c.name} verliert die Konzentration.` }); }
   else if (n.concentration && betrag > 0) { const sg = konzentrationsSG(betrag); hints.push({ art: 'konzentration', id, sg, text: `${c.name} hält ${c.concentration}: Konstitutions-Rettungswurf SG ${sg}.` }); }
-  events.unshift({ type: 'creature.damaged', payload: { combatantId: id, entityId: c.entityId, tokenId: c.tokenId, name: c.name, amount: betrag, type: typ, hp, maxHp: c.maxHp, crit: o.krit, by: o.von } });
+  events.unshift({ type: 'creature.damaged', payload: { combatantId: id, entityId: c.entityId, tokenId: c.tokenId, name: c.name, amount: betrag, type: typ, hp, maxHp: n.maxHp, crit: o.krit, by: o.von } });
   if (n.dead) events.push(besiegtEreignis(n));
   let st = aendere(s, id, () => n);
   const wie = [arten, o.krit && 'kritisch', o.halb && 'halbiert', ...notiz].filter(Boolean).join(', ');
@@ -235,6 +243,8 @@ export function setzeZustand(s: CombatState, id: Id, zustand: ConditionId, round
   if (c.immuneConditions?.includes(zustand)) hints.push({ art: 'immun', id, text: `${c.name} ist laut Werten immun gegen ${conditionName(zustand)}.` });
   let n: Combatant = { ...c, conditions: mitZustand(c.conditions, zustand, rounds, source) };
   if (n.concentration && UNFAEHIG.includes(zustand)) { hints.push({ art: 'konzentration', id, text: `${c.name} verliert die Konzentration.` }); n = { ...n, concentration: null }; }
+  // SRD 5.1: a wild shape ends when the druid falls unconscious, 5.2: already when incapacitated
+  if (c.gestalt?.art === 'wild' && (c.gestalt.tp === 'tausch' ? zustand === 'bewusstlos' : UNFAEHIG.includes(zustand))) hints.push({ art: 'gestalt', id, text: `${c.name} ist ${conditionName(zustand).toLowerCase()}: Die Tiergestalt endet.` });
   const st = notiere(aendere(s, id, () => n), `${c.name} ist ${conditionName(zustand).toLowerCase()}${rounds ? ` (${rounds} ${rounds === 1 ? 'Runde' : 'Runden'})` : ''}.`, 'zustand');
   return { state: st, events: [{ type: 'creature.condition', payload: { entityId: c.entityId, tokenId: c.tokenId, name: c.name, condition: zustand, on: true } }], hints };
 }
@@ -245,6 +255,29 @@ export function entferneZustand(s: CombatState, id: Id, zustand: ConditionId): S
   return { state: st, events: [{ type: 'creature.condition', payload: { entityId: c.entityId, tokenId: c.tokenId, name: c.name, condition: zustand, on: false } }], hints: [] };
 }
 export const setzeKonzentration = (s: CombatState, id: Id, worauf: string | null): Schritt => { const c = finde(s, id); return c ? nur(notiere(aendere(s, id, (x) => ({ ...x, concentration: worauf })), worauf ? `${c.name} konzentriert sich auf ${worauf}.` : `${c.name} hält keine Konzentration mehr.`, 'zustand')) : nur(s); };
+
+// ------------------------------------------------------------------ shapes
+/** Somebody turns into something. `von` holds the spell and concentrates on it. */
+export function verwandle(s: CombatState, id: Id, g: NeueGestalt, von?: { id: Id; zauber: string }): Schritt {
+  const c = finde(s, id);
+  if (!c) return nur(s);
+  const { gestalt, ...leib } = inGestalt(c, g);
+  let st = aendere(s, id, () => ({ ...kaempferIn(c, gestalt!), ...leib, dead: false }));
+  if (von) st = aendere(st, von.id, (x) => ({ ...x, concentration: von.zauber }));
+  return nur(notiere(st, `${c.name} wird zu: ${g.name}.`, 'gestalt'));
+}
+export function verwandleZurueck(s: CombatState, id: Id): Schritt {
+  const c = finde(s, id);
+  if (!c?.gestalt) return nur(s);
+  const { gestalt: _, ...leib } = zurueck(c), n: Combatant = { ...kaempferZurueck(c), ...leib };
+  const faellt = leib.hp <= 0, st = aendere(s, id, () => (faellt && n.kind === 'character' ? { ...n, stable: false, deathSaves: { success: 0, fail: 0 }, conditions: mitZustand(mitZustand(n.conditions, 'bewusstlos', null, '0 TP'), 'liegend', null, '0 TP') } : { ...n, dead: faellt }));
+  return nur(notiere(st, `${c.name} ist wieder in der eigenen Gestalt${faellt ? ' und geht zu Boden' : ''}.`, 'gestalt'));
+}
+/** Shapes whose caster no longer concentrates. A suggestion, the game master ends them. */
+export const ohneHalt = (s: CombatState) => s.combatants.filter((c) => { const v = c.gestalt?.vonId; if (!v) return false; const w = finde(s, v); return !w || !w.concentration; });
+
+/** The game master lets a shape stay although nobody concentrates on it. */
+export const loeseHalt = (s: CombatState, id: Id): CombatState => aendere(s, id, (c) => (c.gestalt ? { ...c, gestalt: { ...c.gestalt, vonId: null } } : c));
 
 // ------------------------------------------------------------------ action economy
 export type Vorrat = 'aktion' | 'bonus' | 'reaktion';
@@ -324,11 +357,16 @@ export const entschieden = (s: CombatState) => s.status === 'laeuft' && s.combat
 export function ausCharakter(e: Entity<'character'>, initiative: number | null = null): Combatant {
   const d = e.data;
   const pb = d.derived?.pb ?? 2;
-  return {
+  return kaempferMit<Combatant>({
     id: nanoid(10), name: e.name, entityId: e.id, kind: 'character', side: 'held', initiative, hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp ?? 0, ac: d.derived?.ac ?? 10 + mod(d.abilities.dex),
     conditions: (d.conditions ?? []).map((c) => ({ id: c.id, rounds: c.rounds ?? null })), concentration: d.concentration ?? null, used: {}, deathSaves: d.deathSaves ?? { success: 0, fail: 0 },
     dex: mod(d.abilities.dex), speed: d.speed, conSave: mod(d.abilities.con) + (d.saves?.includes('con') ? pb : 0),
-  };
+  }, d.gestalt);
+}
+/** A companion: person entry with the numbers of its stat block and its own hit points. */
+export function ausBegleiter(e: Entity<'npc'>, block: Partial<StatBlock> & Record<string, any>, held?: Pick<Combatant, 'initiative'>): Combatant {
+  const b = e.data.begleiter!;
+  return ausStatblock({ id: e.id, name: e.name, kind: 'npc', data: block }, { side: 'verbuendet', hp: b.hp, maxHp: b.maxHp, ac: b.ac, xp: 0, begleiterVon: b.von, nach: b.nach || undefined, initiative: b.nach ? held?.initiative ?? null : null });
 }
 export function ausStatblock(e: { id?: Id | null; name: string; kind?: string; data: Partial<StatBlock> & Record<string, any> }, o: Partial<Combatant> = {}): Combatant {
   const d = e.data, dex = mod(d.abilities?.dex ?? 10), cr = d.cr ?? 0;

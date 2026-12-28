@@ -1,10 +1,12 @@
 import { DAY, gameDate } from '@/core/clock';
+import { tempo, treffe } from '@/core/gestalt';
 import { ABILITIES } from '@/core/rules';
 import { stageForPlayers, type StageState } from '@/core/stage';
-import type { CharacterData, Entity, Id, Kind, Pt } from '@/core/types';
-import { combatForPlayers, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
+import type { CharacterData, Entity, Id, Kind, Pt, StatBlock, Token } from '@/core/types';
+import { combatForPlayers, companionForOwner, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
 import { knows, sealText } from '@/modules/handouts/cipher';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
+import { BEGLEITER, wildFrei, wildGrenzen, wildNein, wegText } from '@/modules/charaktere/gestaltRegeln';
 import { publicStronghold } from '@/modules/festungen/public';
 import { publicShip } from '@/modules/schiffe/public';
 import { publicShop } from '@/modules/handel/public';
@@ -21,6 +23,8 @@ export interface Quelle {
   entities: Entity<any>[]; characters: Entity<'character'>[]; items: Map<Id, Entity<any>>; chat: ChatMsg[];
   /** picture of a token or hero without an own one */
   bilder: Map<Id, Id>;
+  /** monster entries: known shapes of the heroes, stat blocks of companions */
+  wesen?: Map<Id, Entity<any>>;
   /** picture of the map with the fog baked in */
   kartenbild?: Id | null; erkundet?: (p: Pt) => boolean;
   /** handouts pushed to one person */
@@ -49,6 +53,14 @@ export function ortFuer(e: Entity<any> | undefined, campaign: Entity<any> | unde
   const time = campaign?.data?.time ?? 0;
   return { shop: publicShop(e, (id) => (id ? find(id) : undefined), Math.floor(time / DAY)), stronghold: publicStronghold(e), ship: publicShip(e), night: gameDate(time).night };
 }
+/** Everything that follows this hero: companions with an entry, and summoned creatures on the map that is shown. */
+export function gefolge(hero: Id, q: Pick<Quelle, 'entities' | 'wesen'>, map?: Entity<'map'> | null) {
+  const nah = q.entities.filter((e): e is Entity<'npc'> => e.kind === 'npc' && !e.deletedAt && e.data.begleiter?.von === hero), tokens = map?.data.tokens ?? [];
+  const eigene = nah.map((e) => ({ id: e.id, name: e.name, art: BEGLEITER[e.data.begleiter!.art as keyof typeof BEGLEITER]?.name ?? 'Begleiter', image: e.image, hp: e.data.begleiter!.hp, maxHp: e.data.begleiter!.maxHp, ac: e.data.begleiter!.ac as number | undefined, token: tokens.find((t) => t.entityId === e.id), block: (q.wesen?.get(e.data.statblockId ?? '')?.data ?? {}) as Partial<StatBlock> }));
+  const gerufen = tokens.filter((t) => t.begleiterVon === hero && !t.dead && !t.hidden && !nah.some((e) => e.id === t.entityId)).map((t) => ({ id: t.id, name: t.name, art: 'Beschworen', image: t.image, hp: t.hp ?? 1, maxHp: t.maxHp ?? 1, ac: undefined, token: t, block: (q.wesen?.get(t.entityId ?? '')?.data ?? {}) as Partial<StatBlock> }));
+  return [...eigene, ...gerufen];
+}
+export const gangVon = (b: { hp: number; block: Partial<StatBlock>; token?: Token }) => ({ hp: b.hp, speed: b.block.speed ? tempo({ speed: b.block.speed }) : 9, conditions: (b.token?.conditions ?? []).map((id) => ({ id })) });
 /** The projection of one player. Pure. Everything that leaves the game master's browser is built here. */
 export function teileFuer(id: string, q: Quelle): Teile {
   const ich = q.runde.teilnehmer[id], cid = ich?.characterId ?? null, alle = Object.values(q.runde.teilnehmer).filter((t) => !t.fern), rechte = rechteVon(q.runde, ich);
@@ -61,16 +73,19 @@ export function teileFuer(id: string, q: Quelle): Teile {
   if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>, sprachen).data; buehne.handout = h; }
   if (buehne.person) buehne.person = clean(buehne.person);
 
+  const folge = held ? gefolge(held.id, q, q.stage.mode === 'karte' ? q.map : null) : [];
   let karte: Teile['karte'] = null;
   if (q.stage.mode === 'karte' && q.map && !q.map.deletedAt) {
     const data = mapForDevice(q.map.data, q.erkundet), own = data.tokens.find((t) => cid && t.entityId === cid);
     data.tokens = data.tokens.map((t) => ({ ...t, image: t.image ?? q.bilder.get(t.id) ?? null, figureId: undefined }));
     data.background = { color: data.background?.color, assetId: q.kartenbild ?? null };
+    const da = new Set(data.tokens.map((t) => t.id)), sperre = 'Die Spielleitung bewegt gerade die Figuren.', m = q.map.data;
     const raw = own && q.map.data.tokens.find((t) => t.id === own.id);
     karte = {
       id: q.map.id, titel: q.stage.title, bild: q.kartenbild ?? null,
       karte: { id: q.map.id, kind: 'map', campaignId: null, name: 'Karte', tags: [], links: [], visibility: 'players', createdAt: 0, updatedAt: 0, data },
-      zug: own && raw && held ? { tokenId: own.id, ...(rechte.bewegen ? reichweite(q.map.data, raw, held.data, q.combat) : { max: 0, grund: 'Die Spielleitung bewegt gerade die Figuren.' }) } : null,
+      zug: own && raw && held ? { tokenId: own.id, ...(rechte.bewegen ? reichweite(m, raw, aufRoss(raw, held.data, folge), q.combat) : { max: 0, grund: sperre }) } : null,
+      zuege: folge.filter((f) => f.token && da.has(f.token.id)).map((f) => ({ tokenId: f.token!.id, ...(rechte.bewegen ? reichweite(m, f.token!, gangVon(f), q.combat, true) : { max: 0, grund: sperre }) })),
     };
   }
   let bogen: Teile['bogen'] = null;
@@ -88,7 +103,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
       freieWahl: q.runde.freieWahl,
       umfrage: u ? { id: u.id, frage: u.frage, optionen: u.optionen, meine: u.stimmen[id] ?? null, offen: u.offen, ergebnis: u.offen ? null : zaehle(u) } : null,
     },
-    buehne, karte, bogen,
+    buehne, karte, bogen, gestalten: held ? gestaltenFuer(held, folge, q) : null,
     wissen: q.entities.filter((e) => WISSEN.has(e.kind)).sort((a, b) => b.updatedAt - a.updatedAt).map(see).filter((e): e is Entity<any> => !!e).slice(0, 300),
     chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
     wuerfe: q.rolls.slice(0, 20),
@@ -101,17 +116,26 @@ export const heldText = (d: Partial<CharacterData>) => [d.species, (d.classes ??
 export const zaehle = (u: Umfrage) => u.optionen.map((_, i) => Object.values(u.stimmen).filter((v) => v === i).length);
 
 /** Numbers for the phone, computed from the filtered sheet, so nothing unidentified shines through. */
-export interface Werte { ac: number; initiative: number; speed: number; passive: number; pb: number; d20: number; mods: Record<string, number>; saves: Record<string, { value: number; prof: boolean }>; skills: Record<string, { value: number; prof: number }>; attacks: { id: string; name: string; bonus: number; damage: string; type?: string; range?: string }[]; slots: { level: number; max: number }[]; casting: { name: string; dc: number; attack: number }[] }
+export interface Werte { ac: number; initiative: number; speed: number; speeds?: Record<string, number>; passive: number; pb: number; d20: number; mods: Record<string, number>; saves: Record<string, { value: number; prof: boolean }>; skills: Record<string, { value: number; prof: number }>; attacks: { id: string; name: string; bonus: number; damage: string; note?: string; type?: string; range?: string }[]; slots: { level: number; max: number }[]; casting: { name: string; dc: number; attack: number }[] }
 export function werte(e: Entity<'character'>, items: Map<Id, Entity<any>>): Werte | null {
   try {
     const known = new Map([...items].filter(([, i]) => !i.data?.unidentified)), x = deriveCharacter(e, known);
     const slots = x.slots.map((max, i) => ({ level: i + 1, max })).filter((s) => s.max > 0);
     if (x.pact && !slots.some((s) => s.level === x.pact!.level)) slots.push({ level: x.pact.level, max: x.pact.count });
     return {
-      ac: x.ac, initiative: x.initiative, speed: x.speed, passive: x.passive, pb: x.pb, d20: x.d20, mods: Object.fromEntries(ABILITIES.map((a) => [a.id, x.mods[a.id]])), saves: x.saves, skills: x.skills,
-      attacks: x.attacks.slice(0, 12).map((a) => ({ id: a.id, name: a.name, bonus: a.bonus, damage: a.damage, type: a.type, range: a.range })), slots, casting: x.casting.map((c) => ({ name: c.name, dc: c.dc, attack: c.attack })),
+      ac: x.ac, initiative: x.initiative, speed: x.speed, speeds: x.speeds, passive: x.passive, pb: x.pb, d20: x.d20, mods: Object.fromEntries(ABILITIES.map((a) => [a.id, x.mods[a.id]])), saves: x.saves, skills: x.skills,
+      attacks: x.attacks.slice(0, 12).map((a) => ({ id: a.id, name: a.name, bonus: a.bonus, damage: a.damage, note: a.note, type: a.type, range: a.range })), slots, casting: x.casting.map((c) => ({ name: c.name, dc: c.dc, attack: c.attack })),
     };
   } catch { return null; }
+}
+
+/** On a mount its legs count. */
+export const aufRoss = (t: Token, d: CharacterData, folge: ReturnType<typeof gefolge>): CharacterData => { const r = t.reitet ? folge.find((f) => f.token?.id === t.reitet) : undefined; return r ? { ...d, gestalt: null, exhaustion: 0, speed: gangVon(r).speed } : d; };
+/** Known shapes the rules allow, and the companions with their numbers. */
+function gestaltenFuer(held: Entity<'character'>, folge: ReturnType<typeof gefolge>, q: Quelle): Teile['gestalten'] {
+  const g = wildGrenzen(held.data), formen = g ? (held.data.formen ?? []).map((id) => q.wesen?.get(id)).filter((m): m is Entity<any> => !!m && !m.deletedAt && !wildNein(m, g)) : [];
+  if (!formen.length && !folge.length && !held.data.gestalt) return null;
+  return { formen: formen.map((m) => ({ id: m.id, name: m.name, image: m.image ?? null, text: `${m.data.hp} TP, RK ${m.data.ac}, ${wegText(m.data.speed)}` })), frei: wildFrei(held.data), begleiter: folge.map((f) => companionForOwner({ ...f, tokenId: f.token?.id }, f.block)) };
 }
 
 /** Ids of the pictures a projection shows. A device gets these and no others. */
@@ -150,7 +174,7 @@ export function reduceRunde(r: Runde, von: string, w: Wunsch, partei: Id[], jetz
 export function bogenAenderung(c: CharacterData, w: BogenWunsch, slotMax: (level: number) => number = () => 9): Partial<CharacterData> | null {
   const out: Partial<CharacterData> = {};
   const hurt = int(w?.schaden, 0, 999), heal = int(w?.heilung, 0, 999), temp = int(w?.tempHp, 0, 999);
-  if (hurt) { const soak = Math.min(c.tempHp ?? 0, hurt); out.tempHp = (c.tempHp ?? 0) - soak; out.hp = Math.max(0, c.hp - (hurt - soak)); }
+  if (hurt) { const { hp, maxHp, tempHp, gestalt } = treffe({ hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp ?? 0, gestalt: c.gestalt }, hurt).leib; out.tempHp = tempHp; out.hp = hp; if (c.gestalt) { out.maxHp = maxHp; out.gestalt = gestalt ?? null; } }
   else if (heal) { out.hp = Math.min(c.maxHp, c.hp + heal); if (c.hp <= 0) { out.deathSaves = { success: 0, fail: 0 }; out.conditions = (c.conditions ?? []).filter((x) => x.id !== 'bewusstlos'); } }
   else if (temp !== null) out.tempHp = temp;
   if (w?.platz) { const l = int(w.platz.stufe, 1, 9); if (l !== null) { const n = int(w.platz.used, 0, slotMax(l)); if (n !== null) out.slotsUsed = { ...c.slotsUsed, [l]: n }; } }

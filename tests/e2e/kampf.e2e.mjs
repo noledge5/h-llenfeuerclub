@@ -23,7 +23,7 @@ export default async ({ open, ok }) => {
   await p.getByText('Auch für die Gruppe würfeln').click();
   await p.getByRole('button', { name: 'Initiative würfeln' }).click();
   await p.getByRole('heading', { name: 'Initiative!' }).waitFor();
-  ok(await p.getByText('Goblin 3', { exact: true }).isVisible(), 'drei Goblins, nummeriert');
+  ok(await p.getByText('Goblin 3', { exact: true }).first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'drei Goblins, nummeriert');
   await t.shot('vorbereitung');
   await p.getByRole('button', { name: 'Der Kampf beginnt' }).click();
   await p.locator('.kampf-reihe').waitFor();

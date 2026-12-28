@@ -1,3 +1,5 @@
+import { treffe } from '@/core/gestalt';
+import { werdeZu } from '@/modules/charaktere/gestaltTaten';
 import { emit } from '@/core/bus';
 import { advanceTime, DAY } from '@/core/clock';
 import { createEntity, db, newId, updateEntity } from '@/core/db';
@@ -102,7 +104,7 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
     if (p.wer === 'ausloeser' && opfer?.kind !== 'character') return trifftGegner(p, l, n);
     for (const h of opfer ? [opfer as Entity<'character'>] : ganze) {
       let hp = 0, vor = 0;
-      await l.protokoll.aendern(h.id, (e) => { const d = e.data, puffer = p.heilen ? 0 : Math.min(d.tempHp ?? 0, n); vor = d.hp; hp = p.heilen ? Math.min(d.maxHp, d.hp + n) : Math.max(0, d.hp - (n - puffer)); d.tempHp = (d.tempHp ?? 0) - puffer; d.hp = hp; if (hp > 0) d.deathSaves = { success: 0, fail: 0 }; });
+      await l.protokoll.aendern(h.id, (e) => { const d = e.data; vor = d.hp; const leib = p.heilen ? { hp: Math.min(d.maxHp, d.hp + n) } : treffe({ hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp ?? 0, gestalt: d.gestalt }, n).leib; Object.assign(d, leib); hp = d.hp; if (hp > 0) d.deathSaves = { success: 0, fail: 0 }; });
       const wer = { entityId: h.id, name: h.name, hp, maxHp: h.data.maxHp };
       if (p.heilen) emit('creature.healed', { ...wer, amount: hp - vor }, l.campaignId); else emit('creature.damaged', { ...wer, amount: n, type: p.type || undefined }, l.campaignId);
     }
@@ -123,6 +125,8 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
   phase: (p, l) => sageDir(l.name, p.text),
   async verwandeln(p, l) {
     const npc = await lade(p.id), m = await lade(p.monsterId); if (!npc || !m) return;
+    // a hero under a curse keeps the own sheet and wears the shape on top
+    if (npc.kind === 'character') { await l.protokoll.merke(npc.id); await werdeZu(npc.id, m as Entity<'monster'>, { art: 'verwandlung' }); return; }
     await l.protokoll.aendern(npc.id, (e) => { e.data.formerStatblockId = e.data.statblockId ?? null; e.data.statblockId = m.id; });
     const cells = { winzig: 0.5, klein: 1, mittel: 1, gross: 2, riesig: 3, gigantisch: 4 }[m.data.size as string] ?? 1;
     for (const k of await db.entities.where('kind').equals('map').filter((e) => !e.deletedAt && (e.data as MapData).tokens?.some((t) => t.entityId === npc.id)).toArray())

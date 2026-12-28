@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAssetUrl } from '@/core/assets';
 import { emit } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
@@ -19,7 +19,8 @@ import EyeOffIcon from '~icons/lucide/eye-off';
 import GroupIcon from '~icons/lucide/group';
 import TurnIcon from '~icons/lucide/rotate-cw';
 import OutIcon from '~icons/lucide/x';
-import { carryLight, fightOn, fitGrid, freeSpot, hit, setConditions } from './aktionen';
+import { begleiterVon, werdeWieder } from '@/modules/charaktere/gestaltTaten';
+import { carryLight, fightOn, fitGrid, freeSpot, hit, place, setConditions } from './aktionen';
 import { toast } from '@/core/store';
 import { hits } from './flaechen';
 import { LIGHTS, type Tisch, type ToolSettings } from './tisch';
@@ -27,6 +28,7 @@ import { change } from './verlauf';
 import { useTokenPicture } from './bild';
 import { hpColor, initials, OBJECTS, SIDE, SIDE_NAME } from './zeichnen';
 
+const GestaltWahl = lazy(() => import('@/modules/charaktere/Gestalt').then((m) => ({ default: m.GestaltWahl })));
 export type Pick = { k: 'licht' | 'objekt' | 'flaeche'; id: Id } | null;
 const german = (dice: string) => dice.replace(/d/g, 'W').replace(/-/g, '−');
 
@@ -92,7 +94,19 @@ function TokenPanel({ map, t, entity }: { map: Entity<'map'>; t: Token; entity?:
       <Field label="Aura (m)"><NumberInput plain label="Aura in Metern" min={0} step={1.5} value={(t.aura?.size ?? 0) * unit} onChange={(v) => edit('Aura', (k) => { k.aura = v ? { size: v / unit, color: k.aura?.color ?? SIDE[k.side] } : null; })} /></Field>
       <Field label="Drehung"><NumberInput plain label="Drehung in Grad" step={45} value={t.rotation ?? 0} onChange={(v) => edit('Drehung', (k) => { k.rotation = ((v % 360) + 360) % 360; })} /></Field>
     </div>
+    {hero && <Gefolge map={map} t={t} hero={entity as Entity<'character'>} />}
+    {t.reitet && <Button onClick={() => edit('Abgesessen', (k) => { k.reitet = null; k.elevation = 0; [k.x, k.y] = freeSpot(map.data, [k.x + 1, k.y], k.size); })}>Absitzen</Button>}
     {entity && <Button onClick={() => void openEntity(entity.id)}>{hero ? 'Charakterbogen öffnen' : entity.kind === 'monster' ? 'Werte öffnen' : 'Eintrag öffnen'}</Button>}
+  </>;
+}
+/** Shape and companions of a hero, right at the figure. */
+function Gefolge({ map, t, hero }: { map: Entity<'map'>; t: Token; hero: Entity<'character'> }) {
+  const [form, setForm] = useState(false), g = hero.data.gestalt, list = (useLiveQuery(() => begleiterVon(hero.id), [hero.id]) ?? []).filter((e) => !map.data.tokens.some((k) => k.entityId === e.id));
+  return <>
+    <h4>{g ? `In Gestalt: ${g.name}` : 'Gestalt und Begleiter'}</h4>
+    <div className="reihe">{g ? <Button size="klein" onClick={() => void werdeWieder(hero.id)}>Zurückverwandeln</Button> : <Button size="klein" onClick={() => setForm(true)}>Verwandeln</Button>}
+      {list.map((e) => <Button key={e.id} size="klein" onClick={() => void place(map.id, e, [t.x + 1, t.y])}>{e.name} aufstellen</Button>)}</div>
+    {form && <Suspense fallback={null}><GestaltWahl name={hero.name} hero={hero} stufe={hero.data.derived?.level ?? 1} onClose={() => setForm(false)} /></Suspense>}
   </>;
 }
 function ManyPanel({ map, tokens }: { map: Entity<'map'>; tokens: Token[] }) {

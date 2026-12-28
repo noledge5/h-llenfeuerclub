@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Bed from '~icons/lucide/tent';
 import Up from '~icons/lucide/circle-arrow-up';
 import Print from '~icons/lucide/printer';
+import Paw from '~icons/game-icons/paw-print';
 import Trash from '~icons/lucide/trash-2';
 import Back from '~icons/lucide/chevron-left';
 import Heart from '~icons/game-icons/health-normal';
@@ -20,6 +21,9 @@ import { toast } from '@/core/store';
 import { Button, Chip, ConfirmButton, IconButton, Panel, Tabs } from '@/ui';
 import { Aufstieg } from './Aufstieg';
 import { Druck } from './Druck';
+import { BegleiterTafel } from './Begleiter';
+import { GestaltBand, GestaltWahl } from './Gestalt';
+import { speedText, WILD } from './gestaltRegeln';
 import { Inventar } from './Inventar';
 import { edition, levelForXp, PROP_NAMES, resourceDie, totalLevel } from './regeln';
 import { Rast } from './Rast';
@@ -32,7 +36,7 @@ type Tab = 'merkmale' | 'inventar' | 'zauber' | 'notizen' | 'ueber';
 export function Bogen({ hero }: { hero: Hero }) {
   const d = hero.data, { x, items } = useDerived(hero), ed = edition(d);
   const caster = x.casting.length > 0 || (d.spells ?? []).length > 0;
-  const [tab, setTab] = useState<Tab>(caster ? 'zauber' : 'merkmale'), [dialog, setDialog] = useState<'rast' | 'aufstieg' | null>(null), [amount, setAmount] = useState('');
+  const [tab, setTab] = useState<Tab>(caster ? 'zauber' : 'merkmale'), [dialog, setDialog] = useState<'rast' | 'aufstieg' | 'gestalt' | null>(null), [amount, setAmount] = useState('');
   const n = Math.max(0, Math.floor(Number(amount.replace(',', '.')) || 0)), ratio = d.maxHp ? Math.max(0, Math.min(1, d.hp / d.maxHp)) : 0;
   const next = XP_BY_LEVEL[x.level] ?? null, from = XP_BY_LEVEL[x.level - 1] ?? 0, ready = levelForXp(d.xp) > x.level;
   const act = (f: () => Promise<any>) => { if (!n) { toast('Trag zuerst eine Zahl ein.'); return; } void f(); setAmount(''); };
@@ -60,6 +64,7 @@ export function Bogen({ hero }: { hero: Hero }) {
           <Button icon={Bed} onClick={() => setDialog('rast')}>Rasten</Button>
           {x.level < 20 && <Button icon={Up} variant={ready ? 'haupt' : 'normal'} onClick={() => setDialog('aufstieg')}>Aufsteigen</Button>}
           <Button icon={Inspiration} pressed={d.inspiration} onClick={() => void change(hero.id, (c) => { c.inspiration = !c.inspiration; })} title={ed === '2024' ? 'Heroische Inspiration: einen Würfel neu würfeln' : 'Inspiration: Vorteil auf einen Wurf'}>Inspiration</Button>
+          {d.resources?.some((r) => r.id === WILD) && <Button icon={Paw} onClick={() => setDialog('gestalt')}>Wilde Gestalt</Button>}
           <IconButton icon={Print} label="Bogen drucken" onClick={() => window.print()} />
         </div>
       </div>
@@ -73,14 +78,15 @@ export function Bogen({ hero }: { hero: Hero }) {
       </section>
     </header>
 
-    {d.hp === 0 && <section className="cb-tod" aria-label="Todesrettungswürfe"><Skull aria-hidden /><b>{d.deathSaves.fail >= 3 ? 'Gestorben' : d.deathSaves.success >= 3 ? 'Stabil, aber bewusstlos' : 'Im Sterben'}</b>
+    <GestaltBand hero={hero} />
+    {d.hp === 0 && d.gestalt?.ueber === undefined && <section className="cb-tod" aria-label="Todesrettungswürfe"><Skull aria-hidden /><b>{d.deathSaves.fail >= 3 ? 'Gestorben' : d.deathSaves.success >= 3 ? 'Stabil, aber bewusstlos' : 'Im Sterben'}</b>
       <span>Erfolge <Pips max={3} used={3 - d.deathSaves.success} label="Erfolg" onChange={(u) => void change(hero.id, (c) => { c.deathSaves.success = 3 - u; })} /></span><span className="rot">Fehlschläge <Pips max={3} used={3 - d.deathSaves.fail} label="Fehlschlag" onChange={(u) => void change(hero.id, (c) => { c.deathSaves.fail = 3 - u; })} /></span>
       {d.deathSaves.fail < 3 && d.deathSaves.success < 3 && <Button variant="gefahr" onClick={deathSave}>Todesrettungswurf</Button>}</section>}
 
     <div className="cb-werte">
       <div className="cb-rk" title={x.acParts.join(', ')}><ShieldShape aria-hidden /><b>{x.ac}</b><span>Rüstungsklasse</span></div>
       {init}
-      <div className="cb-wert"><b>{String(x.speed).replace('.', ',')} m</b><span>Bewegung</span></div>
+      <div className="cb-wert"><b>{String(x.speed).replace('.', ',')} m</b><span>{speedText(x) || 'Bewegung'}</span></div>
       <div className="cb-wert"><b>{x.passive}</b><span>Passive Wahrnehmung</span></div>
       <div className="cb-wert"><b>{signed(x.pb)}</b><span>Übungsbonus</span></div>
       {x.casting[0] && <div className="cb-wert"><b>{x.casting[0].dc}</b><span>Zauber-SG</span></div>}
@@ -103,19 +109,20 @@ export function Bogen({ hero }: { hero: Hero }) {
       <div className="stapel" style={{ '--s': '16px' } as any}>
         <Panel title="Angriffe" icon={Swords}>
           <div className="cb-angriffe">{x.attacks.map((a) => <div key={a.id} className="cb-angriff">
-            <div><b>{a.name}{a.qty ? ` ×${a.qty}` : ''}</b><small>{[a.range, ...a.props.map((p) => PROP_NAMES[p] ?? p), a.mastery && `Meisterschaft: ${a.mastery}`, !a.proficient && 'ungeübt'].filter(Boolean).join(', ') || 'Nahkampf'}</small></div>
+            <div><b>{a.name}{a.qty ? ` ×${a.qty}` : ''}</b><small>{[a.range, ...a.props.map((p) => PROP_NAMES[p] ?? p), a.mastery && `Meisterschaft: ${a.mastery}`, !a.proficient && 'ungeübt', a.note].filter(Boolean).join(', ') || 'Nahkampf'}</small></div>
             <RollButton hero={hero} expr={d20(a.bonus, x.d20)} label={`${a.name}, Angriff`} what="angriff" className="cb-treffer">{signed(a.bonus)}</RollButton>
             {/d/.test(a.damage) ? <DamageButton hero={hero} name={a.name} dice={a.damage} two={a.versatile} type={a.type ? damageName(a.type) : ''} /> : <span className="cb-schadenfest">{a.damage} {a.type && damageName(a.type)}</span>}
           </div>)}
             {x.sneak && <div className="cb-angriff"><div><b>Hinterhältiger Angriff</b><small>Einmal je Zug, mit Vorteil oder Hilfe neben dem Ziel</small></div><span /><DamageButton hero={hero} name="Hinterhältiger Angriff" dice={x.sneak} type="" /></div>}
             {!!x.rage && <p className="cb-fuss">Im Kampfrausch: +{x.rage} Schaden mit Stärke</p>}</div>
-          {x.attacks.length < 2 && <p className="leise">Rüste im Inventar eine Waffe aus, dann steht sie hier fertig ausgerechnet.</p>}
+          {x.attacks.length < 2 && !d.gestalt && <p className="leise">Rüste im Inventar eine Waffe aus, dann steht sie hier fertig ausgerechnet.</p>}
         </Panel>
         {(x.slots.some(Boolean) || x.pact) && <Panel title="Zauberplätze" icon={Gem}><div className="cb-plaetze">
           {x.slots.map((max, i) => max > 0 && <div key={i}><span>Grad {i + 1}</span><Pips gem max={max} used={Math.min(max, d.slotsUsed?.[i + 1] ?? 0)} label={`Platz Grad ${i + 1}`} onChange={(u) => void change(hero.id, (c) => { c.slotsUsed = { ...c.slotsUsed, [i + 1]: u }; })} /></div>)}
           {x.pact && <div className="pakt"><span>Pakt, Grad {x.pact.level}</span><Pips gem max={x.pact.count} used={Math.min(x.pact.count, d.pactUsed ?? 0)} label="Paktplatz" onChange={(u) => void change(hero.id, (c) => { c.pactUsed = u; })} /></div>}
         </div></Panel>}
         {!!(d.resources ?? []).length && <Panel title="Kräfte" icon={Heart}><div className="cb-kraefte">{d.resources.map((r) => { const die = resourceDie(d, r.id); return <div key={r.id}><div><b>{r.name}</b><small>{r.per === 'kurz' ? 'nach kurzer Rast' : 'nach langer Rast'}</small></div>{die && <RollButton hero={hero} plain expr={die} label={r.name} className="cb-klein">{german(die)}</RollButton>}<Pips max={r.max} used={r.used} label={r.name} onChange={(u) => void change(hero.id, (c) => { c.resources = c.resources.map((y) => (y.id === r.id ? { ...y, used: Math.max(0, Math.min(y.max, u)) } : y)); })} /></div>; })}</div></Panel>}
+        <BegleiterTafel hero={hero} />
         <Panel title="Zustände" icon={Skull}>
           <div className="reihe">{(d.conditions ?? []).map((c) => <Chip key={c.id} color={CONDITIONS.find((k) => k.id === c.id)?.color} title={CONDITIONS.find((k) => k.id === c.id)?.short} onRemove={() => setCondition(c.id, false)}>{conditionName(c.id)}{c.rounds ? ` (${c.rounds} R.)` : ''}</Chip>)}
             <select className="eingabe cb-zustand" aria-label="Zustand hinzufügen" value="" onChange={(e) => e.target.value && setCondition(e.target.value, true)}><option value="">Zustand hinzufügen</option>{CONDITIONS.filter((c) => c.id !== 'erschoepft' && !d.conditions?.some((y) => y.id === c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -123,6 +130,7 @@ export function Bogen({ hero }: { hero: Hero }) {
           {d.concentration && <p className="cb-zustandtext"><b>Konzentration:</b> {d.concentration} <Button size="klein" variant="geist" onClick={() => void change(hero.id, (c) => { c.concentration = null; })}>Beenden</Button></p>}
           <div className="cb-erschoepft"><span>Erschöpfung</span><span className="cb-stufen" role="group" aria-label={`Erschöpfung Stufe ${d.exhaustion ?? 0}`}>{[1, 2, 3, 4, 5, 6].map((i) => <button key={i} type="button" className={i <= (d.exhaustion ?? 0) ? 'voll' : ''} aria-label={`Erschöpfung ${i}`} onClick={() => void change(hero.id, (c) => { c.exhaustion = c.exhaustion === i ? i - 1 : i; })}>{i}</button>)}</span></div>
           {!!d.exhaustion && <p className="cb-zustandtext">{exhaustionText(ed, d.exhaustion)}</p>}
+          {!d.gestalt && <Button size="klein" variant="geist" icon={Paw} onClick={() => setDialog('gestalt')}>In etwas verwandeln</Button>}
         </Panel>
       </div>
 
@@ -138,6 +146,7 @@ export function Bogen({ hero }: { hero: Hero }) {
       </section>
     </div>
     {dialog === 'rast' && <Rast hero={hero} onClose={() => setDialog(null)} />}
+    {dialog === 'gestalt' && <GestaltWahl name={hero.name} hero={hero} stufe={x.level} onClose={() => setDialog(null)} />}
     {dialog === 'aufstieg' && <Aufstieg hero={hero} x={x} onClose={() => setDialog(null)} />}
     <Druck hero={hero} x={x} />
   </div>;

@@ -5,6 +5,7 @@ import { emit } from '@/core/bus';
 import { createEntity, db, updateEntity } from '@/core/db';
 import { roll } from '@/core/dice';
 import { useCampaignId, useSetting } from '@/core/hooks';
+import { figurMit, kaempferMit } from '@/core/gestalt';
 import { mod, SIZES } from '@/core/rules';
 import type { Combatant, CombatState, Entity, Id, MonsterData, Token } from '@/core/types';
 import * as L from './logik';
@@ -47,6 +48,8 @@ export async function rueckgaengig(id: Id): Promise<boolean> {
     await db.entities.put({ ...e, data: next, updatedAt: Date.now() });
     await db.versions.delete(last.id!);
     await schreibeDurch(e.data, next);
+    for (const c of e.data.combatants) if (c.gestalt?.kostet && c.entityId && next.combatants.find((x) => x.id === c.id)?.gestalt?.id !== c.gestalt.id && !(last.snapshot.data as any).combatants.some((x: Combatant) => x.gestalt?.id === c.gestalt!.id))
+      await updateEntity<'character'>(c.entityId, (h) => { h.data.resources = h.data.resources?.map((r) => (r.id === 'wilde-gestalt' ? { ...r, used: Math.max(0, r.used - 1) } : r)); });
     return true;
   });
 }
@@ -58,11 +61,12 @@ async function schreibeDurch(alt: CombatState, neu: CombatState) {
   const tokens: Combatant[] = [];
   for (const c of neu.combatants) {
     const v = alt.combatants.find((x) => x.id === c.id);
-    if (v && v.hp === c.hp && v.tempHp === c.tempHp && v.maxHp === c.maxHp && !!v.dead === !!c.dead && gleich(v.conditions, c.conditions) && gleich(v.deathSaves, c.deathSaves) && gleich(v.concentration, c.concentration)) continue;
-    if (c.kind === 'character' && c.entityId) await updateEntity<'character'>(c.entityId, { data: { hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, conditions: c.conditions.map(({ id, rounds }) => ({ id, rounds })), deathSaves: c.deathSaves ?? { success: 0, fail: 0 }, concentration: c.concentration ?? null } });
+    if (v && v.hp === c.hp && v.tempHp === c.tempHp && v.maxHp === c.maxHp && !!v.dead === !!c.dead && gleich(v.conditions, c.conditions) && gleich(v.deathSaves, c.deathSaves) && gleich(v.concentration, c.concentration) && gleich(v.gestalt, c.gestalt)) continue;
+    if (c.kind === 'character' && c.entityId) await updateEntity<'character'>(c.entityId, { data: { hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, conditions: c.conditions.map(({ id, rounds }) => ({ id, rounds })), deathSaves: c.deathSaves ?? { success: 0, fail: 0 }, concentration: c.concentration ?? null, ...(c.gestalt || v?.gestalt ? { gestalt: c.gestalt ?? null } : {}) } });
+    if (c.kind === 'npc' && c.begleiterVon && c.entityId) await updateEntity<'npc'>(c.entityId, (e) => { if (e.data.begleiter) e.data.begleiter = { ...e.data.begleiter, hp: c.hp, maxHp: c.maxHp }; });
     if (c.tokenId) tokens.push(c);
   }
-  if (tokens.length && neu.mapId) await updateEntity<'map'>(neu.mapId, (m) => { for (const c of tokens) { const t = m.data.tokens?.find((x) => x.id === c.tokenId); if (t) Object.assign(t, { hp: c.hp, maxHp: c.maxHp, dead: !!c.dead, conditions: c.conditions.map((z) => z.id) }); } }, { version: false });
+  if (tokens.length && neu.mapId) await updateEntity<'map'>(neu.mapId, (m) => { for (const c of tokens) { const t = m.data.tokens?.find((x) => x.id === c.tokenId); if (t) figurMit(t, c.gestalt), Object.assign(t, { hp: c.hp, maxHp: c.maxHp, dead: !!c.dead, conditions: c.conditions.map((z) => z.id) }); } }, { version: false });
 }
 /** Changes made on the character sheet or on the map during the fight come back into the fight. Reads both sides in one transaction. */
 export async function gleicheAb(id: Id) {
@@ -76,10 +80,15 @@ export async function gleicheAb(id: Id) {
       if (c.kind === 'character' && c.entityId) {
         const d = ((await db.entities.get(c.entityId)) as Entity<'character'> | undefined)?.data;
         if (d) {
+          if ((d.gestalt?.id ?? null) !== (c.gestalt?.id ?? null)) n = c = kaempferMit(c, d.gestalt), changed = true;
+          const ac = c.acHand ? c.ac : d.gestalt ? d.gestalt.block.ac + (Number(d.acBonus) || 0) : d.derived?.ac ?? c.ac;
           const cond = (d.conditions ?? []).map((z) => ({ id: z.id, rounds: z.rounds ?? null, source: c.conditions.find((x) => x.id === z.id)?.source }));
-          if (d.hp !== c.hp || d.maxHp !== c.maxHp || (d.tempHp ?? 0) !== c.tempHp || !gleich(cond.map((z) => [z.id, z.rounds]), c.conditions.map((z) => [z.id, z.rounds ?? null])) || !gleich(d.concentration, c.concentration) || (d.derived?.ac ?? c.ac) !== c.ac && !(c as any).acHand)
-            n = { ...c, hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp ?? 0, conditions: cond, concentration: d.concentration ?? null, ac: (c as any).acHand ? c.ac : d.derived?.ac ?? c.ac, dead: d.hp > 0 ? false : c.dead, stable: d.hp > 0 ? false : c.stable };
+          if (d.hp !== c.hp || d.maxHp !== c.maxHp || (d.tempHp ?? 0) !== c.tempHp || !gleich(cond.map((z) => [z.id, z.rounds]), c.conditions.map((z) => [z.id, z.rounds ?? null])) || !gleich(d.concentration, c.concentration) || ac !== c.ac)
+            n = { ...c, hp: d.hp, maxHp: d.maxHp, tempHp: d.tempHp ?? 0, conditions: cond, concentration: d.concentration ?? null, ac, dead: d.hp > 0 ? false : c.dead, stable: d.hp > 0 ? false : c.stable };
         }
+      } else if (c.kind === 'npc' && c.begleiterVon && c.entityId) {
+        const b = ((await db.entities.get(c.entityId)) as Entity<'npc'> | undefined)?.data.begleiter;
+        if (b && (b.hp !== c.hp || b.maxHp !== c.maxHp)) n = { ...c, hp: b.hp, maxHp: b.maxHp, dead: b.hp <= 0 };
       } else if (c.tokenId && map) {
         const t = map.data.tokens?.find((x) => x.id === c.tokenId);
         if (t && typeof t.hp === 'number' && t.hp !== c.hp) n = { ...c, hp: t.hp, dead: t.hp <= 0 ? true : t.dead ?? false };
@@ -91,10 +100,10 @@ export async function gleicheAb(id: Id) {
   });
 }
 export function useAbgleich(e?: Entity<'combat'>) {
-  const ids = (e?.data.combatants ?? []).filter((c) => c.kind === 'character').map((c) => c.entityId!).join(' ');
+  const ids = (e?.data.combatants ?? []).filter((c) => c.kind === 'character' || (c.kind === 'npc' && c.begleiterVon)).map((c) => c.entityId!).join(' ');
   const stamp = useLiveQuery(async () => {
     const rows = await db.entities.bulkGet([...ids.split(' ').filter(Boolean), ...(e?.data.mapId ? [e.data.mapId] : [])]);
-    return rows.map((r) => r?.updatedAt ?? 0).join();
+    return rows.map((r) => `${r?.updatedAt ?? 0}:${(r?.data as any)?.derived?.ac ?? ''}`).join();
   }, [ids, e?.data.mapId]);
   const id = e?.id, live = e && e.data.status !== 'fertig';
   useEffect(() => { if (id && live && stamp) void gleicheAb(id); }, [id, live, stamp]);
@@ -140,6 +149,12 @@ export async function bereiteKampf(o: StartOptionen): Promise<Entity<'combat'>> 
   const d = o.encounter?.data;
   const helden = ((await db.entities.bulkGet(o.party)) as (Entity<'character'> | undefined)[]).filter((e): e is Entity<'character'> => !!e && !e.deletedAt);
   const list: Combatant[] = helden.map((h) => { const c = L.ausCharakter(h); const b = h.data.derived?.initiative ?? c.dex ?? 0; return o.heldenWuerfeln ? { ...c, initiative: roll(`1d20${plus(b)}`, { silent: true }).total } : c; });
+  // whoever travels with a hero comes along
+  const nah = (await db.entities.where('kind').equals('npc').filter((e) => { const b = (e.data as any).begleiter; return !e.deletedAt && !!b?.dabei && b.hp > 0 && o.party.includes(b.von); }).toArray()) as Entity<'npc'>[];
+  for (const e of nah) {
+    const block = (e.data.statblockId ? await db.entities.get(e.data.statblockId) : undefined)?.data as any ?? {}, c = L.ausBegleiter(e, block, list.find((h) => h.entityId === e.data.begleiter!.von));
+    list.push(c.nach ? c : { ...c, initiative: roll(`1d20${plus(c.dex ?? 0)}`, { silent: true }).total });
+  }
   const wellen = new Map<number, Combatant[]>();
   let vorhanden: Combatant[] = [];
   for (const g of o.gegner) {
@@ -176,16 +191,16 @@ async function setzeFiguren(mapId: Id, list: Combatant[], encounter: Entity<'enc
     const used = new Set<Id>();
     let held = 0, frei = 0;
     out = list.map((c) => {
-      const da = c.kind === 'character' ? m.data.tokens.find((t) => t.entityId === c.entityId) : m.data.tokens.find((t) => !used.has(t.id) && !t.dead && t.side === 'gegner' && t.entityId === c.entityId);
-      if (da) { used.add(da.id); Object.assign(da, { hp: c.hp, maxHp: c.maxHp, dead: false }); return { ...c, tokenId: da.id }; }
+      const da = c.kind === 'character' || c.begleiterVon ? m.data.tokens.find((t) => !used.has(t.id) && t.entityId === c.entityId) : m.data.tokens.find((t) => !used.has(t.id) && !t.dead && t.side === 'gegner' && t.entityId === c.entityId);
+      if (da) { used.add(da.id); figurMit(da, c.gestalt); Object.assign(da, { hp: c.hp, maxHp: c.maxHp, dead: false }); return { ...c, tokenId: da.id }; }
       if (!neu) return c;
       const e = ents.get(c.entityId ?? ''), n = lauf.get(c.foeId ?? '') ?? 0;
       lauf.set(c.foeId ?? '', n + 1);
       const p = c.foeId ? encounter?.data.placements?.find((x) => x.foeId === c.foeId && x.n === n) : undefined;
-      const size = cells((e?.data as any)?.size);
-      const [x, y] = p ? [p.x, p.y] : c.side === 'held' ? [m.data.w / 2 - 2.5 + (held % 6), m.data.h - 1.5 - Math.floor(held++ / 6)] : [Math.max(1, m.data.w / 2 - 4) + (frei % 8), 1.5 + Math.floor(frei++ / 8)];
-      const t: Token = { id: nanoid(10), x, y, size, name: c.name, entityId: c.entityId, image: (e?.data as any)?.figureId ? null : e?.image ?? null, figureId: (e?.data as any)?.figureId ?? null, side: c.side, hidden: c.hidden, hp: c.hp, maxHp: c.maxHp, conditions: c.conditions.map((z) => z.id) };
-      m.data.tokens.push(t); used.add(t.id);
+      const size = cells((e?.data as any)?.begleiter?.size ?? (e?.data as any)?.size);
+      const [x, y] = p ? [p.x, p.y] : c.side === 'held' || c.begleiterVon ? [m.data.w / 2 - 2.5 + (held % 6), m.data.h - 1.5 - Math.floor(held++ / 6)] : [Math.max(1, m.data.w / 2 - 4) + (frei % 8), 1.5 + Math.floor(frei++ / 8)];
+      const t: Token = { id: nanoid(10), x, y, size, name: c.name, entityId: c.entityId, image: (e?.data as any)?.figureId ? null : e?.image ?? null, figureId: (e?.data as any)?.figureId ?? null, side: c.side, hidden: c.hidden, hp: c.hp, maxHp: c.maxHp, conditions: c.conditions.map((z) => z.id), ...(c.begleiterVon ? { begleiterVon: c.begleiterVon } : {}) };
+      figurMit(t, c.gestalt); m.data.tokens.push(t); used.add(t.id);
       return { ...c, tokenId: t.id };
     });
   }, { version: false });
