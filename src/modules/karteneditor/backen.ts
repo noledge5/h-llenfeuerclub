@@ -35,7 +35,7 @@ async function dropPicture(assetId: Id) {
 }
 export async function createFromGenerator(res: GenResult, name: string, campaignId: Id | null, cr: [number, number] | null): Promise<{ map: Entity<'map'>; foes: number; empty: boolean }> {
   const data = mapDataOf(res), monsters = cr && res.spawns.length ? await listEntities('monster', campaignId) : [];
-  data.tokens = cr ? tokensFor(res.spawns, monsters, cr, res.doc.gen?.seed) : [];
+  data.tokens = cr ? tokensFor(res.spawns, monsters, cr, res.doc.gen?.seed, res.folk) : [];
   const pic = await bake(res.doc, name); data.background = { assetId: pic.assetId }; data.cell = pic.cell;
   const map = await createEntity('map', { name, campaignId, data, image: await thumb(res.doc, name), source: 'eigen' });
   return { map, foes: data.tokens.length, empty: !!cr && res.spawns.length > 0 && !data.tokens.length };

@@ -14,7 +14,7 @@ import { flameTexture, softSpot, stuffs, tableLight, under } from './stoff';
 export interface RaumSettings { /** wall height in cells */ wall: number; /** miniatures turn to the eye */ facing: boolean; finish: Finish }
 export const RAUM: RaumSettings = { wall: 1.15, facing: true, finish: 'bemalt' };
 export interface View3 { x: number; y: number; /** cells across the window */ zoom: number; turn: number; tilt: number; flat?: boolean; /** figure through whose eyes to look */ eye?: Id | null }
-const FLAMES = ['fackel', 'feuerschale', 'lagerfeuer', 'kamin', 'herd', 'kessel', 'kerzen', 'altar', 'tafel', 'schreibtisch', 'labortisch', 'kristall', 'pilze', 'kerze'];
+const FLAMES = ['fackel', 'feuerschale', 'lagerfeuer', 'kamin', 'herd', 'kessel', 'kerzen', 'altar', 'tafel', 'schreibtisch', 'labortisch', 'kristall', 'pilze', 'kerze', 'laterne', 'heizkessel', 'schwebekristall', 'feuerrohr'];
 const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches || (typeof document !== 'undefined' && document.documentElement.dataset.bewegung === 'ruhig');
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const geometry = (s: Shape3 & { uv?: number[] }, w: number, h: number, lift = 0) => { const g = new THREE.BufferGeometry(), n = s.pos.length / 3, uv = new Float32Array(n * 2), p = new Float32Array(s.pos); for (let i = 0; i < n; i++) { p[i * 3 + 1] += lift; uv[i * 2] = s.uv ? s.uv[i * 2] : p[i * 3] / w; uv[i * 2 + 1] = s.uv ? s.uv[i * 2 + 1] : 1 - p[i * 3 + 2] / h; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(s.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; };

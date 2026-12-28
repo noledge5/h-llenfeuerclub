@@ -1,11 +1,15 @@
 import { type CSSProperties, useMemo, useState } from 'react';
-import { useCampaign, useEntities, useSetting } from '@/core/hooks';
+import { useCampaign, useEntities, useEntity, useSetting } from '@/core/hooks';
+import { navigate } from '@/core/router';
+import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
-import { Button, Chip, ConfirmButton, Field, NumberInput, Panel, Segmented, Select, TextInput, Toggle } from '@/ui';
+import { Button, Chip, ConfirmButton, Field, LinkButton, NumberInput, Panel, Segmented, Select, TextInput, Toggle } from '@/ui';
 import Clash from '~icons/game-icons/cannon';
 import Flame from '~icons/game-icons/flame';
+import Plank from '~icons/game-icons/planks';
 import Star from '~icons/game-icons/laurel-crown';
-import { AUTO_FOE, cancelDuel, deed, endDuel, round, setOrder, setParty, setRange, startDuel } from './aktionen';
+import { AUTO_FOE, cancelDuel, deed, endDuel, fromDeck, round, setOrder, setParty, setRange, startDuel } from './aktionen';
+import { headsOn } from './decks';
 import { DEEDS, type Duel, FOES, lootOf, order, ORDERS, type Order, type Party, RANGE, WON } from './gefecht';
 import { craft, type Ship, type ShipData, SKILL, DRIVE } from './schiff';
 
@@ -28,10 +32,17 @@ function Kampf({ s, b }: { s: Ship; b: Duel }) {
     {!!p.fire && <p className="sw-feuer"><Flame aria-hidden /> Es brennt{p.fire > 1 ? ' an mehreren Stellen' : ''}.</p>}{!b.over && k === 'theirs' && <><Select label={`Manöver: ${p.name}`} value={p.order} onChange={(o) => void setOrder(s, k, o as Order)} options={ORDERS} /><small>{order(p.order).text}</small></>}{p.roll !== undefined && <p className="leise">Letzter Wurf: {p.roll}</p>}{!!p.bonus && <Chip color="var(--gold)">{p.bonus > 0 ? '+' : ''}{p.bonus} auf das nächste Manöver</Chip>}</section>;
   return <div className="sw-kampf"><div className="sw-stand"><b>{b.over ? VERDICT[b.over] : b.round ? `Runde ${b.round}` : 'Gefechtsstation'}</b>{!b.over && <Segmented label="Abstand" value={String(b.range)} onChange={(r) => void setRange(s, Number(r))} options={[0, 1, 2, 3, 4].map((r) => ({ value: String(r), label: RANGE[r] }))} />}</div>
     {!b.over && <div className="sw-manoever" role="group" aria-label="Euer Manöver">{ORDERS.map((o) => { const no = (o.value === 'entern' && b.range > 1) || (o.value === 'rammen' && b.range > 2) || ((o.value === 'breitseite' || o.value === 'takelage') && !b.ours.guns.length); return <button key={o.value} type="button" disabled={no} aria-pressed={b.ours.order === o.value} onClick={() => void setOrder(s, 'ours', o.value)}><b>{o.label}</b><small>{o.text}</small></button>; })}</div>}
+    {!b.over && <AnDeck s={s} b={b} />}
     {b.over ? <Panel title="Danach"><div className="stapel" style={{ '--s': '12px' } as CSSProperties}>{won && <label className="reihe">Beute in GM<NumberInput label="Beute in GM" min={0} step={10} value={gold} onChange={setLoot} /></label>}{b.over === 'gekapert' && <Toggle checked={prize} onChange={setPrize}>Die Prise behalten: {b.theirs.name}</Toggle>}{b.over === 'niederlage' && <p>Im Logbuch steht der Untergang. Was davon übrig bleibt, entscheidest du.</p>}<Button variant="haupt" size="gross" onClick={() => void endDuel(s, { loot: gold, prize: b.over === 'gekapert' && prize })}>Schäden eintragen und beenden</Button></div></Panel>
       : <div className="sw-befehl"><Button variant="haupt" size="gross" icon={Clash} disabled={busy} onClick={() => void go()}>Runde austragen</Button><Toggle checked={auto} onChange={setAuto}>Der Gegner entscheidet selbst</Toggle><ConfirmButton onConfirm={() => void cancelDuel(s)}>Abbrechen</ConfirmButton></div>}
     <div className="sw-lager">{side(b.ours, 'ours')}{side(b.theirs, 'theirs')}</div>
     <div className="sw-spalten">{!b.over && <Panel title="Heldentat" icon={Star}>{who ? <div className="stapel" style={{ '--s': '12px' } as CSSProperties}><p className="leise">Eine je Held und Runde, Schwierigkeit 15.</p><div className="sw-zwei"><Select label="Wer?" value={who.id} onChange={setHero} options={free.map((h) => ({ value: h.id, label: h.name }))} /><Select label="Was?" value={skill} onChange={setSkill} options={DEEDS} /></div><Button icon={Star} onClick={() => void deed(s, who, skill, items)}>Wagen</Button></div> : <p className="leise">{heroes.length ? 'Alle haben diese Runde schon ihr Bestes gegeben.' : 'In dieser Kampagne gibt es noch keine Helden.'}</p>}</Panel>}
       <Panel title="Verlauf"><ol className="sw-verlauf">{b.log.length ? b.log.map((l, i) => <li key={b.log.length - i}>{l}</li>) : <li>Noch ist es still. Jemand kaut Zwieback, sehr laut.</li>}</ol></Panel></div></div>;
+}
+/** Side by side the fight can move onto the table and its result comes back. */
+function AnDeck({ s, b }: { s: Ship; b: Duel }) {
+  const map = useEntity<'map'>(b.mapId ?? undefined), [busy, setBusy] = useState(false), live = map && !map.deletedAt ? map : null; if (!live && b.range > 0) return null;
+  const h = live ? headsOn(live.data.tokens) : null, news = !!h && (h.ours !== b.ours.crew || h.theirs !== b.theirs.crew), land = craft(b.ours.type).realm === 'land', go = async () => { setBusy(true); try { navigate(`m/spieltisch/${await (await import('./deckkarten')).boardingMap(s, b)}`); } catch (e) { console.error(e); toast('Die Decks ließen sich nicht zeichnen.', { tone: 'gefahr' }); setBusy(false); } };
+  return <div className="sw-ruf"><div><b>{land ? 'Rad an Rad' : 'Seite an Seite'}</b><p>{!h ? `Zeichnet beide ${land ? 'Wagen' : 'Decks'} nebeneinander, mit der Gruppe und beiden Mannschaften als Figuren. Ein Lebenspunkt ist eine Person.` : news ? `Auf dem Tisch stehen noch ${h.ours} von ${b.ours.crew} Leuten bei euch und ${h.theirs} von ${b.theirs.crew} drüben.` : 'Der Kampf an Deck liegt auf dem Spieltisch. Verluste dort kannst du hier übernehmen.'}</p></div><div className="reihe">{live ? <><LinkButton icon={Plank} href={`#/m/spieltisch/${live.id}`}>Zum Spieltisch</LinkButton><Button variant="haupt" disabled={!news} onClick={() => void fromDeck(s, h!)}>Verluste übernehmen</Button></> : <Button variant="haupt" icon={Plank} disabled={busy} onClick={() => void go()}>{busy ? 'Wird gezeichnet' : 'An Deck austragen'}</Button>}</div></div>;
 }
 const Zeile = ({ label, value, max, onChange, name }: { label: string; value: number; max: number; onChange: (n: number) => void; name: string }) => <div className="sw-zeile"><span>{label}</span><div><i className={value / max < 0.3 ? 'schlecht' : ''} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} /></div><NumberInput plain label={`${label}: ${name}`} min={0} value={value} onChange={onChange} /><small>von {n0(max)}</small></div>;

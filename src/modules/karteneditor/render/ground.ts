@@ -7,7 +7,7 @@ import { stains, texture } from './textures';
 
 export interface Region { x0: number; y0: number; x1: number; y1: number }
 const M = 6;
-const ORDER = [T.land, T.wueste, T.moor, T.forst, T.bergland, T.eis, T.fels, T.hoehle, T.erde, T.sand, T.gras, T.wald, T.acker, T.schnee, T.platten, T.marmor, T.dielen, T.pflaster, T.sumpf, T.wasser, T.tief, T.lava, T.abgrund, T.meer] as number[];
+const ORDER = [T.land, T.wueste, T.moor, T.forst, T.bergland, T.eis, T.fels, T.hoehle, T.erde, T.sand, T.gras, T.wald, T.acker, T.schnee, T.platten, T.marmor, T.dielen, T.pflaster, T.sumpf, T.wasser, T.tief, T.lava, T.himmel, T.abgrund, T.meer] as number[];
 const HARD = new Set<number>(TERRAINS.filter((t) => t.hard).map((t) => t.id));
 
 /** Everything below the objects: ground, hatching, floors, water, paths, walls. Draws only `region` (cells); every stroke depends on its place, so pieces fit together. */

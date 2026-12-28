@@ -1,8 +1,8 @@
 // Map editor: generate, open on the table, draw by hand, undo, save, world map, phone.
 export default async ({ open, ok }) => {
   const t = await open('#/m/karteneditor'), { page } = t;
-  await page.waitForFunction(() => document.querySelectorAll('.ke-tafel[data-bereit]').length === 6, null, { timeout: 60_000 });
-  ok(true, 'Startseite zeigt sechs fertig gezeichnete Karten'); await t.shot('start');
+  await page.waitForFunction(() => document.querySelectorAll('.ke-tafel[data-bereit]').length === 7, null, { timeout: 60_000 });
+  ok(true, 'Startseite zeigt sieben fertig gezeichnete Karten'); await t.shot('start');
 
   // generator: same number, same picture
   await page.locator('.ke-dungeon').click(); await page.locator('.ke-schau canvas').waitFor();
@@ -51,7 +51,7 @@ export default async ({ open, ok }) => {
   await page.getByRole('button', { name: /Am Spieltisch öffnen/ }).click(); await page.waitForURL(/spieltisch/, { timeout: 25_000 }); ok(true, 'Öffnet am Spieltisch');
 
   // phone
-  const p = await open('#/m/karteneditor', { width: 400, height: 800, touch: true }); await p.page.waitForFunction(() => document.querySelectorAll('.ke-tafel[data-bereit]').length === 6, null, { timeout: 60_000 }); await p.shot('start-400');
+  const p = await open('#/m/karteneditor', { width: 400, height: 800, touch: true }); await p.page.waitForFunction(() => document.querySelectorAll('.ke-tafel[data-bereit]').length === 7, null, { timeout: 60_000 }); await p.shot('start-400');
   await p.page.locator('.ke-welt').click(); await p.page.waitForTimeout(1500); await p.shot('gen-400'); await p.page.getByRole('button', { name: 'Im Editor ausarbeiten' }).click(); await p.page.waitForURL(/karteneditor\/[^/]{6,}$/, { timeout: 30_000 }); await p.page.waitForTimeout(1500);
   await p.page.getByRole('button', { name: /^Objekte/ }).click(); await p.page.getByRole('button', { name: 'Einstellungen zeigen' }).click(); await p.page.waitForTimeout(600); await p.shot('editor-400');
   ok(await p.page.evaluate(() => document.documentElement.scrollWidth <= 400), 'Nichts ragt am Handy hinaus');

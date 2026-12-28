@@ -4,7 +4,7 @@ import { contours, inPoly, simplify } from './geo';
 
 /** Source format of the editor, kept in `MapData.editor`. Everything in cells. */
 export type Theme = 'dungeon' | 'hoehle' | 'haus' | 'natur' | 'welt';
-export interface Room { id: Id; pts: Pt[]; floor: number; name?: string; purpose?: string }
+export interface Room { id: Id; pts: Pt[]; floor: number; name?: string; purpose?: string; /** stands higher than the rest, like the quarterdeck of a ship */ raised?: boolean }
 export interface PathLine { id: Id; kind: 'weg' | 'strasse' | 'bach' | 'fluss' | 'grenze'; pts: Pt[]; width: number }
 /** `s` scale, `r` degrees, `f` mirrored */
 export interface Stamp { id: Id; t: string; x: number; y: number; r: number; s: number; f?: boolean }
@@ -32,11 +32,11 @@ export const LAYERS: { id: LayerId; label: string }[] = [
 
 // ------------------------------------------------------------------ terrain
 export interface Terrain { id: number; key: string; label: string; color: string; group: 'boden' | 'natur' | 'gefahr' | 'welt'; /** hard = ink outline */ hard?: boolean; zone?: 'schwierig' | 'gefahr' | 'wasser' }
-export const T = { frei: 0, fels: 1, platten: 2, hoehle: 3, erde: 4, gras: 5, wald: 6, sand: 7, schnee: 8, wasser: 9, tief: 10, lava: 11, abgrund: 12, dielen: 13, pflaster: 14, sumpf: 15, marmor: 16, acker: 17, meer: 20, land: 21, wueste: 22, eis: 23, moor: 24, forst: 25, bergland: 26 } as const;
+export const T = { frei: 0, fels: 1, platten: 2, hoehle: 3, erde: 4, gras: 5, wald: 6, sand: 7, schnee: 8, wasser: 9, tief: 10, lava: 11, abgrund: 12, dielen: 13, pflaster: 14, sumpf: 15, marmor: 16, acker: 17, himmel: 18, meer: 20, land: 21, wueste: 22, eis: 23, moor: 24, forst: 25, bergland: 26 } as const;
 export const TERRAINS: Terrain[] = [
   { id: T.platten, key: 'platten', label: 'Steinplatten', color: '#b9ae9a', group: 'boden' }, { id: T.dielen, key: 'dielen', label: 'Dielen', color: '#9a6b3f', group: 'boden' }, { id: T.marmor, key: 'marmor', label: 'Marmor', color: '#cfc8bd', group: 'boden' }, { id: T.pflaster, key: 'pflaster', label: 'Pflaster', color: '#a1957f', group: 'boden' }, { id: T.hoehle, key: 'hoehle', label: 'Höhlenboden', color: '#a08f76', group: 'boden' }, { id: T.fels, key: 'fels', label: 'Massiver Fels', color: '#c7ae81', group: 'boden' },
   { id: T.gras, key: 'gras', label: 'Gras', color: '#8c9a55', group: 'natur' }, { id: T.wald, key: 'wald', label: 'Waldboden', color: '#6d7440', group: 'natur' }, { id: T.erde, key: 'erde', label: 'Erde', color: '#9c7a51', group: 'natur' }, { id: T.sand, key: 'sand', label: 'Sand', color: '#d9bf86', group: 'natur' }, { id: T.schnee, key: 'schnee', label: 'Schnee', color: '#e6e8e6', group: 'natur' }, { id: T.acker, key: 'acker', label: 'Acker', color: '#a98a4f', group: 'natur' },
-  { id: T.wasser, key: 'wasser', label: 'Wasser', color: '#5d8f94', group: 'gefahr', hard: true, zone: 'wasser' }, { id: T.tief, key: 'tief', label: 'Tiefes Wasser', color: '#355f6b', group: 'gefahr', hard: true, zone: 'wasser' }, { id: T.sumpf, key: 'sumpf', label: 'Sumpf', color: '#66693f', group: 'gefahr', hard: true, zone: 'schwierig' }, { id: T.lava, key: 'lava', label: 'Lava', color: '#e2571c', group: 'gefahr', hard: true, zone: 'gefahr' }, { id: T.abgrund, key: 'abgrund', label: 'Abgrund', color: '#1d1714', group: 'gefahr', hard: true, zone: 'gefahr' },
+  { id: T.wasser, key: 'wasser', label: 'Wasser', color: '#5d8f94', group: 'gefahr', hard: true, zone: 'wasser' }, { id: T.tief, key: 'tief', label: 'Tiefes Wasser', color: '#355f6b', group: 'gefahr', hard: true, zone: 'wasser' }, { id: T.sumpf, key: 'sumpf', label: 'Sumpf', color: '#66693f', group: 'gefahr', hard: true, zone: 'schwierig' }, { id: T.lava, key: 'lava', label: 'Lava', color: '#e2571c', group: 'gefahr', hard: true, zone: 'gefahr' }, { id: T.abgrund, key: 'abgrund', label: 'Abgrund', color: '#1d1714', group: 'gefahr', hard: true, zone: 'gefahr' }, { id: T.himmel, key: 'himmel', label: 'Himmel', color: '#8fb4cf', group: 'gefahr', hard: true, zone: 'gefahr' },
   { id: T.meer, key: 'meer', label: 'Meer', color: '#a9b99f', group: 'welt' }, { id: T.land, key: 'land', label: 'Land', color: '#e0cb9b', group: 'welt' }, { id: T.forst, key: 'forst', label: 'Waldland', color: '#bdb878', group: 'welt' }, { id: T.bergland, key: 'bergland', label: 'Bergland', color: '#c9b08a', group: 'welt' }, { id: T.wueste, key: 'wueste', label: 'Wüste', color: '#ecd394', group: 'welt' }, { id: T.eis, key: 'eis', label: 'Eis', color: '#ece8da', group: 'welt' }, { id: T.moor, key: 'moor', label: 'Moor', color: '#b3ae80', group: 'welt' },
 ];
 export const terrainById = (id: number) => TERRAINS.find((t) => t.id === id);
@@ -82,5 +82,6 @@ export function compile(d: Doc): Pick<MapData, 'walls' | 'lights' | 'objects' | 
   }
   const zones: MapData['zones'] = [];
   for (const t of TERRAINS) if (t.zone) for (const [i, ring] of outline(d, (x) => x === t.id).entries()) zones.push({ id: `${t.key}-${i}`, points: ring.map(([x, y]) => [round(x), round(y)] as Pt), type: t.zone, text: t.label, hidden: false });
+  for (const r of d.rooms) if (r.raised) zones.push({ id: `hoch-${r.id}`, points: r.pts.map(([x, y]) => [round(x), round(y)] as Pt), type: 'hoehe', text: r.name, hidden: false, quiet: true });
   return { walls, lights: d.lights, objects: d.marks, zones };
 }

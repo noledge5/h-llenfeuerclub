@@ -184,7 +184,7 @@ export function mapForPlayers(m: MapData): MapData {
     lights: (m.lights ?? []).filter((l) => l.on && (!l.tokenId || shown.has(l.tokenId))).map((l) => ({ id: l.id, x: l.x, y: l.y, bright: l.bright, dim: l.dim, color: l.color, flicker: l.flicker, on: true, tokenId: l.tokenId })),
     tokens: tokens.map(tokenForPlayers),
     objects: (m.objects ?? []).filter((o) => objectVisible(o) && isUncovered(m.fog, [o.x, o.y])).map((o) => ({ id: o.id, x: o.x, y: o.y, type: o.type, name: o.type === 'schild' || o.type === 'pin' ? o.name : THING[o.type] ?? 'Gegenstand', hidden: false, state: o.state && OPEN_STATE.test(o.state) ? o.state : undefined })),
-    zones: (m.zones ?? []).filter((z) => !z.hidden).map((z) => ({ id: z.id, points: z.points, type: z.type })),
+    zones: (m.zones ?? []).filter((z) => !z.hidden).map((z) => ({ id: z.id, points: z.points, type: z.type, ...(z.quiet ? { quiet: true } : {}) })),
     drawings: (m.drawings ?? []).filter((d) => !d.dm).map((d) => ({ id: d.id, points: d.points, color: d.color, width: d.width, temporary: d.temporary })),
     templates: (m.templates ?? []).filter((t: any) => !t.dm && !t.hidden).map((t) => ({ id: t.id, shape: t.shape, x: t.x, y: t.y, angle: t.angle, size: t.size, width: t.width, color: t.color, label: t.label })),
     fog: { enabled: !!m.fog?.enabled, ops: m.fog?.ops ?? [], explored: m.fog?.explored },

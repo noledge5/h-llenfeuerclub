@@ -4,12 +4,12 @@ import { T, unpackTerrain } from '@/modules/karteneditor/model';
 import { type Area, march } from './marsch';
 
 /** From map data to shapes. Pure: cells in, triangles out. x and z are the cells of the map, y points up, 1 = one cell. */
-export type Stuff = 'offen' | 'fels' | 'wasser' | 'tief' | 'lava' | 'abgrund';
+export type Stuff = 'offen' | 'fels' | 'wasser' | 'tief' | 'lava' | 'abgrund' | 'himmel';
 export interface Shape3 { pos: number[]; nor: number[] }
-export const DEPTH: Record<Stuff, number> = { offen: 0, fels: 0, wasser: -0.1, tief: -0.2, lava: -0.12, abgrund: -0.52 };
+export const DEPTH: Record<Stuff, number> = { offen: 0, fels: 0, wasser: -0.1, tief: -0.2, lava: -0.12, abgrund: -0.52, himmel: -0.52 };
 /** thickness of the board the map stands on */
 export const BOARD = 0.55;
-const STUFF: Record<number, Stuff> = { [T.wasser]: 'wasser', [T.tief]: 'tief', [T.lava]: 'lava', [T.abgrund]: 'abgrund', [T.fels]: 'fels' };
+const STUFF: Record<number, Stuff> = { [T.wasser]: 'wasser', [T.tief]: 'tief', [T.lava]: 'lava', [T.abgrund]: 'abgrund', [T.himmel]: 'himmel', [T.fels]: 'fels' };
 
 export interface Samples { nx: number; ny: number; res: number; at: (i: number, j: number) => Stuff; id: (i: number, j: number) => number }
 /** What lies where, in samples of `res` per cell. Outside the map the border repeats. */
@@ -49,6 +49,7 @@ export function terrain(m: Pick<MapData, 'w' | 'h'>, s: Samples, rockHeight: num
   for (const [kinds, to, depth] of [[['wasser', 'tief'], 'water', DEPTH.wasser], [['lava'], 'lava', DEPTH.lava], [['abgrund'], 'pit', DEPTH.abgrund]] as [Stuff[], 'water' | 'lava' | 'pit', number][]) {
     const a = area(...kinds); lay(t[to], a, depth); fence(t.banks, a.rim, depth, 0, false);
   }
+  const sky = area('himmel'); lay(t.floor, sky, DEPTH.himmel); fence(t.banks, sky.rim, DEPTH.himmel, 0, false);
   // the edge of the board, as high as what lies there
   const edge = (a: Pt, b: Pt, nx: number, nz: number, y: number) => { for (const [p, h] of [[a, -BOARD], [b, -BOARD], [b, y], [a, -BOARD], [b, y], [a, y]] as [Pt, number][]) { t.board.pos.push(p[0], h, p[1]); t.board.nor.push(nx, 0, nz); } };
   const top = (i: number, j: number) => (s.at(i, j) === 'fels' ? rockHeight : DEPTH[s.at(i, j)]), run = (n: number, h: (k: number) => number, put: (a: number, b: number, y: number) => void) => { for (let k = 0, from = 0; k <= n; k++) if (k === n || h(k) !== h(from)) { put(from / s.res, k === n ? Infinity : k / s.res, h(from)); from = k; } };
@@ -140,7 +141,7 @@ export const raised = (m: Pick<MapData, 'zones'>) => (m.zones ?? []).filter((z) 
 /** Height under a point: raised ground, water, hills of a world. */
 export function heightOf(m: MapData, s: Samples, hill?: Field, rockHeight = 0): (x: number, y: number) => number {
   const up = raised(m);
-  return (x, y) => { if (hill) return hill.at(x, y); if (up.some((z) => inPoly([x, y], z.points))) return RAISE; const k = s.at(Math.floor(x * s.res), Math.floor(y * s.res)); return k === 'fels' ? rockHeight : k === 'abgrund' ? 0 : DEPTH[k]; };
+  return (x, y) => { if (hill) return hill.at(x, y); if (up.some((z) => inPoly([x, y], z.points))) return RAISE; const k = s.at(Math.floor(x * s.res), Math.floor(y * s.res)); return k === 'fels' ? rockHeight : k === 'abgrund' || k === 'himmel' ? 0 : DEPTH[k]; };
 }
 
 // ------------------------------------------------------------------ picking

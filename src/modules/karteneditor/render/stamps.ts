@@ -1,11 +1,12 @@
 import type { Light, Pt } from '@/core/types';
 import { hashText } from '../rng';
 import { makeCanvas, penFor, type Ctx, type Pen } from './ink';
+import { SHIP_STAMPS } from './schiffsstempel';
 
 /** Everything you can put on a map, drawn by code. 100 units = 1 cell, back side is up (against the wall). */
-export type StampGroup = 'moebel' | 'dungeon' | 'natur' | 'draussen' | 'welt';
+export type StampGroup = 'moebel' | 'dungeon' | 'natur' | 'draussen' | 'schiff' | 'welt';
 export interface StampDef { key: string; label: string; group: StampGroup; /** cells */ w: number; h: number; draw: (p: Pen) => void; light?: Partial<Light>; /** stands above everything else */ high?: boolean; flat?: boolean }
-export const GROUPS: { id: StampGroup; label: string }[] = [{ id: 'moebel', label: 'Möbel' }, { id: 'dungeon', label: 'Dungeon' }, { id: 'natur', label: 'Natur' }, { id: 'draussen', label: 'Draußen' }, { id: 'welt', label: 'Weltkarte' }];
+export const GROUPS: { id: StampGroup; label: string }[] = [{ id: 'moebel', label: 'Möbel' }, { id: 'dungeon', label: 'Dungeon' }, { id: 'natur', label: 'Natur' }, { id: 'draussen', label: 'Draußen' }, { id: 'schiff', label: 'Schiff und Wagen' }, { id: 'welt', label: 'Weltkarte' }];
 const WOOD = '#a8743f', DARK = '#74492a', STONE = '#a59b8b', STONE2 = '#c2b8a6', IRON = '#6d6b70', GOLD = '#e0b04a', RED = '#9a3a30', PAPER = '#ead9b0', LEAF = '#6f8440', LEAF2 = '#8ea354', PINE = '#4f6b3c';
 const L: Pt[] = [];
 const book = (p: Pen, x: number, y: number, w: number, h: number) => p.rect(x, y, w, h, p.r.pick(['#8a3b32', '#4d6a52', '#b1843c', '#54506e', '#7b5234']), 1.4);
@@ -112,6 +113,7 @@ export const STAMPS: StampDef[] = [
   D('anker', 'Hafen', 'welt', 0.8, 0.9, (p) => { p.circle(0, -30, 8, null, 4); p.line([[0, -22], [0, 34]], 5); p.line([[-15, -12], [15, -12]], 5); p.line([[-30, 10], [-20, 32], [0, 38], [20, 32], [30, 10]], 5); }), D('schiff', 'Schiff', 'welt', 1.8, 1.7, (p) => { p.poly([[-66, 30], [70, 26], [48, 62], [-46, 62]], '#9a6b3f'); for (const [x, h, w] of [[-26, 84, 24], [22, 96, 28]]) { p.line([[x, 32], [x, 32 - h]], 4); p.poly([[x - w, -h * 0.68], [x + w, -h * 0.68], [x + w * 0.9, 12], [x, 20], [x - w * 0.9, 12]], '#f2e8cd', 2.6); } p.poly([[22, -64], [44, -58], [22, -50]], RED, 1.8); p.line([[-82, 68], [-40, 62], [0, 70], [40, 62], [82, 68]], 2.4, '#48686a'); }),
   D('ungeheuer', 'Seeungeheuer', 'welt', 2.6, 1.5, (p) => { for (const [x, r] of [[58, 26], [8, 32]]) { p.c.beginPath(); p.c.arc(x, 40, r, Math.PI, 0); p.c.arc(x, 40, r * 0.45, 0, Math.PI, true); p.c.closePath(); p.c.fillStyle = '#7d9a7c'; p.c.fill(); p.c.strokeStyle = p.ink; p.c.lineWidth = 3; p.c.stroke(); for (const k of [-0.5, 0, 0.5]) p.poly([[x + r * k - 5, 40 - r * Math.sqrt(1 - k * k)], [x + r * k, 26 - r * Math.sqrt(1 - k * k)], [x + r * k + 6, 40 - r * Math.sqrt(1 - k * k)]], RED, 1.6); } p.poly([[-46, 40], [-62, 2], [-54, -36], [-78, -30], [-104, -22], [-96, -38], [-70, -60], [-40, -54], [-28, -20], [-36, 8], [-22, 40]], '#7d9a7c'); p.circle(-62, -44, 5, '#f4e9c8', 1.6); p.poly([[-46, -54], [-32, -74], [-30, -46]], RED, 2); for (const x of [-60, 0, 54]) p.line([[x - 34, 46], [x - 12, 40], [x + 10, 47], [x + 30, 41]], 2.2, '#48686a'); }),
   D('kompass', 'Kompassrose', 'welt', 4, 4, (p) => { p.circle(0, 0, 118, 'rgba(236,217,172,.6)', 3); p.circle(0, 0, 106, null, 1.6); for (let i = 0; i < 32; i++) { const a = (i / 32) * 6.283; p.line([[Math.cos(a) * 106, Math.sin(a) * 106], [Math.cos(a) * 118, Math.sin(a) * 118]], 1.6, undefined, 0); } for (const [off, R, w] of [[Math.PI / 4, 92, 15], [0, 158, 21]]) for (let i = 0; i < 4; i++) { p.c.save(); p.c.rotate(off + (i * Math.PI) / 2); p.poly([[0, -R], [w, -w], [0, 0]], '#efe0b6', 2.2, undefined, 0.3); p.poly([[0, -R], [-w, -w], [0, 0]], i || off ? '#4c3222' : RED, 2.2, undefined, 0.3); p.c.restore(); } p.circle(0, 0, 11, GOLD, 2.4); p.c.font = '600 34px "Grenze Gotisch Variable", serif'; p.c.textAlign = 'center'; p.c.fillStyle = p.ink; p.c.fillText('N', 0, -166); }),
+  ...SHIP_STAMPS,
 ];
 void L;
 export const STAMP = new Map(STAMPS.map((s) => [s.key, s]));

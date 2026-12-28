@@ -4,7 +4,7 @@ import { hasThing, modelOf, STAMPS, thingOf } from './dinge';
 import { PEAK } from './gelaende';
 
 /** painted on the ground, nothing that stands up */
-const FLAT = ['teppich', 'rundteppich', 'runenkreis', 'netz', 'blut', 'gitter', 'schiene', 'seerosen', 'hoehle', 'anker', 'ungeheuer', 'kompass'];
+const FLAT = ['teppich', 'rundteppich', 'runenkreis', 'netz', 'blut', 'gitter', 'schiene', 'seerosen', 'hoehle', 'anker', 'ungeheuer', 'kompass', 'leck', 'brandfleck', 'ballonschatten'];
 describe('models', () => {
   it('every stamp of the map editor stands up, grows out of the ground or is flat on purpose', () => { for (const k of STAMP.keys()) expect(STAMPS.includes(k) || k in PEAK || FLAT.includes(k), k).toBe(true); for (const k of STAMPS) expect(STAMP.has(k), k).toBe(true); });
   it('stands on the ground, inside its field, without broken corners', () => {

@@ -14,7 +14,7 @@ export const RANGE = ['Seite an Seite', 'Ganz nah', 'In Rufweite', 'In Schusswei
 export const ESCAPED = 5;
 export interface Party { name: string; type: string; color: string; hull: number; maxHull: number; ac: number; threshold: number; kmh: number; sail: number; crew: number; crewStart: number; skill: number; morale: number; guns: { id: string; count: number }[]; ram: number; board: number; helm: number; fire: number; order: Order; bonus: number; roll?: number; dealt?: number }
 export type Outcome = 'sieg' | 'niederlage' | 'gekapert' | 'geentert' | 'entkommen' | 'verloren';
-export interface Duel { round: number; range: number; ours: Party; theirs: Party; log: string[]; deeds: Id[]; over?: Outcome | null; auto?: boolean; /** what the picture shows for the last round */ flash?: { ours?: boolean; theirs?: boolean; crash?: boolean } }
+export interface Duel { round: number; range: number; ours: Party; theirs: Party; log: string[]; deeds: Id[]; over?: Outcome | null; auto?: boolean; /** both craft side by side on the table */ mapId?: Id | null; /** what the picture shows for the last round */ flash?: { ours?: boolean; theirs?: boolean; crash?: boolean } }
 export interface Dice { ours: number; theirs: number; /** 1 … n */ die: (sides: number) => number }
 
 export function partyOf(name: string, d: ShipData): Party {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SHIP_THINGS } from './schiffsdinge';
 
 /** Furniture and scenery in space, one recipe per stamp of the map editor. Built from a few simple bodies with painted corners. */
 const WOOD = '#a06b3c', DARK = '#6b4226', PALE = '#c49a66', STONE = '#a39a92', STONE2 = '#827a78', IRON = '#5c5d68', GOLD = '#e8b84a', RED = '#a5382f', CLOTH = '#e8dcc0', LEAF = '#5f7f3a', LEAF2 = '#86a34b', PINE = '#3f6440', BONE = '#e6dcc2', STRAW = '#cda84f', SLATE = '#5f6470', TILE = '#a84f35', WATER = '#4c8c96', EARTH = '#7a5a3a';
@@ -123,6 +124,7 @@ const D: Record<string, (k: Kit) => void> = {
   weltdorf: (k) => { mini(k, -0.22, 0.1, 1); mini(k, 0.18, 0.16, 0.9); mini(k, 0.03, -0.2, 1.1); }, stadt: (k) => { k.cyl(0.62, 0.14, STONE, 0, 0, 0, { n: 12, open: true }); for (const [x, z, s] of [[-0.3, 0.2, 1], [0.05, 0.3, 1.1], [0.34, 0.08, 1], [-0.2, -0.15, 1.2], [0.2, -0.26, 1]]) mini(k, x, z, s, s > 1 ? RED : TILE); spire(k, 0, 0, 0.08, 0.5, SLATE); k.many(6, (i) => k.cyl(0.07, 0.24, STONE2, Math.cos(i * 1.047) * 0.62, 0, Math.sin(i * 1.047) * 0.62, { n: 8 })); },
   burg: (k) => { k.box(0.9, 0.3, 0.7, STONE); for (const x of [-0.45, 0.45]) for (const z of [-0.35, 0.35]) spire(k, x, z, 0.12, 0.5, RED, STONE); spire(k, 0, -0.05, 0.17, 0.72, RED, STONE); }, weltturm: (k) => { spire(k, 0, 0, 0.16, 0.95, '#6a4fb0'); k.ball(0.07, '#c9b2ff', 0, 1.45, 0, { glow: 1 }); }, ruine: (k) => { k.box(0.16, 0.4, 0.16, STONE, -0.3).box(0.5, 0.2, 0.1, STONE2, 0, 0, -0.25).cyl(0.07, 0.34, STONE, 0.3, 0, 0.1).cyl(0.07, 0.18, STONE, 0.05, 0, 0.25); },
   schiff: (k) => k.box(0.8, 0.16, 0.28, DARK, 0, 0.02).box(0.2, 0.12, 0.28, WOOD, -0.32, 0.18).cyl(0.02, 0.7, DARK, 0.05, 0.16).box(0.03, 0.4, 0.5, CLOTH, 0.08, 0.36),
+  ...SHIP_THINGS,
 };
 /** Things of the table that stand on the map as bodies. The rest (traps, stairs, pins) stays painted on the ground. */
 const THINGS: Record<string, (k: Kit) => void> = {

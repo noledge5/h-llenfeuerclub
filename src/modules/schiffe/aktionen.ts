@@ -8,6 +8,7 @@ import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { DEEDS, duel, type Duel, foeOrder, type Foe, afterDuel, lootOf, type Order, partyOf, WON } from './gefecht';
+import { afterDeck, type Heads } from './decks';
 import { drawTrip, trip, type TripEvent, type Way } from './fahrt';
 import { applyShipFx, craft, daysFor, freshShip, gun, kmPerDay, monthsDue, refit, refitCost, repairCost, type Ship, type ShipData, shipOf, wages, yardPerDay } from './schiff';
 
@@ -107,9 +108,11 @@ export const setRange = (s: Ship, range: number) => patch(s, (b) => ({ ...b, ran
 export async function round(s: Ship, auto: boolean) {
   const dice = { ours: randomInt(1, 20), theirs: randomInt(1, 20), die: (n: number) => randomInt(1, n) }; let b: Duel | undefined;
   await patch(s, (x) => { b = duel(x, dice); if (auto && !b.over) b = { ...b, theirs: { ...b.theirs, order: foeOrder(b) } }; return b; });
-  if (!b) return; if (b.flash?.crash) sound.sfx('treffer'); else if (b.flash?.ours || b.flash?.theirs) sound.sfx('explosion');
+  if (!b) return; if (b.mapId) await (await import('./deckkarten')).pushCrew(b); if (b.flash?.crash) sound.sfx('treffer'); else if (b.flash?.ours || b.flash?.theirs) sound.sfx('explosion');
   if (b.over) sound.sfx([...WON, 'entkommen'].includes(b.over) ? 'fanfare' : 'donner');
 }
+/** The fight on deck was played on the table: its result counts for the battle. */
+export async function fromDeck(s: Ship, h: Heads) { let b: Duel | undefined; await change(s.id, (d) => (d.battle ? { ...d, battle: (b = afterDeck(d.battle as Duel, h)) } : d), 'Das Gefecht kennt jetzt den Stand an Deck.'); if (b?.over) sound.sfx(WON.includes(b.over) ? 'fanfare' : 'donner'); }
 /** One deed per hero and round against 15. */
 export async function deed(s: Ship, hero: Entity<'character'>, skill: string, items: Map<Id, any>) {
   const v = deriveCharacter(hero, items as any).skills[skill as 'athletik']?.value ?? 0, r = roll(`1d20${v < 0 ? v : `+${v}`}`, { label: `Heldentat: ${DEEDS.find((d) => d.value === skill)?.label}`, by: hero.name, characterId: hero.id }), plus = r.crit === 'treffer' ? 6 : r.total >= 20 ? 4 : r.total >= 15 ? 3 : r.total < 8 ? -2 : 0;

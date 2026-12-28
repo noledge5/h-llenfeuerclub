@@ -456,7 +456,7 @@ export interface MapData {
   /** interactive things: chests, traps, portals, pins */
   objects?: MapObject[];
   /** difficult ground or hazards as polygons */
-  zones?: { id: Id; points: Pt[]; type: 'schwierig' | 'gefahr' | 'wasser' | 'hoehe'; text?: string; hidden?: boolean }[];
+  zones?: { id: Id; points: Pt[]; type: 'schwierig' | 'gefahr' | 'wasser' | 'hoehe'; text?: string; hidden?: boolean; /** counts, but the picture shows it already: no hatching */ quiet?: boolean }[];
   drawings?: { id: Id; points: Pt[]; color: string; width: number; dm?: boolean; temporary?: boolean }[];
   templates?: { id: Id; shape: Area['shape']; x: number; y: number; angle: number; size: number; width?: number; color: string; label?: string }[];
   fog: { enabled: boolean; /** ops are replayed in order, cells */ ops: FogOp[]; explored?: string };

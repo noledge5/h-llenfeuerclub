@@ -46,6 +46,12 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Neues Werkzeug für den Tisch: auf eine der Ebenen zeichnen, dann stimmt es in beiden Ansichten.
 - Neuer Stempel im Karteneditor: ein Modell unter demselben Namen in `tisch3d/dinge.ts` ergänzen. Ohne Modell bleibt er auf den Boden gemalt.
 
+## Karten mit mehreren Ebenen
+
+- Ein Generator darf in `GenResult.decks` mehrere Karten und in `stairs` die Treppen dazwischen liefern. `karteneditor/decks.ts` legt sie zusammen an (`createDecks`), verbindet sie über `levels` und `targetMapId` und zeichnet sie später neu, ohne Figuren anzufassen (`redrawDecks`).
+- Der Spieltisch zeigt den Deckwechsler, sobald eine Karte `levels` hat.
+- Eine Zone mit `quiet` zählt für die Regeln, wird aber nicht schraffiert, weil das Bild sie schon zeigt. Sichtbar wird sie mit dem Zonenwerkzeug.
+
 ## Prüfen
 
 - `bash tests/check.sh <modul>`: Typen und Unit-Tests eines Moduls. `npm run check`: alles.

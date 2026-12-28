@@ -3,6 +3,7 @@ import { cave } from './cave';
 import { ort, wald } from './draussen';
 import { dungeon } from './dungeon';
 import { haus } from './haus';
+import { PLANS, schiff } from './schiff';
 import { welt } from './welt';
 import type { GenResult } from './common';
 
@@ -17,6 +18,7 @@ export const GENERATORS: GenType[] = [
   { id: 'welt', title: 'Weltkarte', text: 'Küsten, Gebirge, Städte mit Namen', run: welt, ambient: 1, unit: 10_000, grid: 'keins', type: 'welt', vision: false, options: [{ key: 'art', label: 'Ausschnitt', type: 'wahl', initial: 'insel', values: [{ value: 'insel', label: 'Insel' }, { value: 'kontinent', label: 'Kontinent' }, { value: 'region', label: 'Region' }] }, { key: 'hex', label: 'Hexfelder für Reisen', type: 'schalter', initial: false }] },
   { id: 'ort', title: 'Dorf und Stadt', text: 'Straßen, Dächer, Marktplatz', run: ort, ambient: 1, unit: 1.5, grid: 'quadrat', type: 'stadt', vision: false, options: [{ key: 'groesse', label: 'Größe', type: 'wahl', initial: 'dorf', values: [{ value: 'dorf', label: 'Dorf' }, { value: 'stadt', label: 'Stadt mit Mauer' }] }, { key: 'wasser', label: 'Fluss', type: 'schalter', initial: true }] },
   { id: 'wald', title: 'Lichtung im Wald', text: 'Lagerplatz, Weg und Fluss', run: wald, ambient: 0.9, unit: 1.5, grid: 'quadrat', type: 'battlemap', vision: false, options: [{ key: 'art', label: 'Landschaft', type: 'wahl', initial: 'lichtung', values: [{ value: 'lichtung', label: 'Laubwald' }, { value: 'schnee', label: 'Winter' }, { value: 'sumpf', label: 'Moor' }] }, { key: 'fluss', label: 'Fluss mit Brücke', type: 'schalter', initial: true }, danger] },
+  { id: 'schiff', title: 'Schiff und Wagen', text: 'Alle Decks, vom Mast bis zur Bilge', run: schiff, ambient: 1, unit: 1.5, grid: 'quadrat', type: 'schiff', vision: false, options: [{ key: 'art', label: 'Bauart', type: 'wahl', initial: 'segler', values: Object.entries(PLANS).map(([value, p]) => ({ value, label: p.title })) }, { key: 'zustand', label: 'Zustand', type: 'wahl', initial: 'heil', values: [{ value: 'heil', label: 'Heil' }, { value: 'zerschossen', label: 'Zerschossen' }] }, { key: 'ladung', label: 'Laderaum', type: 'wahl', initial: 'halb', values: [{ value: 'leer', label: 'Leer' }, { value: 'halb', label: 'Halb voll' }, { value: 'voll', label: 'Voll' }] }, danger] },
   { id: 'haus', title: 'Taverne und Haus', text: 'Gaststube, Küche, Kammern', run: haus, ambient: 0.55, unit: 1.5, grid: 'quadrat', type: 'innenraum', vision: false, options: [{ key: 'art', label: 'Gebäude', type: 'wahl', initial: 'taverne', values: [{ value: 'taverne', label: 'Taverne' }, { value: 'wohnhaus', label: 'Wohnhaus' }] }, danger] },
 ];
 export const generatorById = (id: string) => GENERATORS.find((g) => g.id === id);

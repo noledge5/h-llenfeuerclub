@@ -198,6 +198,7 @@ function Table({ map }: { map: Entity<'map'> }) {
         <div className="st-bedienung st-kamera">{Leiste && <IconButton size="klein" icon={CubeIcon} label={drei ? 'Flache Karte (3)' : '3D-Ansicht (3)'} pressed={drei} onClick={flip} />}<IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>
         <div className="st-bedienung st-unten">
           {tokens.length > 0 && <ActionBar map={map} tokens={tokens} entity={entity} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} onArea={(a) => { patch({ shape: a.shape, size: a.size / (m.grid.unit || 1.5), width: (a.width ?? 1.5) / (m.grid.unit || 1.5) }); setTool('flaeche'); }} />}
+          {!!m.levels?.length && <Decks map={map} live={stage.mode === 'karte' ? stage.mapId : null} raum={drei} />}
           <div className="st-schnell">
             {m.back && <LinkButton icon={BackIcon} href={m.back.href}>{m.back.label}</LinkButton>}
             <IconButton icon={UndoIcon} label={hist.undo ? `Rückgängig: ${hist.undo}` : 'Rückgängig'} disabled={!hist.undo} onClick={() => step(true)} /><IconButton icon={RedoIcon} label={hist.redo ? `Wiederholen: ${hist.redo}` : 'Wiederholen'} disabled={!hist.redo} onClick={() => step(false)} />
@@ -211,6 +212,13 @@ function Table({ map }: { map: Entity<'map'> }) {
     {right && !preview && <RightBar map={map} tokens={tokens} entity={entity} pick={pick} table={table} set={set} patch={patch} onPick={setPick} onSelect={(ids) => { select(ids); const t = m.tokens.find((k) => k.id === ids[0]); if (t) table?.look(t.x, t.y, Math.max(table.cam.zoom, 46)); }} onClose={() => setRight(false)} onDelete={() => { void deleteEntity(id); toast(`${map.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => { void restoreEntity(id); navigate(`m/spieltisch/${id}`); } } }); navigate('m/spieltisch'); }} />}
     {help && <Modal title="Tastenkürzel am Tisch" onClose={() => setHelp(false)} width={560}><dl className="st-tasten">{KEYS.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl></Modal>}
   </div>;
+}
+/** Maps that lie above each other. Only the game master's own table changes, the group sees another deck when it is sent there. */
+function Decks({ map, live, raum }: { map: Entity<'map'>; live?: Id | null; raum: boolean }) {
+  const maps = useEntities('map', { scope: 'kampagne' }), list = (map.data.levels ?? []).filter((l) => l.mapId === map.id || maps?.some((x) => x.id === l.mapId)), heroes = (id: Id) => maps?.find((x) => x.id === id)?.data.tokens.filter((t) => t.side === 'held' && !t.dead).length ?? 0;
+  if (list.length < 2) return null;
+  const go = (l: (typeof list)[number]) => { navigate(`m/spieltisch/${l.mapId}`); if (live && live !== l.mapId && list.some((k) => k.mapId === live)) toast(`Die Gruppe sieht weiter: ${list.find((k) => k.mapId === live)?.name}`, { action: { label: `${l.name} zeigen`, run: () => void setStage({ mode: 'karte', mapId: l.mapId, camera: null, raum }) } }); };
+  return <nav className="st-decks" aria-label="Decks">{list.map((l) => { const n = heroes(l.mapId); return <button key={l.id} type="button" aria-current={l.mapId === map.id ? 'page' : undefined} onClick={() => l.mapId !== map.id && go(l)}>{l.name}{!!n && <i title={n === 1 ? 'Ein Held ist hier' : `${n} aus der Gruppe sind hier`}>{n}</i>}{live === l.mapId && <EyeIcon aria-label="Auf dem Beamer" />}</button>; })}</nav>;
 }
 /** What a hero sees on the way, not only at its end. */
 function exploreWay(d: MapData, tokenId: Id, path: Pt[]): string | undefined {

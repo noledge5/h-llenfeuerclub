@@ -2,7 +2,15 @@ import type { Light, MapObject, Pt } from '@/core/types';
 import { emptyDoc, type Doc, type DocWall, type Spawn, type Stamp, type Theme } from '../model';
 import type { Rng } from '../rng';
 
-export interface GenResult { doc: Doc; spawns: Spawn[]; name: string }
+export interface GenResult { /** creature types that belong here, taken before all others */ folk?: string[];
+  doc: Doc; spawns: Spawn[]; name: string;
+  /** light of this map, where it differs from the generator */
+  view?: { ambient: number; vision: boolean };
+  /** further maps that belong to this one, itself included, from top to bottom */
+  decks?: { title: string; res: GenResult }[];
+  /** marks that lead to another deck: index in `decks` and where one arrives */
+  stairs?: { mark: string; to: number; at: Pt }[];
+}
 /** Builder with ids that depend on the order only, so that the same seed gives the same map. */
 export class Build {
   doc: Doc; spawns: Spawn[] = []; private n = 0;

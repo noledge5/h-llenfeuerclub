@@ -49,6 +49,7 @@ export interface ShipData {
   hull: number; sail: number; crew: number; skill: number; mood: number; captainId?: Id | null;
   guns: { id: string; count: number }[]; refits: string[]; cargo: { id: Id; name: string; tons: number; value: number }[];
   /** hull points a dockyard still has to mend, already paid */ yard?: number; settled?: number | null; voyage?: Voyage | null; battle?: any; log: { id: Id; day: number; text: string }[]; past?: string[];
+  /** the drawn decks from top to bottom */ decks?: Id[]; /** drawn with guards and loot */ guarded?: boolean; mapId?: Id | null;
   [k: string]: any;
 }
 declare module '@/core/types' { interface DataMap { ship: ShipData } }

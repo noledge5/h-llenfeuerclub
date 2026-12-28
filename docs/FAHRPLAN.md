@@ -56,8 +56,7 @@ Die Phasen 1 bis 11 laufen parallel, weil alle Module denselben Vertrag nutzen (
 Bekannte Lücken in den fertigen Modulen:
 
 1. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft. Das kann nur ihr am Tisch.
-2. Schiffsgefechte laufen als eigene Rechnung mit Bild. Für das Entern an Deck gibt es noch keine erzeugte Schiffskarte, eine eigene lässt sich als Deckplan verknüpfen.
-3. Der 3D-Tisch wurde nur ohne Grafikkarte geprüft, und noch keine STL-Datei ist durch einen Drucker gelaufen. Hochgeladene Kartenbilder stehen in 3D als Platte mit den Mauern, die du einzeichnest, denn Möbel auf einem Foto erkennt die App nicht.
+2. Der 3D-Tisch wurde nur ohne Grafikkarte geprüft, und noch keine STL-Datei ist durch einen Drucker gelaufen. Hochgeladene Kartenbilder stehen in 3D als Platte mit den Mauern, die du einzeichnest, denn Möbel auf einem Foto erkennt die App nicht.
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
@@ -103,3 +102,7 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Weggelegte Funde bleiben weg, solange ihr Anlass derselbe ist. Ein neuer Anlass meldet sich neu. | Sonst nervt das Gedächtnis oder verschweigt Neues. |
 | 28.12.2026 | Teilen sich zwei Personen einen Vornamen, zählt nur der volle Name. | Lieber einen Auftritt übersehen als einen falschen behaupten. |
 | 28.12.2026 | Unbeantwortete Nachrichten prüft das Gedächtnis nicht. | Die App speichert keine Nachrichten zwischen Spielenden und Personen. |
+| 28.12.2026 | Jedes Deck ist eine eigene Karte. Treppen und ein Deckwechsler am Spieltisch verbinden sie. | Nebel, Licht und Figuren bleiben je Deck getrennt, und der Tisch brauchte keine neuen Regeln. |
+| 28.12.2026 | Eine Reling hält Füße auf, aber keine Blicke. | Sonst sähe man vom eigenen Schiff aus das Meer nicht. |
+| 28.12.2026 | Neu gezeichnet wird ein Schiff nur auf Knopfdruck. Figuren bleiben stehen, eigene Änderungen am Bild gehen verloren. | Ein Schiff, das sich mitten im Spiel von selbst umbaut, verwirrt alle. |
+| 28.12.2026 | Beim Entern steht eine Figur für mehrere Leute, ein Trefferpunkt ist eine Person. Verluste übernimmt das Gefecht erst nach Bestätigung. | 80 einzelne Figuren kann niemand führen, und dauerhafte Folgen bestätigt die Spielleitung. |

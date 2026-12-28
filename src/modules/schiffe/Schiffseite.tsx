@@ -1,7 +1,8 @@
 import { type ComponentType, type CSSProperties, type ReactNode, useMemo, useState } from 'react';
+import { useAssetUrl } from '@/core/assets';
 import { DAY, DEFAULT_CALENDAR, formatDate, gameDate } from '@/core/clock';
 import { deleteEntity, restoreEntity, updateEntity } from '@/core/db';
-import { useCampaign, useEntity, useSetting } from '@/core/hooks';
+import { useCampaign, useEntities, useEntity, useSetting } from '@/core/hooks';
 import { navigate } from '@/core/router';
 import { useStage } from '@/core/stage';
 import { toast } from '@/core/store';
@@ -17,6 +18,7 @@ import Shield from '~icons/game-icons/shield';
 import Speed from '~icons/game-icons/wind-slap';
 import Tools from '~icons/game-icons/hammer-nails';
 import Troops from '~icons/game-icons/guards';
+import Stairs from '~icons/game-icons/stairs';
 import WheelI from '~icons/game-icons/ship-wheel';
 import Back from '~icons/lucide/arrow-left';
 import Eye from '~icons/lucide/eye';
@@ -80,7 +82,18 @@ function Ausbau({ s, d }: P) {
       {!!d.yard && <p>In Arbeit: {n0(d.yard)} Punkte, noch {daysFor(d.yard, yardPerDay(d))} Tage.</p>}{cost > 0 && (left > 0 || d.sail < 100) ? <Button variant="haupt" icon={Tools} disabled={!mine} onClick={() => void say(repair(s))}>In die Werft für {gm(cost)}</Button> : !d.yard && <p className="leise">Kein Kratzer. Fast schon unheimlich.</p>}
       <details><summary>Werte von Hand ändern</summary><div className="sw-regler"><span>Rumpf</span><Slider label="Rumpf" min={0} max={t.hull} value={d.hull} onChange={(n) => void change(s.id, (x) => ({ ...x, hull: n }))} /><b>{n0(d.hull)}</b><span>{DRIVE[t.realm]}</span><Slider label={DRIVE[t.realm]} value={Math.round(d.sail)} onChange={(n) => void change(s.id, (x) => ({ ...x, sail: n }))} /><b>{Math.round(d.sail)}</b></div></details></div></Panel>
     <Panel title={`Geschütze, ${v.guns} von ${t.guns}`} icon={Clash}>{t.guns ? <><ul className="sw-zeilen">{GUNS.map((g) => { const n = d.guns.find((x) => x.id === g.id)?.count ?? 0; return <li key={g.id}><span><b>{g.name}</b><small>{g.text}. {g.hands} {g.hands === 1 ? 'Person' : 'Leute'}, {gm(g.price)}</small></span><span className="reihe"><IconButton size="klein" icon={Minus} label={`${g.name} verkaufen`} disabled={!n} onClick={() => void say(sellGun(s, g.id))} /><b>{n}</b><IconButton size="klein" icon={Plus} label={`${g.name} kaufen`} disabled={v.guns >= t.guns} onClick={() => void say(buyGun(s, g.id))} /></span></li>; })}</ul>{v.hands > d.crew && <p className="sw-warnung">Für alle Geschütze braucht ihr {v.hands} Leute.</p>}</> : <p className="leise">Hier ist kein Platz für Geschütze. Man kann aber mit dem Ruder drohen.</p>}</Panel>
+    <Deckplan s={s} d={d} />
     <Panel title="Umbauten" icon={Hull} className="sw-breit"><div className="sw-arten">{REFITS.filter((r) => !r.realms || r.realms.includes(t.realm)).map((r) => { const have = d.refits.includes(r.id); return <button key={r.id} type="button" className={have ? 'da' : ''} disabled={have} onClick={() => void say(buyRefit(s, r.id))}><b>{r.name}</b><small>{r.text}</small><small>{have ? 'Eingebaut' : gm(refitCost(d, r.id))}</small></button>; })}</div></Panel></div>;
+}
+const Deckbild = ({ id }: { id?: Id | null }) => { const url = useAssetUrl(id); return url ? <img src={url} alt="" loading="lazy" /> : <i />; };
+function Deckplan({ s, d }: { s: Ship; d: ShipData }) {
+  const t = craft(d.type), land = t.realm === 'land', all = useEntities('map', { scope: 'kampagne' }), maps = (d.decks ?? []).flatMap((id) => all?.find((m) => m.id === id) ?? []), plan = d.mapId && !d.decks?.includes(d.mapId) ? all?.find((m) => m.id === d.mapId) : undefined, [danger, setDanger] = useState(d.state === 'fremd'), [busy, setBusy] = useState(false), complete = maps.length > 0 && maps.length === d.decks?.length;
+  const draw = async () => { setBusy(true); try { const r = await (await import('./deckkarten')).drawDecks(s, danger); toast(r.fresh ? (r.maps.length > 1 ? `${r.maps.length} Decks gezeichnet, die Treppen sind verbunden.` : 'Gezeichnet und bereit für den Spieltisch.') : 'Neu gezeichnet. Alle Figuren stehen noch.', { tone: 'gut' }); } catch (e) { console.error(e); toast('Das Zeichnen hat nicht geklappt.', { tone: 'gefahr' }); } setBusy(false); };
+  const label = busy ? 'Wird gezeichnet' : land ? 'Wagen zeichnen' : 'Decks zeichnen';
+  return <Panel title={land ? 'Auf dem Spieltisch' : 'Decks'} icon={Stairs} className="sw-breit"><div className="stapel" style={{ '--s': '14px' } as CSSProperties}>
+    {(!!maps.length || plan) && <div className="sw-decks">{[...maps, ...(plan ? [plan] : [])].map((m) => <a key={m.id} href={`#/m/spieltisch/${m.id}`}><Deckbild id={m.image} /><b>{m === plan ? m.name : m.data.levels?.find((l) => l.mapId === m.id)?.name ?? t.name}</b></a>)}</div>}
+    {!complete && <p className="leise">Als Karten für den Spieltisch, mit euren Geschützen, Umbauten, der Fracht und jedem Loch im {land ? 'Boden' : 'Deck'}.</p>}
+    <div className="reihe">{complete ? <ConfirmButton icon={Quill} variant="normal" ask="Alles neu zeichnen?" onConfirm={() => void draw()}>{busy ? 'Wird gezeichnet' : 'Neu zeichnen'}</ConfirmButton> : <Button variant="haupt" icon={Quill} disabled={busy} onClick={() => void draw()}>{label}</Button>}{!complete && <Toggle checked={danger} onChange={setDanger}>Gegner und Beute verstecken</Toggle>}</div>{complete && <p className="leise">Nach Gefechten, Käufen und neuer Fracht lohnt sich ein neuer Anstrich. Eigene Änderungen aus dem Karteneditor gehen dabei verloren, Figuren bleiben stehen.</p>}</div></Panel>;
 }
 const Balken = ({ label, value, max, text }: { label: string; value: number; max: number; text: string }) => <div className="sw-balken"><span>{label}</span><Meter label={label} value={value} max={max} color={value / max < 0.3 ? 'var(--blut)' : 'var(--gut)'} /><b>{text}</b></div>;
 
