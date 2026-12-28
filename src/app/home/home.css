@@ -3,6 +3,7 @@
 .held-buehne { position: relative; min-height: max(100svh, 700px); display: flex; flex-direction: column; overflow: clip; isolation: isolate; background: linear-gradient(#150d2c, #5a2440 55%, #0b0813); color: #f3eada; --text: #f3eada; --text-2: #d9cfd9; --linie-stark: rgba(229, 189, 104, .42); --nacht-1: rgba(17, 12, 28, .72); }
 .panorama { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; transition: opacity 1.2s; } .panorama.da { opacity: 1; }
 [data-theme='pergament'] .held-buehne { color-scheme: dark; --nacht-2: #1b162a; --nacht-3: #261f3a; --nacht-4: #362c52; --text-3: #a197ad; --glut: #ff8a3c; --glut-hell: #ffc27a; --blut: #f0585c; --gold: #e5bd68; --arkan: #8fb6ff; --amethyst: #b9a1ff; --gruenspan: #63cdaa; --bereich: var(--glut); --auf-bereich: #1a0f07; }
+@media (prefers-reduced-motion: reduce) { .kulisse video { display: none; } }
 /* Gefilmte Kulisse: der Schatten links trägt den Titel, der unten die Tore */
 .kulisse { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #0b0813; } .kulisse > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 68% 40%; } .kulisse video { opacity: 0; transition: opacity 1s; } .kulisse video.da { opacity: 1; }
 .kulisse::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 5, 14, .72), rgba(8, 5, 14, .3) 42%, transparent 66%), linear-gradient(transparent 46%, rgba(8, 5, 14, .82)), linear-gradient(rgba(8, 5, 14, .55), transparent 16%); }

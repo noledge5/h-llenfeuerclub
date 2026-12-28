@@ -1,4 +1,4 @@
-import { type ComponentType, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { campaignCalendar, formatDate, formatTime, gameDate } from '@/core/clock';
 import { useCampaign, useEntities, useEntity, useSetting } from '@/core/hooks';
@@ -40,7 +40,8 @@ function whenText(ms: number) {
 }
 
 /** less motion: the switch of the app or the wish of the device */
-function useCalm() { const [m] = useSetting('bewegung', 'system'), q = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []), [sys, setSys] = useState(q.matches); useEffect(() => { const f = () => setSys(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [q]); return m === 'ruhig' || sys; }
+const RUHIG = '(prefers-reduced-motion: reduce)', horche = (f: () => void) => { const q = matchMedia(RUHIG); q.addEventListener('change', f); return () => q.removeEventListener('change', f); };
+function useCalm() { const [m] = useSetting('bewegung', 'system'), sys = useSyncExternalStore(horche, () => matchMedia(RUHIG).matches); return m === 'ruhig' || sys; }
 /** a menu that closes with a click elsewhere or Escape */
 function useMenu() {
   const box = useRef<HTMLDetailsElement>(null);
