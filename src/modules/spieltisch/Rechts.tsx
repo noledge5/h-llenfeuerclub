@@ -19,7 +19,8 @@ import EyeOffIcon from '~icons/lucide/eye-off';
 import GroupIcon from '~icons/lucide/group';
 import TurnIcon from '~icons/lucide/rotate-cw';
 import OutIcon from '~icons/lucide/x';
-import { carryLight, fightOn, freeSpot, hit, setConditions } from './aktionen';
+import { carryLight, fightOn, fitGrid, freeSpot, hit, setConditions } from './aktionen';
+import { toast } from '@/core/store';
 import { hits } from './flaechen';
 import { LIGHTS, type Tisch, type ToolSettings } from './tisch';
 import { change } from './verlauf';
@@ -150,10 +151,11 @@ function AreaPanel({ map, id, onPick }: { map: Entity<'map'>; id: Id; onPick: (p
     <div className="reihe">{sum !== null && list.length > 0 && <Button variant="haupt" onClick={async () => { for (const k of list) if (!out.includes(k.id)) await hit(map.id, k.id, -(saved.includes(k.id) ? Math.floor(sum / 2) : sum)); clear(); }}>Schaden austeilen</Button>}<Button onClick={clear}>Fläche entfernen</Button></div></>;
 }
 function MapPanel({ map, table, set, patch, onDelete }: { map: Entity<'map'>; table: Tisch | null; set: ToolSettings; patch: (s: Partial<ToolSettings>) => void; onDelete: () => void }) {
-  const m = map.data, edit = (label: string, fn: (d: MapData) => void) => void change(map.id, label, fn), [walls, setWalls] = useState(table?.showWalls ?? false);
+  const m = map.data, edit = (label: string, fn: (d: MapData) => void) => void change(map.id, label, fn), [walls, setWalls] = useState(table?.showWalls ?? false), [busy, setBusy] = useState(false);
   return <><TextInput aria-label="Name der Karte" className="st-name" value={map.name} onChange={(v) => void updateEntity(map.id, { name: v || map.name })} />
     <Field label="Raster"><Segmented label="Raster" value={m.grid.type} onChange={(v) => edit('Raster', (d) => { d.grid.type = v; })} options={[{ value: 'quadrat', label: 'Quadrate' }, { value: 'hex', label: 'Sechsecke' }, { value: 'keins', label: 'Ohne' }]} /></Field>
     <div className="st-zwei"><Field label="Breite (Felder)"><NumberInput plain label="Breite in Feldern" min={4} max={200} value={m.w} onChange={(v) => edit('Breite', (d) => { const k = v / d.w; d.w = v; if (d.background?.assetId) d.h = Math.max(1, Math.round(d.h * k)); })} /></Field><Field label="Höhe (Felder)"><NumberInput plain label="Höhe in Feldern" min={4} max={200} value={m.h} onChange={(v) => edit('Höhe', (d) => { d.h = v; })} /></Field><Field label="Ein Feld (m)"><NumberInput plain label="Meter je Feld" min={0.5} step={0.5} value={m.grid.unit} onChange={(v) => edit('Maßstab', (d) => { d.grid.unit = v; })} /></Field></div>
+    {m.background?.assetId && !m.editor && <Button size="klein" disabled={busy} onClick={() => { setBusy(true); void fitGrid(map).then((t) => toast(t ? `Raster erkannt: ${t}` : 'Auf diesem Bild finde ich kein Raster. Stell die Felder von Hand ein.', { tone: t ? 'gut' : 'warnung' })).finally(() => setBusy(false)); }}>{busy ? 'Ich suche …' : 'Raster im Bild finden'}</Button>}
     <Toggle checked={m.grid.visible} onChange={(v) => edit('Raster', (d) => { d.grid.visible = v; })}>Raster zeigen</Toggle>
     <Toggle checked={m.vision} onChange={(v) => edit('Sichtlinien', (d) => { d.vision = v; })}>Spielende sehen nur, was ihre Figuren sehen</Toggle>
     <Toggle checked={!m.plainLook} onChange={(v) => edit('Aussehen der Figuren', (d) => { d.plainLook = !v; })}>Wunden und Zustände verändern das Aussehen der Figuren</Toggle>

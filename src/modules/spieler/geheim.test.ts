@@ -6,6 +6,8 @@ import { clearLine, combatForPlayers, crosses, forPlayers, groupSees, isUncovere
 import { encode } from '@/modules/handouts/cipher';
 import { erreichbar, pruefeZug, reichweite } from './bewegung';
 import { bilderIn, bogenAenderung, type Quelle, reduceRunde, teileFuer } from './projektion';
+import { blockVon, fernFuer, koppeln } from './fern';
+import { ausschnitt, platz, ppcAusZoll, TISCHMASS } from './tischmass';
 import { reduceSpieler, SPIELER_START, wsAddress } from './sync';
 import { RECHTE, type Runde } from './typen';
 
@@ -98,6 +100,36 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
   it('die Bühne zeigt von einer Szene nur den Vorlesetext', () => { const s = make('scene', 's', { name: X, body: X, data: { readAloud: 'Es regnet.', consequence: X } }); const v = stageForPlayers({ ...STAGE_DEFAULT, mode: 'handout', entityId: 's' }, { entity: s }); expect(v.handout!.text).toBe('Es regnet.'); expect(JSON.stringify(v)).not.toContain(X); });
 });
 
+describe('Fernbedienung', () => {
+  const key = 'a'.repeat(32), offen: Runde = { ...runde, fernKey: key };
+  it('koppelt nur mit dem Schlüssel, und nur einmal', () => {
+    for (const k of ['', 'a', 'b'.repeat(32), undefined, null, {}, [key]]) expect(koppeln(offen, 'p3', k)).toBe(offen);
+    expect(koppeln(runde, 'p3', undefined)).toBe(runde); expect(koppeln(offen, 'fremd', key)).toBe(offen);
+    const da = koppeln(offen, 'p3', key); expect(da.teilnehmer.p3).toMatchObject({ fern: true, characterId: null }); expect(da.fernKey).toBe(null); expect(koppeln(da, 'p1', key)).toBe(da);
+    const neu = koppeln({ ...da, fernKey: key }, 'p2', key); expect(Object.values(neu.teilnehmer).filter((t) => t.fern).map((t) => t.id)).toEqual(['p2']); expect(neu.teilnehmer.p3).toBeUndefined();
+  });
+  it('Spielende erfahren weder von ihr noch von ihrem Schlüssel', () => {
+    const da = { ...koppeln(offen, 'p3', key), fernKey: `${X} neu` }, t = teileFuer('p1', quelle({}, { runde: da, fern: { runde: da, stage: STAGE_DEFAULT, combat, maps: [], bloecke: {} } }));
+    expect(t.fern).toBe(null); expect(t.fernwerte).toBe(null); expect(t.runde.gruppe.map((g) => g.id)).toEqual(['p1', 'p2']); expect(JSON.stringify(t)).not.toContain(X);
+  });
+  it('das eigene Handy sieht, was hinter dem Schirm steht', () => {
+    const f = fernFuer({ runde: koppeln(offen, 'p3', key), stage: STAGE_DEFAULT, combat, maps: [], bloecke: { [`${X}-vampir`]: blockVon({ abilities: { str: 8 } as any, speed: { gehen: 9 }, actions: [{ name: 'Säbel', text: 'Trifft [[Mira|die Magierin]].', attack: { bonus: 4 }, damage: [{ dice: '1d6+2', type: 'hieb' }] }] }) } }, { musik: null, titel: null, umgebung: [], stumm: false, laut: 80 }, null);
+    expect(f.kampf!.wesen).toHaveLength(3); expect(f.kampf!.wesen[2]).toMatchObject({ hp: 7331, ac: 4242, block: `${X}-vampir` }); expect(f.spielende).toBe(2);
+    expect(blockVon({ actions: [{ name: 'Biss', text: '*Nah*: [[X|der Wolf]]' }] }).taten[0].text).toBe('Nah: der Wolf');
+  });
+});
+describe('Karte in echter Größe', () => {
+  const m = platz(make('map', 'k', { data: { w: 40, h: 30, tokens: [{ id: 'a', x: 5, y: 6, side: 'held' }, { id: 'b', x: 7, y: 6, side: 'held' }, { id: 'c', x: 30, y: 6, side: 'gegner' }] } }));
+  it('ein Feld ist so groß wie eingestellt, der Ausschnitt bleibt auf der Karte', () => {
+    const t = { ...TISCHMASS, an: true, ppc: 20 }, a = ausschnitt(t, 1000, 500, m); expect([a.cols, a.rows]).toEqual([20, 10]); expect([a.x, a.y]).toEqual([10, 6]);
+    expect(ausschnitt({ ...t, mitte: { mapId: 'k', x: 99, y: 99 } }, 1000, 500, m)).toMatchObject({ x: 30, y: 25 }); expect(ausschnitt({ ...t, mitte: { mapId: 'andere', x: 99, y: 99 } }, 1000, 500, m).x).toBe(10);
+    expect(ausschnitt({ ...t, drehung: 1 }, 1000, 500, m)).toMatchObject({ W: 500, H: 1000, cols: 10, rows: 20 });
+  });
+  it('Zoll zu Pixeln je Zentimeter', () => { expect(ppcAusZoll(43, 1920, 1080)).toBeCloseTo(20.17, 1); });
+});
+describe('Szenenkarte', () => {
+  it('die Gruppe sieht Bild, Titel und Fahrt, sonst nichts', () => { const v = stageForPlayers({ ...STAGE_DEFAULT, mode: 'bild', assetId: 'x', title: 'Die Mine', film: { id: `${X}-karte`, fahrt: 'naeher' } }, {}); expect(v).toMatchObject({ image: 'x', title: 'Die Mine', film: { fahrt: 'naeher' } }); expect(JSON.stringify(v)).not.toContain(X); });
+});
 describe('Fremde Schrift', () => {
   const klar = 'Öffnet das [[Tor des Verräters|Südtor]]\num 12, Größe zählt!', blatt = (data: any, more: any = {}) => make('handout', 'schrift', { visibility: 'players', name: 'Tafel', summary: `${klar} kurz`, body: `Übersetzt: ${klar}`, data: { style: 'zeitung', language: 'zwergisch', text: klar, subline: 'Ein Fund', ads: 'Ziege entlaufen', solution: klar, ...data }, ...more });
   const drei = (e: Entity<any>, languages?: string[]) => {

@@ -109,3 +109,8 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Eigene Klassen, Völker, Hintergründe und Talente sind gewöhnliche Einträge. Eine Änderung zählt sofort auf jedem Bogen, Verbrauchtes bleibt verbraucht. | Hausregeln reifen im Spiel, und niemand soll dafür Bögen neu bauen. |
 | 28.12.2026 | Eine eigene Klasse kann rechnen wie eine aus dem SRD (etwa Hinterhältiger Angriff), bleibt aber eine eigene. | Die schwierigen Rechnungen sind schon geprüft und müssen nicht als Formel eingetippt werden. |
 | 28.12.2026 | Eigene Regeln im Papierkorb werden nicht mehr angeboten, bestehende Figuren behalten sie. | Aufräumen darf keine Spielfigur beschädigen. |
+| 28.12.2026 | Die Fernbedienung wird mit einem QR-Code gekoppelt, der einmal gilt. Es gibt immer nur eine, und der Code steht nie auf dem Beamer. | Sie zeigt alles Geheime. Wer nur den Code der Runde kennt, bekommt weiterhin nur die Ansicht der Spielenden. |
+| 28.12.2026 | Der Bildschirm auf dem Tisch wird mit einer Bankkarte ausgemessen statt mit technischen Daten. | Eine Karte ist überall gleich breit und immer zur Hand, die Auflösung eines Fernsehers kennt niemand. |
+| 28.12.2026 | Ein Raster im Kartenbild wird beim Hochladen gesucht und der Rand abgeschnitten. Unsicheres zählt als „kein Raster“. | Ein falsches Raster kostet mehr Zeit als eines von Hand. |
+| 28.12.2026 | Karten aus Dungeondraft kommen mit Wänden, Türen und Lichtern als gewöhnliche Karte an. | Danach gelten Nebel, Sicht und Geheimhaltung wie überall. |
+| 28.12.2026 | Szenenkarten hängen an der Kampagne und nicht an einer Szene. | Man braucht sie auch zwischen den Szenen, und eine Szene kann ihr Bild und ihre Musik mitgeben. |

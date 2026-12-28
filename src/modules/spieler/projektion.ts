@@ -10,6 +10,7 @@ import { publicShip } from '@/modules/schiffe/public';
 import { publicShop } from '@/modules/handel/public';
 import { publicPuzzle } from '@/modules/raetsel/moves';
 import { reichweite } from './bewegung';
+import type { FernQuelle } from './fern';
 import { lesbar } from './sync';
 import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
 
@@ -24,6 +25,8 @@ export interface Quelle {
   kartenbild?: Id | null; erkundet?: (p: Pt) => boolean;
   /** handouts pushed to one person */
   zettel: Record<string, { id: Id; at: number }>;
+  /** only loaded while a remote control is coupled */
+  fern?: FernQuelle;
 }
 const WISSEN: ReadonlySet<Kind> = new Set<Kind>(['quest', 'npc', 'place', 'faction', 'lore', 'handout', 'event', 'item', 'monster', 'session', 'note', 'tracker']);
 export const rechteVon = (r: Runde, t?: Teilnehmer): Rechte => ({ ...RECHTE, ...r.rechte, ...(t?.rechte ?? {}) });
@@ -48,7 +51,7 @@ export function ortFuer(e: Entity<any> | undefined, campaign: Entity<any> | unde
 }
 /** The projection of one player. Pure. Everything that leaves the game master's browser is built here. */
 export function teileFuer(id: string, q: Quelle): Teile {
-  const ich = q.runde.teilnehmer[id], cid = ich?.characterId ?? null, alle = Object.values(q.runde.teilnehmer), rechte = rechteVon(q.runde, ich);
+  const ich = q.runde.teilnehmer[id], cid = ich?.characterId ?? null, alle = Object.values(q.runde.teilnehmer).filter((t) => !t.fern), rechte = rechteVon(q.runde, ich);
   const held = q.characters.find((c) => c.id === cid && !c.deletedAt), itemOf = (x: Id) => q.items.get(x), sprachen = held?.data.languages;
   const taken = new Set(alle.map((t) => t.characterId).filter(Boolean)), u = q.runde.umfrage;
   const clean = (e: Entity<any>): Entity<any> => ({ ...e, updatedAt: e.createdAt, campaignId: null, source: undefined });
@@ -90,6 +93,8 @@ export function teileFuer(id: string, q: Quelle): Teile {
     chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
     wuerfe: q.rolls.slice(0, 20),
     zettel: sheet ? { id: `${z.id}:${z.at}`, at: z.at, blatt: clean(handoutFuer(sheet, sprachen)) } : null,
+    // also overwrites what the server still keeps for a phone that is no remote control any more
+    fern: null, fernwerte: null,
   });
 }
 export const heldText = (d: Partial<CharacterData>) => [d.species, (d.classes ?? []).map((c) => `${c.name} ${c.level}`).join(', ')].filter(Boolean).join(', ');

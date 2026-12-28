@@ -10,6 +10,7 @@ import ImageIcon from '~icons/lucide/image';
 import BlankIcon from '~icons/lucide/square';
 import { GENERATORS, initialOptions, type GenType } from './gen';
 import { emptyDoc, storeDoc } from './model';
+import { pictureWithGrid } from '@/modules/spieltisch/aktionen';
 import { freshSeed } from './rng';
 import { fontsReady, renderAll } from './render/compose';
 
@@ -20,8 +21,8 @@ export function Start() {
   const blank = async () => { const m = await createEntity('map', { name: 'Neue Karte', campaignId: campaign, data: { w: 30, h: 20, cell: 80, editor: storeDoc(emptyDoc('dungeon', 30, 20)), type: 'battlemap' } }); navigate(`m/karteneditor/${m.id}`); };
   const picture = async (f?: File) => {
     if (!f?.type.startsWith('image/')) return;
-    const a = await saveAsset(f, { tags: ['Karte'] }), w = 30, h = Math.max(4, Math.round((w * (a.h ?? 20)) / (a.w ?? 30))), d = { ...emptyDoc('natur', w, h), backdrop: { assetId: a.id, opacity: 1 } };
-    const m = await createEntity('map', { name: f.name.replace(/\.\w+$/, ''), campaignId: campaign, image: a.id, data: { w, h, cell: Math.round((a.w ?? 2100) / w), background: { assetId: a.id }, editor: storeDoc(d) } }); toast('Bild übernommen. Stelle rechts unter „Karte“ die Größe in Feldern ein.', { tone: 'gut' }); navigate(`m/karteneditor/${m.id}`);
+    const found = await pictureWithGrid(f), a = await saveAsset(found?.image ?? f, { name: f.name, tags: ['Karte'] }), w = found?.w ?? 30, h = found?.h ?? Math.max(4, Math.round((w * (a.h ?? 20)) / (a.w ?? 30))), d = { ...emptyDoc('natur', w, h), backdrop: { assetId: a.id, opacity: 1 } };
+    const m = await createEntity('map', { name: f.name.replace(/\.\w+$/, ''), campaignId: campaign, image: a.id, data: { w, h, cell: Math.round((a.w ?? 2100) / w), background: { assetId: a.id }, editor: storeDoc(d) } }); toast(found ? `Bild übernommen, Raster erkannt: ${w} × ${h} Felder.` : 'Bild übernommen. Stelle rechts unter „Karte“ die Größe in Feldern ein.', { tone: 'gut' }); navigate(`m/karteneditor/${m.id}`);
   };
   return <div className="ke-start">
     <header><div><h1>Welche Karte brauchst Du?</h1><p>Tippe auf ein Bild. Größe, Art und Einzelheiten stellst Du danach ein.</p></div>

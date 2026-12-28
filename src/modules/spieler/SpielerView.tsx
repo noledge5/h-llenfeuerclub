@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useEntities, useEntity, useSetting } from '@/core/hooks';
 import { setStage, type StageState, useStage } from '@/core/stage';
 import { navigate } from '@/core/router';
@@ -27,13 +27,16 @@ import Title from '~icons/lucide/sparkles';
 import { showShop } from '@/modules/handel/aktionen';
 import { showPuzzle } from '@/modules/raetsel/store';
 import { CHAT, RUNDE } from './boot';
+import { Auftritte } from './Auftritte';
 import { Buehne, MapView } from './Buehne';
+import { fernVon } from './fern';
 import { useBuehne } from './lokal';
+import { TischRegie } from './Tischplatte';
 import { openBeamer } from './manifest';
 import { rechteVon, zaehle } from './projektion';
 import { qrPath } from './qr';
 import { type ChatMsg, RECHTE_TEXT, type Runde, type Teilnehmer } from './typen';
-import { aendereRunde, beendeRunde, beitrittsAdresse, gibZettel, rufeAlle, schreibe, starteRunde, useNetz, wirfRaus } from './verwaltung';
+import { aendereRunde, beendeRunde, beitrittsAdresse, fernAdresse, gibZettel, rufeAlle, schreibe, starteRunde, useNetz, verbergeFern, wirfRaus, zeigeFern } from './verwaltung';
 import './spieler.css';
 
 const zeige = (p: Partial<StageState>) => setStage({ entityId: null, assetId: null, title: undefined, text: undefined, camera: null, ...p });
@@ -42,7 +45,7 @@ export default function SpielerView() {
   const [r] = useSetting<Runde | null>(RUNDE, null);
   return <Page>
     <PageHead title="Spieler" icon={Table} lead="Was die Gruppe sieht und wer am Tisch sitzt" actions={<Button variant="haupt" icon={Projector} onClick={openBeamer}>Beamer öffnen</Button>} />
-    <div className="rd-pult"><div className="stapel" style={{ '--s': '16px' } as any}><Regie />{r?.aktiv && <Gespraech runde={r} />}</div><div className="stapel" style={{ '--s': '16px' } as any}>{r?.aktiv ? <Offen runde={r} /> : <Zu alt={r} />}</div></div>
+    <div className="rd-pult"><div className="stapel" style={{ '--s': '16px' } as any}><Regie /><Auftritte />{r?.aktiv && <Gespraech runde={r} />}</div><div className="stapel" style={{ '--s': '16px' } as any}>{r?.aktiv ? <Offen runde={r} /> : <Zu alt={r} />}</div></div>
   </Page>;
 }
 
@@ -70,6 +73,7 @@ function Regie() {
       {m === 'karte' && maps.length > 1 && <span><Select label="Karte" value={mapId} onChange={(id) => void zeige({ mode: 'karte', mapId: id })} options={maps.map((x) => ({ value: x.id, label: x.name }))} /></span>}
       <Toggle checked={stage.showInitiative} onChange={(v) => void setStage({ showInitiative: v })}>Reihenfolge im Kampf</Toggle><Toggle checked={stage.showDice} onChange={(v) => void setStage({ showDice: v })}>Offene Würfe</Toggle>
     </div>
+    {m === 'karte' && mapId && <TischRegie mapId={mapId} />}
     <p className="leise">Beamer: Stell den zweiten Bildschirm auf „Erweitern“ statt „Spiegeln“ (Windows-Taste + P), zieh das Fenster hinüber und drück F. Geheime Würfe und Verborgenes erscheinen dort nie.</p>
     {wahl && <Zeigen art={wahl} onClose={() => setWahl(null)} />}
   </>;
@@ -106,7 +110,7 @@ function Zu({ alt }: { alt: Runde | null }) {
   </div></Panel>;
 }
 function Offen({ runde: r }: { runde: Runde }) {
-  const netz = useNetz(), url = beitrittsAdresse(r), qr = r.code ? qrPath(url) : null, leute = Object.values(r.teilnehmer).sort((a, b) => (a.hand ?? Infinity) - (b.hand ?? Infinity) || a.seit - b.seit), [regeln, setRegeln] = useState(false);
+  const netz = useNetz(), url = beitrittsAdresse(r), qr = r.code ? qrPath(url) : null, leute = Object.values(r.teilnehmer).filter((t) => !t.fern).sort((a, b) => (a.hand ?? Infinity) - (b.hand ?? Infinity) || a.seit - b.seit), [regeln, setRegeln] = useState(false);
   return <>
     <Panel title="Einladung" icon={Table} actions={<Button size="klein" icon={Bell} onClick={() => { if (rufeAlle()) toast('Alle Handys klingeln.', { tone: 'gut' }); }}>Alle zusammenrufen</Button>}>
       <div className="stapel" style={{ '--s': '14px' } as any}>
@@ -118,8 +122,18 @@ function Offen({ runde: r }: { runde: Runde }) {
       </div></Panel>
     <Panel title={`Am Tisch (${leute.filter((t) => t.online && t.bereit).length} von ${leute.filter((t) => t.online).length} bereit)`}>
       {leute.length ? <div className="rd-leute">{leute.map((t) => <Person key={t.id} t={t} runde={r} />)}</div> : <p className="leise">Noch niemand da. Zeig den QR-Code auf dem Beamer oder sag den Code an.</p>}</Panel>
+    <Fernbedienung runde={r} />
     <Abstimmung runde={r} />
   </>;
+}
+/** The QR code holds a key, so it stands here only and never on the beamer. */
+function Fernbedienung({ runde: r }: { runde: Runde }) {
+  const f = fernVon(r), qr = r.fernKey && r.code ? qrPath(fernAdresse(r)) : null;
+  useEffect(() => () => void verbergeFern(), []);
+  return <Panel title="Fernbedienung" actions={f && <ConfirmButton size="klein" ask="Handy trennen?" onConfirm={() => void wirfRaus(f.id)}>Trennen</ConfirmButton>}><div className="stapel">
+    {f ? <p><i className={`rd-punkt ${f.online ? 'bereit' : ''}`} /> {f.online ? 'Dein Handy ist gekoppelt.' : 'Dein Handy ist gekoppelt, aber gerade nicht da.'}</p> : <p>Reihenfolge, Lebenspunkte, Werte der Monster, Bühne, Musik und verdeckte Würfe auf deinem eigenen Handy.</p>}
+    {qr ? <><div className="rd-code"><svg className="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label="QR-Code für die Fernbedienung"><path d={qr.d} fill="#000" shapeRendering="crispEdges" /></svg><p>Nur für dich: Wer diesen Code scannt, sieht alles Geheime. Er gilt ein einziges Mal.</p></div><Button size="klein" onClick={() => void verbergeFern()}>Code verbergen</Button></> : <span><Button onClick={() => void zeigeFern()}>{f ? 'Anderes Handy koppeln' : 'Mein Handy koppeln'}</Button></span>}
+  </div></Panel>;
 }
 function Person({ t, runde }: { t: Teilnehmer; runde: Runde }) {
   const [auf, setAuf] = useState(false), helden = useEntities('character', { scope: 'kampagne' }) ?? [], held = useEntity(t.characterId), rechte = rechteVon(runde, t), [zettel, setZettel] = useState<Id | null>(null), [text, setText] = useState('');

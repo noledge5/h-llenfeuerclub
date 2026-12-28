@@ -5,7 +5,9 @@ import { conditionName, SIZES } from '@/core/rules';
 import { sound } from '@/core/sound';
 import { toast } from '@/core/store';
 import type { Combatant, ConditionId, Entity, Id, MapData, Pt, Token } from '@/core/types';
+import { cutTo, gridOf, wholeCells } from '@/core/gitter';
 import { heroToken } from './beispiel';
+import { FOREIGN, readForeign } from './fremdkarte';
 import { snap } from './raster';
 import { LIGHTS } from './tisch';
 import { change, inLine, remember } from './verlauf';
@@ -116,11 +118,40 @@ export async function startCombat(map: Entity<'map'>, ids: Id[]) {
   location.hash = `#/m/kampf/${c.id}`;
 }
 
-/** Picture as a map. Cells come from the usual 70 px, the size stays adjustable. */
+/** Picture as a map. The printed grid gives the size; without one the usual 70 px do, and the size stays adjustable. Files of other map programs bring walls, doors and lights. */
 export async function mapFromPicture(file: File, campaignId: Id | null) {
+  const name = file.name.replace(/\.[^.]+$/, '');
+  if (FOREIGN.test(file.name)) {
+    const f = readForeign(await file.text()), a = await saveAsset(f.image, { name, tags: ['karte'], max: 5000 }), m = f.data;
+    const e = await createEntity('map', { name, campaignId, image: a.id, data: { ...m, cell: (a.w ?? m.w * m.cell) / m.w, background: { assetId: a.id } } });
+    const doors = m.walls!.filter((x) => x.kind === 'tuer').length; const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`; toast(`Karte übernommen: ${n(m.walls!.length - doors, 'Wand', 'Wände')}, ${n(doors, 'Tür', 'Türen')}, ${n(m.lights!.length, 'Licht', 'Lichter')}`, { tone: 'gut' });
+    return e;
+  }
+  const found = await pictureWithGrid(file);
+  if (found) {
+    const a = await saveAsset(found.image, { name, tags: ['karte'], max: 5000 });
+    toast(`Raster erkannt: ${found.w} × ${found.h} Felder`, { tone: 'gut' });
+    return createEntity('map', { name, campaignId, image: a.id, data: { w: found.w, h: found.h, cell: (a.w ?? found.w * 70) / found.w, grid: { type: 'quadrat', visible: false, unit: 1.5 }, background: { assetId: a.id } } });
+  }
   const a = await saveAsset(file, { tags: ['karte'], max: 5000 }), long = Math.max(a.w ?? 2100, a.h ?? 1400), cell = long > 5600 ? 140 : 70;
   const w = Math.max(5, Math.min(120, Math.round((a.w ?? 2100) / cell))), h = Math.max(1, Math.round((w * (a.h ?? 1400)) / (a.w ?? 2100)));
-  return createEntity('map', { name: file.name.replace(/\.[^.]+$/, ''), campaignId, image: a.id, data: { w, h, cell: (a.w ?? 2100) / w, background: { assetId: a.id } } });
+  return createEntity('map', { name, campaignId, image: a.id, data: { w, h, cell: (a.w ?? 2100) / w, background: { assetId: a.id } } });
+}
+/** The picture cut to whole cells, or null when no grid is printed on it. */
+export async function pictureWithGrid(file: Blob): Promise<{ image: Blob; w: number; h: number } | null> {
+  try {
+    const f = await gridOf(file); if (!f) return null;
+    const c = wholeCells(f, f.w, f.h); if (c.cols < 4 || c.rows < 3 || c.cols > 200 || c.rows > 200) return null;
+    return { image: c.cut ? await cutTo(file, c) : file, w: c.cols, h: c.rows };
+  } catch { return null; /* a picture the browser cannot read shows its own error when it is saved */ }
+}
+/** For a map that is already on the table. */
+export async function fitGrid(map: Entity<'map'>): Promise<string | null> {
+  const id = map.data.background?.assetId, a = id ? await db.assets.get(id) : undefined, f = a && (await pictureWithGrid(a.blob));
+  if (!f) return null;
+  const n = f.image === a!.blob ? a! : await saveAsset(f.image, { name: a!.name, tags: a!.tags, max: 5000 });
+  await change(map.id, 'Raster aus dem Bild', (d) => { d.w = f.w; d.h = f.h; d.cell = (n.w ?? f.w * 70) / f.w; d.background = { ...d.background, assetId: n.id }; d.grid = { ...d.grid, type: 'quadrat', visible: false }; });
+  return `${f.w} × ${f.h} Felder`;
 }
 export function carryLight(mapId: Id, t: Token, preset: string | null) {
   const q = LIGHTS.find((l) => l.id === preset);

@@ -56,6 +56,13 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 
 Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Einträge der Arten `class`, `species`, `background` und `feat` mit `data.own: true` (Unterklasse: `class` mit `data.parent`). `charaktere/daten/eigene.ts` übersetzt sie in dieselbe Form wie die SRD-Tabellen und hält sie in `OWN` bereit, `charaktere/eigen.ts` zieht bestehende Bögen nach. Wer Regeln nachschlägt, nimmt `classRule`, `speciesRule`, `featRule` und bekommt beides. Nachgeschlagen wird über die ID, nie über den Namen.
 
+## Fernbedienung und Bühne
+
+- Die Fernbedienung (`spieler/fern.ts`, `fernTaten.ts`, `Fern.tsx`) tritt der Runde wie ein Handy bei. Erst mit dem einmaligen Schlüssel `Runde.fernKey` wird der Teilnehmer `fern` und bekommt die Teile `fern` und `fernwerte`. Alle anderen bekommen dort immer `null`, das überschreibt auch, was der Server noch aufbewahrt. Wünsche mit `a: 'f'` gelten nur von ihr.
+- Szenenkarten (`spieler/auftritt.ts`) stehen in `data.auftritte` der Kampagne. Wer mit `setStage` einen anderen Modus zeigt, beendet die Karte von selbst.
+- Karten in echter Größe (`spieler/tischmass.ts`) sind eine Einstellung dieses Browsers, keine Eigenschaft der Karte.
+- `core/gitter.ts` findet Raster in Bildern, `spieltisch/fremdkarte.ts` liest Dateien im Format Universal VTT. Beides steckt in `mapFromPicture`.
+
 ## Prüfen
 
 - `bash tests/check.sh <modul>`: Typen und Unit-Tests eines Moduls. `npm run check`: alles.

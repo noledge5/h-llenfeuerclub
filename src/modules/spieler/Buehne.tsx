@@ -57,10 +57,11 @@ function Himmel({ view, image, moving }: { view: StageView; image?: Id | null; m
 
 // ------------------------------------------------------------------ layers
 /** A camera (x, y = point in the middle, 0 to 1) moves the picture from where it stood first. Without one it breathes. */
-function Bild({ id, camera }: { id?: Id | null; camera?: StageView['camera'] }) {
+function Bild({ id, camera, film }: { id?: Id | null; camera?: StageView['camera']; film?: StageView['film'] }) {
   const url = useAssetUrl(id), first = useRef(camera), [da, setDa] = useState(false), c = da ? camera : first.current ?? camera;
   // the end of a move can arrive before the picture has loaded: show the start once, then go
   const los = () => requestAnimationFrame(() => requestAnimationFrame(() => setDa(true)));
+  if (film) return url ? <img className={`rd-film ${film.fahrt}`} src={url} alt="" /> : null;
   return url ? <><img className="rd-unscharf" src={url} alt="" aria-hidden /><img className={camera ? 'rd-fahrt' : 'rd-kenburns'} src={url} alt="" onLoad={los} style={c ? { transform: `scale(${c.zoom}) translate(${(0.5 - c.x) * 100}%, ${(0.5 - c.y) * 100}%)` } : undefined} /></> : null;
 }
 function Gesicht({ view }: { view: StageView }) {
@@ -80,7 +81,7 @@ function Ebene({ view, karte, moving, onMove }: { view: StageView; karte?: React
   switch (view.mode) {
     case 'schwarz': return null;
     case 'karte': return karte ? <div className="rd-karte">{karte}{view.title && <h2 className="rd-ort">{view.title}</h2>}</div> : <><Himmel view={view} moving={moving} /><div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div></>;
-    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} camera={view.camera} />{(view.title || view.text) && <div className="rd-unterschrift">{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
+    case 'bild': return <><Himmel view={view} moving={moving} /><Bild id={view.image} camera={view.camera} film={view.film} />{(view.title || view.text) && <div className={`rd-unterschrift${view.film ? ' film' : ''}`}>{view.title && <h2>{view.title}</h2>}{view.text && <p>{view.text}</p>}</div>}</>;
     case 'handout': return <><Himmel view={view} moving={moving} />{view.handout && <Blatt data={view.handout} title={view.title} image={view.image} />}</>;
     case 'dialog': return <><Himmel view={view} moving={moving} /><div className={`rd-dialog${view.text ? '' : ' stumm'}`}><div className="rd-gesicht"><Gesicht view={view} /></div><div className="rd-rede"><h1>{view.title}</h1>{view.role && <b>{view.role}</b>}{view.text && <p>{view.text}</p>}</div></div></>;
     case 'raetsel': { const p = view.puzzle; return <><Himmel view={view} moving={moving} />{p && PuzzleBoard ? <div className="rd-raetsel"><header><h1>{p.name}</h1>{p.intro && !p.solved && <p>{p.intro}</p>}</header><Suspense fallback={null}><PuzzleBoard key={p.id} puzzle={p} move={onMove} /></Suspense></div> : <div className="rd-mitte"><h1>{view.title ?? view.campaign.name}</h1></div>}</>; }
@@ -110,10 +111,10 @@ export function Wurf({ roll }: { roll: PublicRoll }) {
 
 /** Everything the group sees, in any size: all measures follow the frame. Draws only what is in `view`. */
 export function Buehne({ view, karte, moving = true, onMove }: { view: StageView; /** the map, drawn by the caller */ karte?: ReactNode; moving?: boolean; /** somebody touches the puzzle; without it the puzzle is only to look at */ onMove?: (m: Move) => void }) {
-  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.shop?.id, view.stronghold?.id, view.ship?.id, view.campaign]), [view]);
+  const key = useMemo(() => JSON.stringify([view.mode, view.mapId, view.image, view.title, view.text, view.handout, view.role, view.person?.id, view.puzzle?.id, view.shop?.id, view.stronghold?.id, view.ship?.id, view.campaign, view.film]), [view]);
   const [old, setOld] = useState<{ key: string; view: StageView } | null>(null), last = useRef({ key, view });
-  useEffect(() => { if (last.current.key === key) { last.current.view = view; return; } const before = last.current; last.current = { key, view }; setOld(before); const t = setTimeout(() => setOld(null), 1100); return () => clearTimeout(t); }, [key]);
-  return <div className="rd-buehne" data-art={view.mode}>
+  useEffect(() => { if (last.current.key === key) { last.current.view = view; return; } const before = last.current; last.current = { key, view }; setOld(before); const t = setTimeout(() => setOld(null), view.film ? 2600 : 1100); return () => clearTimeout(t); }, [key]);
+  return <div className={`rd-buehne${view.film ? ' ist-film' : ''}`} data-art={view.mode}>
     {old && old.key !== key && old.view.mode !== 'karte' && old.view.mode !== 'raetsel' && old.view.mode !== 'laden' && <div key={`alt${old.key}`} className="rd-ebene geht"><Ebene view={old.view} moving={false} /></div>}
     <div key={key} className="rd-ebene kommt"><Ebene view={view} karte={karte} moving={moving} onMove={onMove} /></div>
     {view.combat && <Reihenfolge combat={view.combat} />}

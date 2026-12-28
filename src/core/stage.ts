@@ -20,12 +20,16 @@ export interface StageState {
   camera?: { x: number; y: number; zoom: number; turn?: number; tilt?: number; flat?: boolean; eye?: Id | null } | null;
   /** the map stands in space */
   raum?: boolean;
+  /** a scene card is on: which one, and how its picture moves */
+  film?: Film & { id: Id };
   at: number;
 }
+export interface Film { fahrt: 'naeher' | 'rechts' | 'links' | 'still' }
 export const STAGE_DEFAULT: StageState = { mode: 'titel', showInitiative: true, showDice: true, at: 0 };
 export const useStage = () => useSetting<StageState>('stage', STAGE_DEFAULT)[0];
 export async function setStage(patch: Partial<StageState>) {
-  const next = { ...(await getSetting('stage', STAGE_DEFAULT)), ...patch, at: Date.now() };
+  // whoever shows something else ends the scene card
+  const next = { ...(await getSetting('stage', STAGE_DEFAULT)), ...(patch.mode ? { film: undefined } : {}), ...patch, at: Date.now() };
   await setSetting('stage', next);
   emit('stage.changed', { mode: next.mode });
 }
@@ -57,6 +61,7 @@ export interface StageView {
   night?: boolean;
   camera?: StageState['camera'];
   raum?: boolean;
+  film?: Film;
   combat: PublicCombat | null;
   roll: PublicRoll | null;
   at: number;
@@ -67,6 +72,7 @@ export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; en
   const view: StageView = {
     mode: s.mode, at: s.at, camera: s.camera ?? null, combat: s.showInitiative && ['karte', 'titel', 'bild'].includes(s.mode) ? ctx.combat ?? null : null, roll: s.showDice && s.mode !== 'schwarz' ? ctx.roll ?? null : null,
     campaign: { name: c?.name ?? 'Höllenfeuerclub', subtitle: c?.data?.subtitle, image: c?.image, scenery: c?.data?.scenery, weather: c?.data?.weather?.kind },
+    ...(s.film ? { film: { fahrt: s.film.fahrt } } : {}),
   };
   // the real name of a person or thing stays at home when the game master typed another title
   const name = s.title ?? (e && e.kind !== 'scene' && e.kind !== 'map' && e.kind !== 'encounter' ? e.name : undefined);

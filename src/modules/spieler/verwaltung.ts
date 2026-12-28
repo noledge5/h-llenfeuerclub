@@ -14,12 +14,15 @@ import { shinesOf, viewersOf } from '@/modules/spieltisch/tisch';
 import { visibleFor } from '@/modules/spieltisch/sicht';
 import { pruefeZug, reichweite } from './bewegung';
 import { CHAT, RUNDE, WUERFE, WURF, ZETTEL } from './boot';
+import { fernFuer, fernVon, koppeln, ladeBloecke, neuerSchluessel, type TeilFern } from './fern';
+import { fernTat, klangTeil } from './fernTaten';
+import { useKlang } from '@/modules/klang/engine';
 import { laufenderKampf } from './lokal';
 import { heroBid, wish } from '@/modules/handel/aktionen';
 import { playPuzzle } from '@/modules/raetsel/store';
 import { bilderIn, bogenAenderung, type Quelle, rechteVon, reduceRunde, teileFuer, werte } from './projektion';
 import { httpAddress, type Leitung, type Leitungszustand, stuecke, verbinde, wsAddress } from './sync';
-import { type Ansage, type ChatMsg, RECHTE, type Runde, type Wunsch } from './typen';
+import { type Ansage, type ChatMsg, RECHTE, type Runde, type Teile, type Wunsch } from './typen';
 
 /** The game master's side of a round: the only place that applies wishes and the only one that sends projections. */
 export const useNetz = create<{ zustand: Leitungszustand | 'aus'; abgeloest: boolean }>(() => ({ zustand: 'aus', abgeloest: false }));
@@ -43,6 +46,10 @@ export async function starteRunde(server: string) {
 }
 export async function beendeRunde() { leitung?.send({ t: 'schliessen' }); await aendereRunde((r) => ({ ...r, aktiv: false, code: '', secret: '', teilnehmer: {}, umfrage: null })); await db.kv.bulkDelete([CHAT, ZETTEL]); }
 export const beitrittsAdresse = (r: Runde) => `${r.adresse ?? httpAddress(r.server)}/#/spieler/${r.code}`;
+/** A fresh key for the QR code. The old one stops working. */
+export const zeigeFern = () => aendereRunde((r) => ({ ...r, fernKey: neuerSchluessel() }));
+export const verbergeFern = () => aendereRunde((r) => (r.fernKey ? { ...r, fernKey: null } : r));
+export const fernAdresse = (r: Runde) => `${r.adresse ?? httpAddress(r.server)}/#/spieler/${r.code}/fern/${r.fernKey}`;
 export async function wirfRaus(id: string) { leitung?.send({ t: 'raus', id }); await aendereRunde((r) => { const { [id]: _, ...rest } = r.teilnehmer; return { ...r, teilnehmer: rest }; }); }
 export async function schreibe(text: string, an?: string | null, von = 'leitung', name = 'Spielleitung') {
   const t = text.trim().slice(0, 500);
@@ -79,7 +86,8 @@ async function sammle(): Promise<Quelle | null> {
     const pic = x.data ? f?.data?.portraitAsset ?? f?.data?.tokenAsset : f?.data?.tokenAsset ?? e?.image ?? f?.data?.portraitAsset;
     if (pic) bilder.set(x.id, pic);
   }
-  return { runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel };
+  const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;
+  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel };
 }
 
 // ------------------------------------------------------------------ picture of the map with the darkness baked in
@@ -113,6 +121,7 @@ async function backe(e: Entity<'map'>): Promise<{ bild: Id | null; erkundet?: (p
 // ------------------------------------------------------------------ the running round
 export function starteLeitung(runde: Runde): () => void {
   let cur: Runde = runde, last: Quelle | null = null, timer: any = 0, over = false, queue: Promise<unknown> = Promise.resolve();
+  let wurf: TeilFern['wurf'] = null;
   const sent = new Map<string, Map<string, string>>(), darf = new Map<string, Set<Id>>();
 
   const push = async () => {
@@ -121,8 +130,8 @@ export function starteLeitung(runde: Runde): () => void {
     if (q.map && q.stage.mode === 'karte') { const b = await backe(q.map); q.kartenbild = b.bild; q.erkundet = b.erkundet; }
     for (const t of Object.values(q.runde.teilnehmer)) {
       if (!t.online) continue;
-      const teile = teileFuer(t.id, q), old = sent.get(t.id) ?? new Map<string, string>();
-      sent.set(t.id, old); darf.set(t.id, bilderIn(teile));
+      const teile: Partial<Teile> = t.fern ? (q.fern ? { fern: fernFuer(q.fern, klangTeil(), wurf), fernwerte: q.fern.bloecke } : {}) : teileFuer(t.id, q), old = sent.get(t.id) ?? new Map<string, string>();
+      sent.set(t.id, old); darf.set(t.id, t.fern ? new Set() : bilderIn(teile as Teile));
       for (const [key, v] of Object.entries(teile)) { const text = JSON.stringify(v); if (old.get(key) !== text && sage(t.id, { a: 'teil', key: key as any, v }, key)) old.set(key, text); }
     }
   };
@@ -145,7 +154,20 @@ export function starteLeitung(runde: Runde): () => void {
     const r = await getSetting<Runde | null>(RUNDE, null), t = r?.teilnehmer[von];
     if (!r || !t || !w || typeof w !== 'object') return;
     const rechte = rechteVon(r, t), held = t.characterId ? ((await db.entities.get(t.characterId)) as Entity<'character'> | undefined) : undefined, name = held?.name ?? t.name;
+    if (w.a === 'fern') {
+      if (!t.fern) { const alt = fernVon(r); await aendereRunde((x) => koppeln(x, von, w.key)); if (!fernVon(await getSetting<Runde | null>(RUNDE, null)) || !(await getSetting<Runde | null>(RUNDE, null))?.teilnehmer[von]?.fern) return void nein(von, 'Dieser Code gilt nicht mehr. Zeig am Rechner einen neuen.'); if (alt && alt.id !== von) leitung?.send({ t: 'raus', id: alt.id }); toast('Dein Handy ist jetzt die Fernbedienung.', { tone: 'gut' }); }
+      sent.delete(von); bald(); return;
+    }
+    // the remote control asks for its own things only, and nobody else may
+    if (t.fern) {
+      if (w.a !== 'f' || !w.d) return;
+      if (w.d.k === 'ruf') { rufeAlle(); return; }
+      if (w.d.k === 'hand') { const id = String(w.d.id); await aendereRunde((x) => (x.teilnehmer[id] ? { ...x, teilnehmer: { ...x.teilnehmer, [id]: { ...x.teilnehmer[id], hand: null } } } : x)); return; }
+      const no = await fernTat(r.campaignId, w.d, (x) => { wurf = x; bald(); }); if (no) nein(von, no);
+      return;
+    }
     switch (w.a) {
+      case 'f': return;
       case 'hallo': sent.delete(von); bald(); return;
       case 'asset': void schicke(von, w.ids); return;
       case 'chat': await schreibe(String(w.text ?? ''), w.an === 'leitung' ? 'leitung' : null, von, t.name); return;
@@ -213,6 +235,7 @@ export function starteLeitung(runde: Runde): () => void {
     }
   };
 
+  const klang = useKlang.subscribe(() => { if (last?.fern) bald(); });
   const off = on('map.ping', (p) => { if (last?.stage.mode === 'karte' && last.stage.mapId === p.mapId) sage('*', { a: 'ping', mapId: p.mapId, x: p.x, y: p.y, by: p.by }); });
   const mine = verbinde({
     url: wsAddress(runde.server), hello: () => ({ t: 'raum', code: cur.code || undefined, secret: cur.secret || undefined }),
@@ -229,7 +252,7 @@ export function starteLeitung(runde: Runde): () => void {
     },
   });
   leitung = mine;
-  return () => { over = true; clearTimeout(timer); sub.unsubscribe(); off(); mine.close(); if (leitung === mine) leitung = null; useNetz.setState({ zustand: 'aus', abgeloest: false }); };
+  return () => { over = true; clearTimeout(timer); sub.unsubscribe(); klang(); off(); mine.close(); if (leitung === mine) leitung = null; useNetz.setState({ zustand: 'aus', abgeloest: false }); };
 }
 /** Phones do not need the original of a 4000 px picture. */
 async function verkleinert(id: Id, max = 1280): Promise<Blob | null> {

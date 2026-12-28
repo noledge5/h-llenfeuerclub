@@ -37,6 +37,7 @@ import ShapeIcon from '~icons/lucide/cone';
 import UndoIcon from '~icons/lucide/undo-2';
 import PictureIcon from '~icons/lucide/image-plus';
 import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
+import { FOREIGN } from './fremdkarte';
 import { createExampleMap } from './beispiel';
 import { SHAPES } from './flaechen';
 import { LeftBar } from './Links';
@@ -85,10 +86,11 @@ function Empty({ campaign }: { campaign: Id | null }) {
     <div className="reihe"><Button variant="haupt" size="gross" icon={TorchIcon} disabled={busy} onClick={() => run(() => openExample(campaign))}>{busy ? 'Wird gemalt …' : 'Beispielkarte öffnen'}</Button><PictureButton campaign={campaign} /><Button size="gross" icon={PlusIcon} onClick={() => run(() => newMap(campaign))}>Leere Karte</Button></div>
   </div>;
 }
+async function openPicture(f: File, campaign: Id | null) { try { navigate(`m/spieltisch/${(await mapFromPicture(f, campaign)).id}`); } catch (e) { toast(`Diese Karte lässt sich nicht öffnen. ${(e as Error).message}`, { tone: 'gefahr' }); } }
 export async function newMap(campaign: Id | null) { const m = await createEntity('map', { name: 'Neue Karte', campaignId: campaign, data: { type: 'dungeon' } }); navigate(`m/spieltisch/${m.id}`); }
 export function PictureButton({ campaign, small }: { campaign: Id | null; small?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
-  return <><Button size={small ? 'klein' : 'gross'} icon={PictureIcon} onClick={() => input.current?.click()}>Bild als Karte</Button><input ref={input} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) navigate(`m/spieltisch/${(await mapFromPicture(f, campaign)).id}`); }} /></>;
+  return <><Button size={small ? 'klein' : 'gross'} icon={PictureIcon} onClick={() => input.current?.click()}>Bild als Karte</Button><input ref={input} type="file" accept="image/*,.dd2vtt,.uvtt,.df2vtt" aria-label="Kartenbild oder Datei aus Dungeondraft" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openPicture(f, campaign); }} /></>;
 }
 
 function Table({ map }: { map: Entity<'map'> }) {
@@ -170,7 +172,7 @@ function Table({ map }: { map: Entity<'map'> }) {
     const eid = e.dataTransfer.getData('text/hfc-entity'), file = e.dataTransfer.files[0];
     if (!eid && !file) return;
     e.preventDefault();
-    if (file) { if (file.type.startsWith('image/')) navigate(`m/spieltisch/${(await mapFromPicture(file, campaign)).id}`); return; }
+    if (file) { if (file.type.startsWith('image/') || FOREIGN.test(file.name)) await openPicture(file, campaign); return; }
     const x = await db.entities.get(eid); if (x && table) put(x, table.fromClient(e.clientX, e.clientY));
   };
   const put = (e: Entity<any>, at?: Pt) => { if (e.kind === 'map') { navigate(`m/spieltisch/${e.id}`); return; } void place(id, e, at ?? table?.centre() ?? [m.w / 2, m.h / 2]).then((t) => { if (t) { setTool('auswahl'); select([t]); } }); };
