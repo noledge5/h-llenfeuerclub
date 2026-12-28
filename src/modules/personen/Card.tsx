@@ -5,7 +5,7 @@ import { useCampaign, useEntities, useEntity } from '@/core/hooks';
 import { moduleHref, navigate } from '@/core/router';
 import { toast } from '@/core/store';
 import type { Entity, Id, NpcData } from '@/core/types';
-import { Button, ConfirmButton, EmptyState, EntityChip, EntityPicker, Field, IconButton, ImagePicker, LinkButton, Modal, NumberInput, Page, Segmented, Select, TagsInput, TextInput, Toggle } from '@/ui';
+import { Button, ConfirmButton, EmptyState, EntityChip, EntityPicker, Field, IconButton, LinkButton, Modal, NumberInput, Page, PortraitButton, PortraitField, Segmented, Select, TagsInput, TextInput, Toggle } from '@/ui';
 import Cowled from '~icons/game-icons/cowled';
 import Voice from '~icons/game-icons/sing';
 import Wish from '~icons/game-icons/heart-inside';
@@ -51,7 +51,7 @@ export function Card({ id }: { id: Id }) {
     <Proposals about={id} />
     <div className="personen-karte">
       <aside className="personen-links">
-        <div className={`personen-bogen ${d.status}`}><Portrait entity={n} size="100%" tall />{d.status !== 'lebt' && <i>{d.status === 'tot' ? 'Verstorben' : 'Vermisst'}</i>}<IconButton icon={Face} label="Aussehen ändern" className="personen-aussehen" onClick={() => setLook(true)} /></div>
+        <div className={`personen-bogen ${d.status}`}><Portrait entity={n} size="100%" tall />{d.status !== 'lebt' && <i>{d.status === 'tot' ? 'Verstorben' : 'Vermisst'}</i>}<IconButton icon={Face} label="Aussehen ändern" className="personen-aussehen" onClick={() => setLook(true)} /><PortraitButton entity={n} className="links" /></div>
         <AttitudeSlider npc={n} why="Von Hand gesetzt" />
         <AttitudeHistory n={n} />
         <Segmented label="Zustand" value={d.status} onChange={(s) => void setStatus(id, s)} options={STATUS} />
@@ -129,6 +129,6 @@ function LookEditor({ n, onClose }: { n: Entity<'npc'>; onClose: () => void }) {
     <div className="personen-wurf"><div className="stapel"><span className="personen-bogen"><Portrait entity={n} size="100%" tall /></span></div><div className="stapel">
       <div className="personen-wahl">{(Object.keys(LABELS) as (keyof typeof LABELS)[]).map((k) => <Field key={k} label={LABELS[k]}><Select value={cur[k]} onChange={(v) => set({ [k]: v })} options={LOOK_OPTIONS[k]} /></Field>)}</div>
       {colors('Haut', SKINS[sp], 'skin', cur.skin)}{colors('Haar', [...HAIRS[sp], '#d9d4cc'], 'hairColor', cur.hairColor)}{colors('Licht im Glas', ACCENTS, 'color', cur.color)}
-      <Field label="Eigenes Bild statt Porträt"><ImagePicker height={110} value={n.image} onChange={(image) => void updateEntity(n.id, { image })} /></Field></div></div>
+      <Field label="Eigenes Bild statt Porträt"><PortraitField entity={n} height={150} /></Field></div></div>
   </Modal>;
 }

@@ -59,10 +59,10 @@ async function eachToken(test: (t: Token) => boolean, change: (t: Token) => void
 export async function useFigureFor(figureId: Id, entityId: Id, replaceImage = true): Promise<{ tokens: number; undo: () => Promise<void> } | undefined> {
   const f = await bakeFigure(figureId), e = await db.entities.get(entityId);
   if (!f || !e) return;
-  const before = { image: e.image, figureId: e.data.figureId ?? null }, kept = new Map<string, { image: any; figureId: any }>();
-  await updateEntity(entityId, { ...(replaceImage || !e.image ? { image: f.data.portraitAsset! } : {}), data: { figureId } });
+  const before = { image: e.image, figureId: e.data.figureId ?? null, face: e.data.face ?? null }, kept = new Map<string, { image: any; figureId: any }>();
+  await updateEntity(entityId, { ...(replaceImage || !e.image ? { image: f.data.portraitAsset! } : {}), data: { figureId, face: null } });
   const tokens = await eachToken((t) => t.entityId === entityId, (t) => { kept.set(t.id, { image: t.image, figureId: t.figureId }); t.figureId = figureId; t.image = f.data.tokenAsset; });
-  return { tokens, undo: async () => { await updateEntity(entityId, { image: before.image, data: { figureId: before.figureId } }); await eachToken((t) => kept.has(t.id), (t) => { Object.assign(t, kept.get(t.id)); }); } };
+  return { tokens, undo: async () => { await updateEntity(entityId, { image: before.image, data: { figureId: before.figureId, face: before.face } }); await eachToken((t) => kept.has(t.id), (t) => { Object.assign(t, kept.get(t.id)); }); } };
 }
 export async function releaseFigure(entityId: Id) {
   const e = await db.entities.get(entityId), f = e?.data.figureId ? await db.entities.get(e.data.figureId) : undefined;

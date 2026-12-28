@@ -5,7 +5,7 @@ import { newId } from '@/core/db';
 import { updateEntity } from '@/core/db';
 import { ABILITIES } from '@/core/rules';
 import type { Ability, Feature } from '@/core/types';
-import { Button, Field, IconButton, ImagePicker, MarkdownEditor, NumberInput, Select, TagsInput, TextArea, TextInput, Toggle } from '@/ui';
+import { Button, Field, IconButton, MarkdownEditor, NumberInput, PortraitField, Select, TagsInput, TextArea, TextInput, Toggle } from '@/ui';
 import { applyRules, type Derived } from './regeln';
 import { change, type Hero, Pips } from './teile';
 
@@ -35,7 +35,7 @@ export function Ueber({ hero, x }: { hero: Hero; x: Derived }) {
   const d = hero.data, set = (p: Record<string, any>) => void change(hero.id, (c) => { Object.assign(c, p); }), t = d.traits ?? {}, trait = (k: string) => (v: string) => set({ traits: { ...t, [k]: v } });
   const own: { id: string; name: string; value: string }[] = d.ownFields ?? [];
   return <div className="stapel" style={{ '--s': '16px' } as any}>
-    <div className="cb-zwei"><ImagePicker value={hero.image} onChange={(image) => void updateEntity(hero.id, { image })} height={190} label="Porträt wählen" /><div className="stapel"><Field label="Name"><TextInput value={hero.name} onChange={(name) => name.trim() && void updateEntity(hero.id, { name })} /></Field><Field label="Gespielt von"><TextInput value={d.player} onChange={(player) => set({ player })} /></Field></div></div>
+    <div className="cb-zwei"><PortraitField entity={hero} height={190} /><div className="stapel"><Field label="Name"><TextInput value={hero.name} onChange={(name) => name.trim() && void updateEntity(hero.id, { name })} /></Field><Field label="Gespielt von"><TextInput value={d.player} onChange={(player) => set({ player })} /></Field></div></div>
     <div className="cb-zwei"><Field label="Spezies"><TextInput value={d.species} onChange={(species) => set({ species, speciesId: undefined })} /></Field><Field label="Hintergrund"><TextInput value={d.background} onChange={(background) => set({ background, backgroundId: undefined })} /></Field></div>
     <Field label="Persönlichkeit"><TextArea rows={2} value={t.personality} onChange={trait('personality')} /></Field>
     <div className="cb-zwei"><Field label="Ideale"><TextArea rows={2} value={t.ideals} onChange={trait('ideals')} /></Field><Field label="Bindungen"><TextArea rows={2} value={t.bonds} onChange={trait('bonds')} /></Field></div>

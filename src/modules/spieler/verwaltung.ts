@@ -88,7 +88,7 @@ async function sammle(): Promise<Quelle | null> {
   for (const x of [...(map?.data.tokens ?? []), ...characters]) {
     if (x.image) continue;
     const e = x.entityId ? await db.entities.get(x.entityId) : x.data ? x : undefined, fid = x.figureId ?? e?.data?.figureId, f = fid ? await db.entities.get(fid) : undefined;
-    const pic = x.data ? f?.data?.portraitAsset ?? f?.data?.tokenAsset : f?.data?.tokenAsset ?? e?.image ?? f?.data?.portraitAsset;
+    const pic = x.data ? f?.data?.portraitAsset ?? f?.data?.tokenAsset : (!x.figureId || x.figureId === e?.data?.figureId ? e?.data?.face : undefined) ?? f?.data?.tokenAsset ?? e?.image ?? f?.data?.portraitAsset;
     if (pic) bilder.set(x.id, pic);
   }
   const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;

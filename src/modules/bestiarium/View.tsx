@@ -1,3 +1,4 @@
+import { faceOf, focusOf } from '@/core/portrait';
 import { type CSSProperties, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Dragon from '~icons/game-icons/dragon-head';
@@ -23,7 +24,7 @@ import { moduleHref, navigate } from '@/core/router';
 import { crLabel, damageName, SIZES } from '@/core/rules';
 import { toast } from '@/core/store';
 import type { Entity } from '@/core/types';
-import { Button, Chip, ConfirmButton, EmptyState, EntityChip, IconButton, LinkButton, Markdown, Panel, SearchInput, Segmented, Select, Toggle } from '@/ui';
+import { Button, Chip, ConfirmButton, EmptyState, EntityChip, IconButton, LinkButton, Markdown, Panel, SearchInput, Segmented, Select, Toggle, PortraitButton } from '@/ui';
 import { usePins } from './Cards';
 import { ImportDialog, RandomDialog, ScaleDialog, ToEncounter, ToTable, exportMonster } from './dialogs';
 import Editor from './Editor';
@@ -41,7 +42,7 @@ let kept = START;
 const ROW = 58;
 
 function Row({ m, active, top }: { m: Monster; active: boolean; top: number }) {
-  const url = useAssetUrl(m.image), I = pictureOf(m);
+  const url = useAssetUrl(faceOf(m)), I = pictureOf(m);
   return <a className="best-zeile" style={{ ...light(m), top }} href={moduleHref('bestiarium', m.id)} aria-current={active || undefined}><i>{url ? <img src={url} alt="" /> : <I aria-hidden />}</i><div><b>{m.name}</b><small>{m.data.type}{m.data.subtype ? `, ${m.data.subtype}` : ''}</small></div><strong aria-label={`Herausforderungsgrad ${crLabel(m.data.cr)}`}>{crLabel(m.data.cr)}</strong></a>;
 }
 /** Only the rows in sight are in the page. */
@@ -93,9 +94,9 @@ export default function View({ id, query }: ModuleViewProps) {
   </div>;
 }
 
-function Stage({ m }: { m: Monster }) {
+function Stage({ m, edit }: { m: Monster; edit?: boolean }) {
   const url = useAssetUrl(m.image), I = pictureOf(m);
-  return <header className="best-auftritt" style={light(m)}>{url ? <img src={url} alt="" /> : <I className="gestalt" aria-hidden />}<div className="best-siegel" aria-label={`Herausforderungsgrad ${crLabel(m.data.cr)}`}><span>HG</span><b>{crLabel(m.data.cr)}</b></div><h2>{m.name}</h2><p>{typeLine(m.data)}{m.data.alignment && `, ${m.data.alignment}`}</p></header>;
+  return <header className="best-auftritt" style={light(m)}>{url ? <img src={url} alt="" style={focusOf(m)} /> : <I className="gestalt" aria-hidden />}{edit && <PortraitButton entity={m} />}<div className="best-siegel" aria-label={`Herausforderungsgrad ${crLabel(m.data.cr)}`}><span>HG</span><b>{crLabel(m.data.cr)}</b></div><h2>{m.name}</h2><p>{typeLine(m.data)}{m.data.alignment && `, ${m.data.alignment}`}</p></header>;
 }
 function Welcome({ count, featured, onRandom, onNew, onText }: { count: number; featured?: Monster; onRandom: () => void; onNew: () => void; onText: () => void }) {
   return <div className="best-detail">{featured && <a href={moduleHref('bestiarium', featured.id)} style={{ textDecoration: 'none' }} aria-label={`Monster des Tages: ${featured.name}`}><Stage m={featured} /></a>}
@@ -115,7 +116,7 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
     if (e) navigate(moduleHref('bestiarium', e.id, t ? undefined : { bearbeiten: '1' }));
   };
   return <div className="best-detail">
-    <Stage m={m} />
+    <Stage m={m} edit />
     <div className="best-leiste">
       <LinkButton className="best-zurueck" href={moduleHref('bestiarium')} icon={Back}>Liste</LinkButton>
       <Button variant="haupt" icon={TableIcon} onClick={() => setDialog('tisch')}>Auf den Spieltisch</Button>

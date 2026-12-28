@@ -1,3 +1,4 @@
+import { faceOf, focusOf } from '@/core/portrait';
 import { memo, type ReactNode, useId, useMemo } from 'react';
 import { useAssetUrl } from '@/core/assets';
 import { useEntity } from '@/core/hooks';
@@ -193,7 +194,7 @@ export interface PortraitProps {
 }
 /** Picture of a person: the own image, else a stained-glass bust that is always the same for the same id. */
 export const Portrait = memo(function Portrait({ entity, size = 40, tall, color, className }: PortraitProps) {
-  const url = useAssetUrl(entity?.image);
+  const url = useAssetUrl(tall ? entity?.image : faceOf(entity));
   const faction = useEntity(color || entity?.image ? null : entity?.data?.factionId);
   const key = entity ? JSON.stringify([entity.id, entity.data?.look, entity.data?.species, entity.data?.gender, entity.data?.age, entity.data?.clothes]) : '';
   const look = useMemo(() => (entity ? lookOf(entity) : undefined), [key]);
@@ -201,7 +202,7 @@ export const Portrait = memo(function Portrait({ entity, size = 40, tall, color,
   const light = color ?? look?.color ?? (faction ? factionColor(faction) : pick(ACCENTS, rng(`light:${seed}`)));
   const mood = Math.round(((entity?.data?.attitude ?? 0) / 100) * 4) / 4;
   return <span className={`bild personen-portrait ${className ?? ''}`} role="img" aria-label={entity ? `Porträt: ${entity.name}` : undefined} style={{ width: size, height: tall ? undefined : size, aspectRatio: tall ? '5 / 6' : undefined }}>
-    {url ? <img src={url} alt="" /> : look && <svg viewBox="0 0 200 240" preserveAspectRatio="xMidYMin slice" aria-hidden style={{ width: '100%', height: '100%', display: 'block' }}><Bust look={look} color={light} mood={mood} /></svg>}
+    {url ? <img src={url} alt="" style={focusOf(entity)} /> : look && <svg viewBox="0 0 200 240" preserveAspectRatio="xMidYMin slice" aria-hidden style={{ width: '100%', height: '100%', display: 'block' }}><Bust look={look} color={light} mood={mood} /></svg>}
   </span>;
 });
 export default Portrait;

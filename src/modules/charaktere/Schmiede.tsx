@@ -4,6 +4,7 @@ import Next from '~icons/lucide/chevron-right';
 import Prev from '~icons/lucide/chevron-left';
 import { roll } from '@/core/dice';
 import { useCampaignId, useEntities } from '@/core/hooks';
+import { ownPicture, setPortrait } from '@/core/portrait';
 import { navigate } from '@/core/router';
 import { ABILITIES, abilityName, mod, SKILLS, signed } from '@/core/rules';
 import { toast } from '@/core/store';
@@ -86,7 +87,7 @@ export function Schmiede({ start, preset }: { start: RuleProfile; /** chosen bef
       <Field label="Deine Geschichte"><TextArea rows={4} value={c.traits.backstory} onChange={(v) => setC((o) => ({ ...o, traits: { ...o.traits, backstory: v } }))} /></Field></> },
   ];
   const at = Math.min(step, steps.length - 1), now = steps[at], last = at === steps.length - 1, open = steps.filter((k) => k.missing);
-  const finish = async () => { setSaving(true); try { const e = await saveNew(buildCharacter(c, items ?? [])); toast(`${e.name} ist bereit für das erste Abenteuer.`, { tone: 'gut' }); navigate(`m/charaktere/${e.id}`); } finally { setSaving(false); } };
+  const finish = async () => { setSaving(true); try { const e = await saveNew(buildCharacter(c, items ?? [])), pic = await ownPicture(e); if (pic) await setPortrait(e.id, pic).catch(() => {}); toast(`${e.name} ist bereit für das erste Abenteuer.`, { tone: 'gut' }); navigate(`m/charaktere/${e.id}`); } finally { setSaving(false); } };
   const preview = useMemo(() => { if (!r) return null; const x = buildCharacter({ ...c, name: 'x' }, items ?? []); return { d: x.data as CharacterData, x: deriveCharacter({ data: x.data as CharacterData }, itemMap(items ?? [])) }; }, [c, items, own]);
   const Big = classIcon(c.classId);
   return <Page className="cb-schmiede">

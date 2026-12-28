@@ -1,3 +1,4 @@
+import { faceOf } from '@/core/portrait';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import Paw from '~icons/game-icons/paw-print';
@@ -32,7 +33,7 @@ export function BegleiterTafel({ hero }: { hero: Hero }) {
   </Panel>;
 }
 function Zeile({ hero, e }: { hero: Hero; e: Entity<'npc'> }) {
-  const b = e.data.begleiter!, url = useAssetUrl(e.image), p = b.maxHp ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 0, art = BEGLEITER[b.art], [mehr, setMehr] = useState(false);
+  const b = e.data.begleiter!, url = useAssetUrl(faceOf(e)), p = b.maxHp ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 0, art = BEGLEITER[b.art], [mehr, setMehr] = useState(false);
   const tp = (n: number) => void aendereBegleiter(e.id, { hp: Math.max(0, Math.min(b.maxHp, b.hp + n)) });
   return <article className={`gw-begleiter${b.hp <= 0 ? ' weg' : ''}`}>
     <button type="button" className="gw-rund" aria-expanded={mehr} aria-label={`${e.name}: mehr zeigen`} onClick={() => setMehr(!mehr)}>{url ? <img src={url} alt="" /> : <Paw aria-hidden />}</button>

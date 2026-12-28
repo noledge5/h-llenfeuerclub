@@ -1,3 +1,4 @@
+import { tokenImageOf } from '@/core/portrait';
 import { useMemo, useState } from 'react';
 import DiceIcon from '~icons/game-icons/perspective-dice-six-faces-random';
 import { createEntity, newId, updateEntity } from '@/core/db';
@@ -35,7 +36,7 @@ export async function placeOnMap(mapId: Id, e: Monster, count: number, hidden: b
   await updateEntity<'map'>(mapId, (m) => {
     const same = m.data.tokens.filter((t) => t.entityId === e.id).length;
     for (const [i, [x, y]] of places(m.data, count, size, at).entries()) {
-      const t: Token = { id: newId(), x, y, size, name: count + same > 1 ? `${e.name} ${same + i + 1}` : e.name, entityId: e.id, image: e.data.figureId ? null : e.image ?? null, figureId: e.data.figureId ?? null, color: lightOf(e.data), side: 'gegner', hidden, hp: e.data.hp, maxHp: e.data.hp, conditions: [] };
+      const t: Token = { id: newId(), x, y, size, name: count + same > 1 ? `${e.name} ${same + i + 1}` : e.name, entityId: e.id, image: tokenImageOf(e), figureId: e.data.figureId ?? null, color: lightOf(e.data), side: 'gegner', hidden, hp: e.data.hp, maxHp: e.data.hp, conditions: [] };
       m.data.tokens.push(t);
     }
   });

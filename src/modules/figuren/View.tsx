@@ -7,7 +7,7 @@ import type { ModuleViewProps } from '@/core/registry';
 import { navigate } from '@/core/router';
 import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
-import { Button, ConfirmButton, EmptyState, EntityChip, EntityPicker, Field, IconButton, LinkButton, Modal, NumberInput, Page, PageHead, SearchInput, Slider, TextInput, Toggle } from '@/ui';
+import { Button, ConfirmButton, EmptyState, EntityChip, EntityPicker, Field, IconButton, LinkButton, Modal, NumberInput, Page, PageHead, PictureCut, SearchInput, Slider, TextInput, Toggle } from '@/ui';
 import Icon from '~icons/game-icons/meeple-king';
 import Face from '~icons/game-icons/face-to-face';
 import Folk from '~icons/game-icons/vitruvian-man';
@@ -156,15 +156,8 @@ function Colors({ k, d, set }: { k: Key; d: Design; set: SetFn }) {
 }
 /** Own picture: drag it below the circle, wheel or slider zooms. */
 function Crop({ d, set }: { d: Design; set: SetFn }) {
-  const url = useAssetUrl(d.bild), [size, setSize] = useState<[number, number]>([1, 1]), start = useRef<[number, number, number, number] | null>(null), box = useRef<HTMLDivElement>(null), z = d.bildZoom ?? 1, x = d.bildX ?? 0.5, y = d.bildY ?? 0.5;
-  // half of the visible part, as share of the picture: the circle never leaves it
-  const m = Math.min(...size), hx = m / size[0] / z / 2, hy = m / size[1] / z / 2, clamp = (v: number, h: number) => Math.max(h, Math.min(1 - h, v)), cx = clamp(x, hx), cy = clamp(y, hy);
-  const move = (dx: number, dy: number, from: [number, number]) => { const w = box.current?.clientWidth ?? 1; set({ bildX: clamp(from[0] - (dx / w) * hx * 2, hx), bildY: clamp(from[1] - (dy / w) * hy * 2, hy) }, 'schieben'); };
-  return <div className="fg-zuschnitt" ref={box} style={{ borderColor: d.ring }} tabIndex={0} role="group" aria-label="Bildausschnitt, mit Pfeiltasten verschieben" onWheel={(e) => set({ bildZoom: Math.max(1, Math.min(5, z * (e.deltaY < 0 ? 1.08 : 0.93))) }, 'zoom')}
-    onKeyDown={(e) => { const v = { ArrowLeft: [14, 0], ArrowRight: [-14, 0], ArrowUp: [0, 14], ArrowDown: [0, -14] }[e.key]; if (v) { e.preventDefault(); move(v[0], v[1], [cx, cy]); } }}
-    onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); start.current = [e.clientX, e.clientY, cx, cy]; }} onPointerMove={(e) => { const s = start.current; if (s) move(e.clientX - s[0], e.clientY - s[1], [s[2], s[3]]); }} onPointerUp={() => { start.current = null; }} onPointerCancel={() => { start.current = null; }}>
-    {url && <img src={url} alt="Dein Bild" draggable={false} onLoad={(e) => setSize([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} style={{ width: `${50 / hx}%`, height: `${50 / hy}%`, left: `${50 - (cx * 50) / hx}%`, top: `${50 - (cy * 50) / hy}%` }} />}
-  </div>;
+  const url = useAssetUrl(d.bild);
+  return <PictureCut url={url} ring={d.ring} cut={{ x: d.bildX ?? 0.5, y: d.bildY ?? 0.5, zoom: d.bildZoom ?? 1 }} onChange={(c, how) => set({ ...(c.x != null ? { bildX: c.x, bildY: c.y } : {}), ...(c.zoom != null ? { bildZoom: c.zoom } : {}) }, how)} />;
 }
 
 // ------------------------------------------------------------------ use it

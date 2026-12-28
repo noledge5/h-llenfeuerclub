@@ -134,3 +134,7 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Szenen können mehrere Vorlesetexte haben, und Texte kennen Kästen wie „Kampf“ oder „Tipp“ (`> [!danger] Titel`). | In einer Szene passiert oft mehr als eine Sache. Die Schreibweise ist die von Obsidian, andere Notizen passen also auch. |
 | 28.12.2026 | Begegnungen haben einen Startplatz für die Gruppe. Ohne ihn steht sie wie bisher am unteren Rand. | Im Finale von Eulenbach stünde sie sonst draußen, hinter den Gegnern. |
 | 28.12.2026 | Ob im Finale ein Gegner neben der Laterne steht, fragt die Automatik ab Runde 2. Sie zählt nie von selbst. | Wer neben der Trägerin steht, weiß nur die Spielleitung. |
+| 28.12.2026 | Jeder Charakter, jede Bestie und jeder NSC kann ein eigenes Bild bekommen, direkt am Porträt. Es gilt dann auch auf Spielmarken, in Kämpfen und auf den Handys. | Eigene Porträts, zum Beispiel aus ComfyUI, sollen überall zu sehen sein, nicht nur auf dem Bogen. |
+| 28.12.2026 | Zum ganzen Bild gehört ein Ausschnitt fürs Gesicht. | Hochkante Porträts zeigen auf runden Marken sonst die Brust statt das Gesicht. |
+| 28.12.2026 | Eigene Porträts werden beim Hochladen neu gespeichert, höchstens 2048 Pixel. | ComfyUI schreibt den Prompt in die Datei. Der soll nicht mit dem Bild zu den Spielenden wandern. |
+| 28.12.2026 | Eine gemalte Figur bleibt am 3D-Tisch stehen, auch wenn ein eigenes Bild da ist. | Eine Miniatur mit Körper wirkt dort besser als eine flache Münze. |

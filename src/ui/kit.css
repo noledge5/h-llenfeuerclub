@@ -23,6 +23,11 @@
 .knopf.nur-icon { padding: 0; width: 42px; } .knopf.nur-icon.klein { width: 34px; }
 .knopf[aria-pressed='true'], .knopf.an { background: color-mix(in srgb, var(--k) 24%, var(--nacht-3)); border-color: var(--k); color: var(--text); }
 .knopf:disabled { opacity: .45; cursor: not-allowed; }
+.zuschnitt { position: relative; place-self: center; width: min(76%, 460px, 52dvh); aspect-ratio: 1; border-radius: 50%; border: 12px solid var(--gold); overflow: hidden; cursor: grab; touch-action: none; background: #0f0a18; box-shadow: 0 0 0 4px #0d0716, 0 24px 50px #000a; } .zuschnitt img { position: absolute; max-width: none; user-select: none; }
+.portraet-knopf { position: absolute; right: 10px; bottom: 10px; z-index: 2; } .portraet-knopf.links { right: auto; left: 12px; bottom: 12px; } .portraet-knopf > .knopf { background: rgba(11, 6, 18, .78); color: #f3eada; width: 40px; min-height: 40px; }
+[data-ablage='an'] { outline: 3px dashed var(--gold); outline-offset: -6px; }
+.portraet-dialog .zuschnitt { width: min(64%, 300px, 42dvh); } .portraet-feld { position: relative; width: 100%; } .portraet-fehler { color: var(--blut); font-weight: 600; }
+.portraet-ablage { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 230px; padding: 20px; border: 2px dashed var(--linie-stark); border-radius: 12px; background: color-mix(in srgb, var(--nacht-0) 60%, transparent); color: var(--text-2); cursor: pointer; } .portraet-ablage svg { width: 44px; height: 44px; color: var(--gold); } .portraet-ablage b { font: 560 23px var(--schrift-titel); color: var(--text); } .portraet-ablage:hover { border-color: var(--gold); }
 /* ---- Felder ---- */
 .feld { display: flex; flex-direction: column; gap: 5px; }
 .feld > span, .feld > .beschriftung { font-size: 15px; font-weight: 600; color: var(--text-2); }

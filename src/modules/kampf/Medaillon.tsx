@@ -1,3 +1,4 @@
+import { faceOf } from '@/core/portrait';
 import type { CSSProperties } from 'react';
 import { useAssetUrl } from '@/core/assets';
 import { useEntity } from '@/core/hooks';
@@ -18,7 +19,7 @@ const RAHMEN = {
 export const SEITE = { held: 'Heldin oder Held', gegner: 'Gegner', verbuendet: 'Verbündet', neutral: 'Neutral' } as const;
 /** Portrait in a frame that tells the side by its shape (circle, hexagon, shield, diamond). The rim shows the hit points. */
 export function Medaillon({ entityId, name, side = 'gegner', hp, maxHp, dead, hidden, boss, size = 72, nr, kind, zustaende, bild, art, style }: { entityId?: Id | null; name: string; side?: Combatant['side']; hp?: number; maxHp?: number; dead?: boolean; hidden?: boolean; boss?: boolean; size?: number; nr?: string; kind?: string; /** conditions change the picture: stone, poison, invisible, lying */ bild?: Id | null; /** name of the shape somebody wears */ art?: string; zustaende?: { id: string }[]; style?: CSSProperties }) {
-  const e = useEntity(entityId), url = useAssetUrl(art ? bild : e?.image);
+  const e = useEntity(entityId), url = useAssetUrl(art ? bild : faceOf(e));
   const I = art ? symbolFuer(undefined, art, false) : symbolFuer(e, name, kind === 'character' || e?.kind === 'character');
   const p = maxHp ? Math.max(0, Math.min(1, (hp ?? maxHp) / maxHp)) : 1;
   const hat = (id: string) => !dead && !!zustaende?.some((z) => z.id === id);

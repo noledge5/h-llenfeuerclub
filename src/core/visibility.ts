@@ -14,7 +14,7 @@ const DM_ONLY: ReadonlySet<Kind> = new Set<Kind>(['scene', 'adventure', 'encount
 /** Kinds whose one-line summary is written for the table. For persons, places and monsters it is usually a note to self. */
 const PUBLIC_SUMMARY: ReadonlySet<Kind> = new Set<Kind>(['handout', 'lore', 'rule', 'spell', 'quest', 'event', 'species', 'class', 'background', 'feat', 'condition', 'feature', 'calendar']);
 
-const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status', 'look', 'clothes']; // look, clothes: appearance of the generated portrait
+const NPC_PUBLIC = ['nickname', 'species', 'age', 'gender', 'job', 'status', 'look', 'clothes', 'face', 'faceCut']; // look, clothes: appearance of the generated portrait. face: cut of the own picture
 const pick = (o: Record<string, any> | undefined, keys: string[]) => Object.fromEntries(keys.filter((k) => o && k in o && o[k] !== undefined).map((k) => [k, o![k]]));
 
 const HANDOUT_PUBLIC = ['style', 'text', 'font', 'seal', 'sealColor', 'form', 'title', 'age', 'damage', 'initial', 'language', 'translated', 'picture', 'subline', 'reward', 'masthead', 'dateLine', 'ads', 'signatures', 'stamp', 'mapId', 'crop', 'mark', 'revealed'];
@@ -91,7 +91,7 @@ export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id
       return shell(e, pick(d, ['category', 'weight', 'price', 'rarity', 'attunement', 'charges', 'weapon', 'armor', 'slot', 'bonus', 'capacity', 'consumable', 'effect']));
     }
     case 'spell': return shell(e, pick(d, ['level', 'school', 'castingTime', 'range', 'rangeM', 'components', 'duration', 'concentration', 'ritual', 'classes', 'attack', 'save', 'halfOnSave', 'damage', 'heal', 'area', 'higher']));
-    case 'monster': return shell(e, { ...pick(d, ['size', 'type']), lore: (d.lore ?? []).filter((l: any) => l.known).map((l: any) => ({ text: l.text, known: true })) });
+    case 'monster': return shell(e, { ...pick(d, ['size', 'type', 'face', 'faceCut']), lore: (d.lore ?? []).filter((l: any) => l.known).map((l: any) => ({ text: l.text, known: true })) });
     case 'shop': return shell(e, pick(d, ['type', 'open', 'placeId']));
     case 'stronghold': return shell(e, pick(d, ['type', 'motto', 'placeId']));
     case 'ship': return shell(e, pick(d, ['type', 'motto', 'placeId']));

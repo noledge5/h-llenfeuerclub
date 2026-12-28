@@ -17,7 +17,9 @@ async function run() {
     try {
       const key = `seed:${s.id}`;
       if ((await getSetting(key, 0)) >= s.version) continue;
-      const rows = await s.load();
+      const rows = await s.load(), own = new Map((await db.entities.bulkGet(rows.map((r) => r.id))).filter((e) => (e?.data as any)?.face).map((e) => [e!.id, e as any]));
+      // pictures of one's own outlive an update of the library
+      for (const r of rows) { const e = own.get(r.id); if (e) Object.assign(r, { image: e.image, updatedAt: Date.now(), data: { ...r.data, face: e.data.face, faceCut: e.data.faceCut } }); }
       await db.entities.bulkPut(rows);
       await setSetting(key, s.version);
     } catch (e) { console.error(`seed ${s.id}`, e); }

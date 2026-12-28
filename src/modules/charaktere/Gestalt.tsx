@@ -1,3 +1,4 @@
+import { faceOf } from '@/core/portrait';
 import { useMemo, useState } from 'react';
 import Paw from '~icons/game-icons/paw-print';
 import Back from '~icons/lucide/undo-2';
@@ -17,7 +18,7 @@ import './gestalt.css';
 
 type Monster = Entity<'monster'>;
 export function Wesenbild({ m, size = 64 }: { m: Pick<Monster, 'id' | 'name' | 'data' | 'image'>; size?: number }) {
-  const url = useAssetUrl(m.image), I = pictureOf(m as Monster);
+  const url = useAssetUrl(faceOf(m)), I = pictureOf(m as Monster);
   return <span className="gw-bild" style={{ '--licht': lightOf(m.data), width: size, height: size } as any}>{url ? <img src={url} alt="" /> : <I aria-hidden />}</span>;
 }
 /** Search and pick one creature. `nein` greys out what the rules forbid and says why. */
@@ -80,7 +81,7 @@ export function GestaltWahl({ name, hero, stufe, halter, onWahl, onClose }: Gest
 
 /** Strip on the sheet while the hero wears another body. */
 export function GestaltBand({ hero }: { hero: Hero }) {
-  const g = hero.data.gestalt, url = useAssetUrl(g?.image), eigen = useAssetUrl(hero.image), campaign = useCampaign();
+  const g = hero.data.gestalt, url = useAssetUrl(g?.image), eigen = useAssetUrl(faceOf(hero)), campaign = useCampaign();
   if (!g) return null;
   const min = g.bis != null && campaign?.data.time != null ? g.bis - campaign.data.time : null, aus = g.ueber !== undefined;
   return <section className={`gw-band${aus ? ' aus' : ''}`} aria-label="Gestalt">

@@ -34,7 +34,7 @@ export async function collect(campaign: Id | null): Promise<Backup> {
     const used = new Set<string>();
     while (fresh.length) {
       fresh.forEach((e) => strings(e, used));
-      const more = (await db.entities.where('id').anyOf([...used].filter((x) => !seen.has(x))).toArray()).filter((e) => e.campaignId === null && !e.source?.startsWith('srd'));
+      const more = (await db.entities.where('id').anyOf([...used].filter((x) => !seen.has(x))).toArray()).filter((e) => e.campaignId === null && (!e.source?.startsWith('srd') || !!e.data?.face));
       more.forEach((e) => seen.add(e.id));
       entities.push(...more);
       fresh = more;

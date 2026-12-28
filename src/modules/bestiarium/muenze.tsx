@@ -1,3 +1,4 @@
+import { faceOf } from '@/core/portrait';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { saveAsset } from '@/core/assets';
 import { db } from '@/core/db';
@@ -9,7 +10,7 @@ import { lightOf, pictureOf } from './lib';
  * table, 3D view and the phones all show the same thing. Same creature, same file.
  */
 export async function creaturePicture(m: Entity<'monster'>): Promise<Id | null> {
-  if (m.image) return m.image;
+  if (faceOf(m)) return faceOf(m)!;
   const fig = m.data.figureId ? ((await db.entities.get(m.data.figureId)) as Entity<'figure'> | undefined) : undefined, own = fig?.data.portraitAsset ?? fig?.data.tokenAsset;
   if (own) return own;
   const I = pictureOf(m), c = lightOf(m.data), n = 320;

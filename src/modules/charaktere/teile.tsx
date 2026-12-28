@@ -1,3 +1,4 @@
+import { faceOf, focusOf } from '@/core/portrait';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -84,8 +85,8 @@ export const abilityRoll = (a: Ability) => `${abilityName(a)}-Probe`;
 export { signed };
 
 export function Portrait({ hero, size, className }: { hero: Pick<Hero, 'image' | 'data' | 'name'>; size?: number; className?: string }) {
-  const url = useAssetUrl(hero.image), id = hero.data.classes?.[0]?.id, I = classIcon(id);
-  return <span className={`cb-portrait ${className ?? ''}`} style={{ '--klasse': classColor(id), ...(size ? { width: size, height: size } : {}) } as any}>{url ? <img src={url} alt="" /> : <I aria-hidden />}</span>;
+  const big = className === 'gross', url = useAssetUrl(big ? hero.image : faceOf(hero)), id = hero.data.classes?.[0]?.id, I = classIcon(id);
+  return <span className={`cb-portrait ${className ?? ''}`} style={{ '--klasse': classColor(id), ...(size ? { width: size, height: size } : {}) } as any}>{url ? <img src={url} alt="" style={focusOf(hero)} /> : <I aria-hidden />}</span>;
 }
 /** Used charges as pips; tap fills or empties. */
 export function Pips({ max, used, onChange, label, gem }: { max: number; used: number; onChange: (used: number) => void; label: string; gem?: boolean }) {

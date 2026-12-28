@@ -1,3 +1,4 @@
+import { faceOf } from '@/core/portrait';
 import { DAY, gameDate } from '@/core/clock';
 import { tempo, treffe } from '@/core/gestalt';
 import { ABILITIES } from '@/core/rules';
@@ -56,7 +57,7 @@ export function ortFuer(e: Entity<any> | undefined, campaign: Entity<any> | unde
 /** Everything that follows this hero: companions with an entry, and summoned creatures on the map that is shown. */
 export function gefolge(hero: Id, q: Pick<Quelle, 'entities' | 'wesen'>, map?: Entity<'map'> | null) {
   const nah = q.entities.filter((e): e is Entity<'npc'> => e.kind === 'npc' && !e.deletedAt && e.data.begleiter?.von === hero), tokens = map?.data.tokens ?? [];
-  const eigene = nah.map((e) => ({ id: e.id, name: e.name, art: BEGLEITER[e.data.begleiter!.art as keyof typeof BEGLEITER]?.name ?? 'Begleiter', image: e.image, hp: e.data.begleiter!.hp, maxHp: e.data.begleiter!.maxHp, ac: e.data.begleiter!.ac as number | undefined, token: tokens.find((t) => t.entityId === e.id), block: (q.wesen?.get(e.data.statblockId ?? '')?.data ?? {}) as Partial<StatBlock> }));
+  const eigene = nah.map((e) => ({ id: e.id, name: e.name, art: BEGLEITER[e.data.begleiter!.art as keyof typeof BEGLEITER]?.name ?? 'Begleiter', image: faceOf(e), hp: e.data.begleiter!.hp, maxHp: e.data.begleiter!.maxHp, ac: e.data.begleiter!.ac as number | undefined, token: tokens.find((t) => t.entityId === e.id), block: (q.wesen?.get(e.data.statblockId ?? '')?.data ?? {}) as Partial<StatBlock> }));
   const gerufen = tokens.filter((t) => t.begleiterVon === hero && !t.dead && !t.hidden && !nah.some((e) => e.id === t.entityId)).map((t) => ({ id: t.id, name: t.name, art: 'Beschworen', image: t.image, hp: t.hp ?? 1, maxHp: t.maxHp ?? 1, ac: undefined, token: t, block: (q.wesen?.get(t.entityId ?? '')?.data ?? {}) as Partial<StatBlock> }));
   return [...eigene, ...gerufen];
 }
@@ -99,7 +100,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
       kampagne: q.campaign?.name ?? 'Runde', untertitel: q.campaign?.data?.subtitle,
       du: { id, name: ich?.name ?? '', characterId: held ? cid : null, bereit: !!ich?.bereit, hand: !!ich?.hand, rechte },
       gruppe: alle.map((t) => ({ id: t.id, name: t.name, figur: q.characters.find((c) => c.id === t.characterId)?.name, online: t.online, bereit: t.bereit, hand: !!t.hand })),
-      frei: q.runde.freieWahl ? q.characters.filter((c) => !c.deletedAt && !taken.has(c.id)).map((c) => ({ id: c.id, name: c.name, text: heldText(c.data), image: c.image ?? q.bilder.get(c.id) })) : [],
+      frei: q.runde.freieWahl ? q.characters.filter((c) => !c.deletedAt && !taken.has(c.id)).map((c) => ({ id: c.id, name: c.name, text: heldText(c.data), image: faceOf(c) ?? q.bilder.get(c.id) })) : [],
       freieWahl: q.runde.freieWahl,
       umfrage: u ? { id: u.id, frage: u.frage, optionen: u.optionen, meine: u.stimmen[id] ?? null, offen: u.offen, ergebnis: u.offen ? null : zaehle(u) } : null,
     },
@@ -135,7 +136,7 @@ export const aufRoss = (t: Token, d: CharacterData, folge: ReturnType<typeof gef
 function gestaltenFuer(held: Entity<'character'>, folge: ReturnType<typeof gefolge>, q: Quelle): Teile['gestalten'] {
   const g = wildGrenzen(held.data), formen = g ? (held.data.formen ?? []).map((id) => q.wesen?.get(id)).filter((m): m is Entity<any> => !!m && !m.deletedAt && !wildNein(m, g)) : [];
   if (!formen.length && !folge.length && !held.data.gestalt) return null;
-  return { formen: formen.map((m) => ({ id: m.id, name: m.name, image: m.image ?? null, text: `${m.data.hp} TP, RK ${m.data.ac}, ${wegText(m.data.speed)}` })), frei: wildFrei(held.data), begleiter: folge.map((f) => companionForOwner({ ...f, tokenId: f.token?.id }, f.block)) };
+  return { formen: formen.map((m) => ({ id: m.id, name: m.name, image: faceOf(m) ?? null, text: `${m.data.hp} TP, RK ${m.data.ac}, ${wegText(m.data.speed)}` })), frei: wildFrei(held.data), begleiter: folge.map((f) => companionForOwner({ ...f, tokenId: f.token?.id }, f.block)) };
 }
 
 /** Ids of the pictures a projection shows. A device gets these and no others. */

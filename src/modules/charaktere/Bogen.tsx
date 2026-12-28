@@ -18,7 +18,7 @@ import { roll } from '@/core/dice';
 import { navigate } from '@/core/router';
 import { ABILITIES, CONDITIONS, SKILLS, XP_BY_LEVEL, conditionName, damageName, signed } from '@/core/rules';
 import { toast } from '@/core/store';
-import { Button, Chip, ConfirmButton, IconButton, Panel, Tabs } from '@/ui';
+import { Button, Chip, ConfirmButton, IconButton, Panel, PortraitButton, Tabs } from '@/ui';
 import { Aufstieg } from './Aufstieg';
 import { Druck } from './Druck';
 import { BegleiterTafel } from './Begleiter';
@@ -53,7 +53,7 @@ export function Bogen({ hero }: { hero: Hero }) {
 
   return <div className="cb-bogen">
     <header className="cb-kopf">
-      <Portrait hero={hero} className="gross" />
+      <div className="cb-bildplatz"><Portrait hero={hero} className="gross" /><PortraitButton entity={hero} /></div>
       <div className="cb-name">
         <a href="#/m/charaktere" className="cb-zurueck"><Back aria-hidden />Alle Charaktere</a>
         <h1>{hero.name}</h1>

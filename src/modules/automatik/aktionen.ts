@@ -1,3 +1,4 @@
+import { tokenImageOf } from '@/core/portrait';
 import { treffe } from '@/core/gestalt';
 import { werdeZu } from '@/modules/charaktere/gestaltTaten';
 import { emit } from '@/core/bus';
@@ -130,7 +131,7 @@ const LAUF: Record<string, (p: Params, l: Lauf) => Promise<void> | void> = {
     await l.protokoll.aendern(npc.id, (e) => { e.data.formerStatblockId = e.data.statblockId ?? null; e.data.statblockId = m.id; });
     const cells = { winzig: 0.5, klein: 1, mittel: 1, gross: 2, riesig: 3, gigantisch: 4 }[m.data.size as string] ?? 1;
     for (const k of await db.entities.where('kind').equals('map').filter((e) => !e.deletedAt && (e.data as MapData).tokens?.some((t) => t.entityId === npc.id)).toArray())
-      await l.protokoll.aendern(k.id, (e) => { for (const t of e.data.tokens as Token[]) if (t.entityId === npc.id) Object.assign(t, { name: `${npc.name} (${m.name})`, size: cells, hp: m.data.hp, maxHp: m.data.hp, side: 'gegner', image: m.image ?? t.image }); });
+      await l.protokoll.aendern(k.id, (e) => { for (const t of e.data.tokens as Token[]) if (t.entityId === npc.id) Object.assign(t, { name: `${npc.name} (${m.name})`, size: cells, hp: m.data.hp, maxHp: m.data.hp, side: 'gegner', image: tokenImageOf(m) ?? t.image }); });
   },
   async ep(p, l) { const teil = await gibEp(l, Number(p.xp) || 0, p.jeder); if (teil) emit('note.logged', { text: `${teil} EP für jeden: ${l.name}` }, l.campaignId); },
   gold: (p, l) => gibGold(l, Number(p.amount) || 0, l.name),

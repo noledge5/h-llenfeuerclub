@@ -1,3 +1,4 @@
+import { tokenImageOf } from '@/core/portrait';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { db } from '@/core/db';
@@ -42,7 +43,7 @@ async function wesenOf(k: Token): Promise<Entity<any> | undefined> {
 
 export async function miniFor(k: Token, load: (id: Id) => Promise<string | undefined>, look: Look = { wound: 0 }): Promise<MiniSpec> {
   // somebody in another shape stands there as that creature, not as a coin with its picture
-  const form = await wesenOf(k), t: Token = form ? { ...k, entityId: form.id, name: form.name, figureId: null, image: form.image ?? null } : k;
+  const form = await wesenOf(k), t: Token = form ? { ...k, entityId: form.id, name: form.name, figureId: null, image: tokenImageOf(form) } : k;
   const e = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, open = !!e && saysWho(t.name, e.name), who = open ? e : undefined;
   const all = await modelsOf(), own = (who && all[who.id]) ?? (t.figureId ? all[t.figureId] : undefined), model = own ? await db.assets.get(own) : undefined;
   if (model) return { k: 'modell', id: model.id, blob: model.blob, name: model.name };

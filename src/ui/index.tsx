@@ -5,6 +5,7 @@ import SearchIcon from '~icons/lucide/search';
 import ImageIcon from '~icons/lucide/image-plus';
 import { saveAsset, useAssetUrl } from '@/core/assets';
 import { createEntity, newId } from '@/core/db';
+import { faceOf, focusOf } from '@/core/portrait';
 import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
 import { peekEntity, useApp } from '@/core/store';
 import type { Entity, Id, Kind } from '@/core/types';
@@ -12,6 +13,7 @@ import { kindInfo } from './kinds';
 
 export { Markdown, MarkdownEditor } from './markdown';
 export { kindInfo } from './kinds';
+export { PictureCut, PortraitButton, PortraitField } from './Portraet';
 const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ');
 type Icon = ComponentType<any>;
 
@@ -121,10 +123,10 @@ export function Dial({ value, max, size = 64, color = 'var(--bereich)', onChange
   const seg = (i: number) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2, b = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2; return n === 1 ? 'M50 4a46 46 0 1 1-.1 0z' : `M50 50L${50 + 46 * Math.cos(a)} ${50 + 46 * Math.sin(a)}A46 46 0 0 1 ${50 + 46 * Math.cos(b)} ${50 + 46 * Math.sin(b)}Z`; };
   return <svg viewBox="0 0 100 100" width={size} height={size} role={onChange ? 'group' : 'img'} aria-label={label ?? `${value} von ${max}`} style={{ flex: 'none' }}>{Array.from({ length: n }, (_, i) => <path key={i} d={seg(i)} fill={i < shown ? color : 'rgba(0,0,0,.35)'} stroke="var(--linie-stark)" strokeWidth="2" style={onChange ? { cursor: 'pointer' } : undefined} onClick={onChange ? () => onChange(value === i + 1 ? i : i + 1) : undefined} />)}<circle cx="50" cy="50" r="46" fill="none" stroke="var(--gold)" strokeWidth="3" /></svg>;
 }
-export function EntityImage({ entity, size = 40, style }: { entity?: Pick<Entity, 'image' | 'kind' | 'name'>; size?: number | string; style?: CSSProperties }) {
-  const url = useAssetUrl(entity?.image);
+export function EntityImage({ entity, size = 40, style }: { entity?: Pick<Entity, 'image' | 'kind' | 'name'> & { data?: any }; size?: number | string; style?: CSSProperties }) {
+  const alive = entity && ['character', 'npc', 'monster'].includes(entity.kind), url = useAssetUrl(alive && typeof size === 'number' ? faceOf(entity) : entity?.image);
   const I = entity ? kindInfo(entity.kind).icon : ImageIcon;
-  return <span className="bild" style={{ width: size, height: size, ...style }}>{url ? <img src={url} alt="" /> : <I aria-hidden />}</span>;
+  return <span className="bild" style={{ width: size, height: size, ...style }}>{url ? <img src={url} alt="" style={alive ? focusOf(entity) : undefined} /> : <I aria-hidden />}</span>;
 }
 /** Reference to an entity. Click opens the quick look. */
 export function EntityChip({ id, fallback }: { id?: Id | null; fallback?: string }) {

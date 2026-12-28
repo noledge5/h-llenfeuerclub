@@ -1,3 +1,4 @@
+import { tokenImageOf } from '@/core/portrait';
 import { emit } from '@/core/bus';
 import { saveAsset } from '@/core/assets';
 import { createEntity, db, newId, updateEntity } from '@/core/db';
@@ -20,7 +21,7 @@ export function tokenFor(e: Entity<any>, at: Pt, others: Token[]): Token {
   const size = SIZES.find((s) => s.id === (b?.size ?? d.size))?.cells ?? 1, hp = b?.hp ?? (typeof d.hp === 'number' ? d.hp : undefined);
   return {
     id: newId(), name: e.kind === 'monster' ? `${e.name} ${twins + 1}` : e.name, x: at[0], y: at[1], size, side: e.kind === 'monster' ? 'gegner' : b || (d.attitude ?? 0) >= 40 ? 'verbuendet' : 'neutral',
-    entityId: e.id, image: d.figureId ? null : e.image, figureId: d.figureId, hp, maxHp: b?.maxHp ?? hp, vision: { range: 60, dark: (d.senses?.dunkelsicht ?? 0) / 1.5 }, dead: d.status === 'tot' || undefined, ...(b ? { begleiterVon: b.von } : {}),
+    entityId: e.id, image: tokenImageOf(e), figureId: d.figureId, hp, maxHp: b?.maxHp ?? hp, vision: { range: 60, dark: (d.senses?.dunkelsicht ?? 0) / 1.5 }, dead: d.status === 'tot' || undefined, ...(b ? { begleiterVon: b.von } : {}),
   };
 }
 /** Next free place around a point. */

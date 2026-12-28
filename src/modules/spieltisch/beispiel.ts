@@ -1,3 +1,4 @@
+import { tokenImageOf } from '@/core/portrait';
 import { figurMit } from '@/core/gestalt';
 import { saveAsset } from '@/core/assets';
 import { createEntity, db, newId } from '@/core/db';
@@ -131,7 +132,7 @@ export async function createExampleMap(campaignId: Id | null): Promise<Entity<'m
   return createEntity('map', { name: 'Krypta unter der Kapelle', summary: 'Beispielkarte mit Fackeln, Türen, einer Falle und einer geheimen Kammer', campaignId, image: asset.id, tags: ['beispiel', 'dungeon'], data, source: 'beispiel' });
 }
 export function heroToken(e: Entity<any>, [x, y]: Pt): Token {
-  const t: Token = { id: newId(), name: e.name, x, y, size: 1, side: 'held', entityId: e.id, image: e.data.figureId ? null : e.image, figureId: e.data.figureId, hp: e.data.hp, maxHp: e.data.maxHp, conditions: (e.data.conditions ?? []).map((c: any) => c.id), vision: { range: 60, dark: darkvision(e) } };
+  const t: Token = { id: newId(), name: e.name, x, y, size: 1, side: 'held', entityId: e.id, image: tokenImageOf(e), figureId: e.data.figureId, hp: e.data.hp, maxHp: e.data.maxHp, conditions: (e.data.conditions ?? []).map((c: any) => c.id), vision: { range: 60, dark: darkvision(e) } };
   figurMit(t, e.data.gestalt);
   return t;
 }
