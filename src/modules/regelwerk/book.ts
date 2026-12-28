@@ -2,6 +2,8 @@ import { liveQuery } from 'dexie';
 import { useMemo, useSyncExternalStore } from 'react';
 import { db } from '@/core/db';
 import { useCampaign, useCampaignId, useSetting } from '@/core/hooks';
+import { loadMarks, type Marks, withMarks } from '@/core/library';
+import { useApp } from '@/core/store';
 import type { Id } from '@/core/types';
 import { fold } from './fold';
 import { createMatcher, type Matcher, type Term } from './matcher';
@@ -11,14 +13,19 @@ import { type Condition, type Edition, type Rule, ruleId, slugOf } from './types
  * One live copy of all rules for the whole app, so that a hundred RuleTerm on a screen cost one query.
  * It starts with the first component that needs it.
  */
-let rows: (Rule | Condition)[] | null = null;
+let rows: (Rule | Condition)[] | null = null, plain: (Rule | Condition)[] | null = null, marks: Marks | null = null;
 const listeners = new Set<() => void>();
 let started = false;
 function subscribe(cb: () => void) {
   listeners.add(cb);
   if (!started) {
     started = true;
-    liveQuery(() => db.entities.where('kind').anyOf(['rule', 'condition']).toArray()).subscribe({ next: (r) => { rows = r.filter((e) => !e.deletedAt) as (Rule | Condition)[]; listeners.forEach((f) => f()); }, error: (e) => console.error('regelwerk', e) });
+    const error = (e: unknown) => console.error('regelwerk', e), tell = () => { rows = plain && plain.map((e) => withMarks(e, marks)); listeners.forEach((f) => f()); };
+    liveQuery(() => db.entities.where('kind').anyOf(['rule', 'condition']).toArray()).subscribe({ next: (r) => { plain = r.filter((e) => !e.deletedAt) as (Rule | Condition)[]; tell(); }, error });
+    // stars belong to the campaign, so they are watched for the active one
+    let seen: Id | null | undefined, stop: { unsubscribe(): void } | undefined;
+    const watch = (c: Id | null) => { if (c === seen) return; seen = c; stop?.unsubscribe(); stop = liveQuery(() => loadMarks(c)).subscribe({ next: (m) => { if (JSON.stringify(m) !== JSON.stringify(marks)) { marks = m; tell(); } }, error }); };
+    watch(useApp.getState().campaignId); useApp.subscribe((s) => watch(s.campaignId));
   }
   return () => { listeners.delete(cb); };
 }

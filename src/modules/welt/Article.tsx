@@ -1,3 +1,4 @@
+import { setFavorite } from '@/core/library';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { campaignCalendar, formatDate } from '@/core/clock';
 import { linkEntities, unlinkEntities, updateEntity } from '@/core/db';
@@ -105,7 +106,7 @@ export function Article({ e, all, fresh }: { e: Entity<any>; all: Entity<any>[];
         {e.data.mapId && table && <LinkButton icon={MapIcon} href={moduleHref('spieltisch', e.data.mapId)}>Karte</LinkButton>}
         {isLore && e.data.type === 'haus' && <LinkButton icon={FamilyIcon} href={viewHref('stamm', { fokus: e.id })}>Stammbaum</LinkButton>}
         <LinkButton icon={Net} href={viewHref('netz', { fokus: e.id })}>Netz</LinkButton>
-        <IconButton icon={Star} label={e.favorite ? 'Kein Lesezeichen mehr' : 'Lesezeichen setzen'} pressed={!!e.favorite} onClick={() => updateEntity(e.id, { favorite: !e.favorite })} />
+        <IconButton icon={Star} label={e.favorite ? 'Kein Lesezeichen mehr' : 'Lesezeichen setzen'} pressed={!!e.favorite} onClick={() => void setFavorite(e)} />
       </div>
     </header>
 
