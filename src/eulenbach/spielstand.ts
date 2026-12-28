@@ -9,9 +9,12 @@ import { CLASSES, gear, hero, heroFigure, plan, type Plan, sheetText, SPECIES, T
 
 /** Reads the project file of the old helper ("Projekt exportieren"). Pure, the file is never trusted. */
 const KEY = 'eulenbach3-', DATA_URL = /^data:(image|audio)\/[\w.+-]+[;,]/;
-export interface SavedHero { key: string; name: string; player?: string; summary: string; plan: Plan; body?: string; male?: boolean; named?: boolean; role?: string; gold: number; items: string[]; hp?: number }
+/** In the words of the helper. `asPlayed` gives the words for the table. */
+export interface SavedHero { key: string; given: string; player?: string; male?: boolean; summary: string; plan: Plan; body?: string; gold: number; items: string[]; hp?: number }
+/** A name whose class is no longer in the group: the helper keeps names by class and forgets them when the group changes. */
+export interface LostName { role: string; given: string; player?: string }
 export interface Media { name: string; kind: string; data: string; size: number }
-export interface Stand { savedAt?: number; heroes: SavedHero[]; scene: number; clues: string[]; checks: number[]; notes: Record<string, { sum: string; rest: [string, string][] }>; log: { at: number; session: string; text: string }[]; flickers: number; twin: boolean; fighting?: string; media: Media[]; maps: number }
+export interface Stand { savedAt?: number; heroes: SavedHero[]; lost: LostName[]; scene: number; clues: string[]; checks: number[]; notes: Record<string, { sum: string; rest: [string, string][] }>; log: { at: number; session: string; text: string }[]; flickers: number; twin: boolean; fighting?: string; media: Media[]; maps: number }
 
 const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {});
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
@@ -25,8 +28,8 @@ const NOTES: [string, string][] = [['loot', 'Beute und Belohnungen'], ['open', '
 function heroesOf(get: (k: string) => unknown): SavedHero[] {
   const roster = obj(get('roster')), players = obj(get('players')), inv = obj(get('inv')), fight = arr(obj(get('combat')).list), list = arr(roster.list).filter((e) => CLASSES[e?.cls] && SPECIES[e?.sp]).slice(0, 12);
   const of = (key: string, p: Plan, summary: string, body?: string): SavedHero => {
-    const who = obj(players[key]), male = who.g === 'm', form = male ? maleForm : (t: string) => t, bag = obj(inv[key]), items = Array.isArray(bag.items) ? bag.items.map((x: unknown) => str(x, 120)).filter(Boolean).slice(0, 80) : p.items, c = fight.find((x) => x?.hero && (x.name === key || x.id === key));
-    return { key, role: form(key), name: str(who.hero, 60) || form(key), player: str(who.player, 60) || undefined, summary: form(summary), male, named: !!str(who.hero, 60), plan: male ? { ...p, background: maleForm(p.background) } : p, body: male ? body?.replace(/^- ([^:\n]{1,39}):/gm, (_, a: string) => `- ${maleForm(a)}:`) : body, gold: num(bag.gold, 0, 1_000_000, p.gold), items, hp: c ? num(c.hp, 0, p.hp, p.hp) : undefined };
+    const who = obj(players[key]), bag = obj(inv[key]), items = Array.isArray(bag.items) ? bag.items.map((x: unknown) => str(x, 120)).filter(Boolean).slice(0, 80) : p.items, c = fight.find((x) => x?.hero && (x.name === key || x.id === key));
+    return { key, given: str(who.hero, 60), player: str(who.player, 60) || undefined, male: who.g === 'm', summary, plan: p, body, gold: num(bag.gold, 0, 1_000_000, p.gold), items, hp: c ? num(c.hp, 0, p.hp, p.hp) : undefined };
   };
   if (roster.on && list.length) {
     const total: Record<string, number> = {}, seen: Record<string, number> = {}; for (const e of list) total[e.cls] = (total[e.cls] ?? 0) + 1;
@@ -34,6 +37,21 @@ function heroesOf(get: (k: string) => unknown): SavedHero[] {
   }
   const only = arr(roster.only), some = TEMPLATES.filter((t) => only.includes(t.n));
   return (!roster.on && some.length >= 3 ? some : TEMPLATES).map((t) => of(t.n, templatePlan(t), t.s, sheetText(t)));
+}
+
+export function asPlayed(h: SavedHero) {
+  const form = h.male ? maleForm : (t: string) => t, role = form(h.key);
+  return { role, name: h.given.trim() || role, summary: form(h.summary), plan: { ...h.plan, background: form(h.plan.background) }, body: h.male ? h.body?.replace(/^- ([^:\n]{1,39}):/gm, (_, a: string) => `- ${maleForm(a)}:`) : h.body };
+}
+/** Names go back to a hero of the same class ("Magierin" to "Magierin 1"), if nobody stands there yet. The rest is offered. */
+function findLost(heroes: SavedHero[], players: Record<string, any>): LostName[] {
+  const cls = (k: string) => k.replace(/ \d+$/, ''), keys = new Set(heroes.map((h) => h.key)), lost: LostName[] = [];
+  for (const [key, v] of Object.entries(players).slice(0, 60)) {
+    const who = obj(v), given = str(who.hero, 60), player = str(who.player, 60) || undefined; if (keys.has(key) || (!given && !player)) continue;
+    const h = heroes.find((x) => cls(x.key) === cls(key) && !x.given && !x.player);
+    if (h) Object.assign(h, { given, player, male: h.male || who.g === 'm' }); else lost.push({ role: (who.g === 'm' ? maleForm : String)(cls(key)).slice(0, 40), given, player });
+  }
+  return lost;
 }
 
 export function readStand(text: string): Stand {
@@ -45,8 +63,9 @@ export function readProject(raw: unknown): Stand {
   if (j.app !== 'eulenbach-dm-helfer') throw new Error('Das ist keine Projektdatei aus dem DM-Helfer. Du bekommst sie dort unter Vorbereiten mit „Projekt exportieren“.');
   const ls = obj(j.ls), get = (k: string): unknown => { try { return JSON.parse(ls[KEY + k]); } catch { return undefined; } };
   const fight = obj(get('combat')), lantern = obj(fight.lantern), clues = obj(get('clues')), checks = obj(get('check')), notes = obj(get('notes'));
+  const heroes = heroesOf(get), lost = findLost(heroes, obj(get('players')));
   return {
-    savedAt: Date.parse(str(j.saved)) || undefined, heroes: heroesOf(get), scene: num(get('scene'), 0, 8, 0), clues: Object.keys(clues).filter((k) => clues[k] === true), checks: Object.keys(checks).filter((k) => checks[k] === true).map(Number),
+    savedAt: Date.parse(str(j.saved)) || undefined, heroes, lost, scene: num(get('scene'), 0, 8, 0), clues: Object.keys(clues).filter((k) => clues[k] === true), checks: Object.keys(checks).filter((k) => checks[k] === true).map(Number),
     notes: Object.fromEntries(['1', '2', '3'].map((s) => [s, obj(notes[s])] as const).map(([s, n]) => [s, { sum: str(n.sum), rest: NOTES.map(([k, label]): [string, string] => [label, str(n[k])]).filter(([, t]) => t) }])),
     // older versions kept dice rolls as HTML strings, those say nothing afterwards
     log: arr(get('log')).filter((l) => l && typeof l === 'object' && str(l.x)).map((l) => ({ at: num(l.t, 0, 9e15, 0), session: String(l.s), text: str(l.x, 400) })),
@@ -62,14 +81,14 @@ const SESSION = [1, 1, 1, 2, 2, 3, 3, 3, 3];
 /** Puts the save into the fresh adventure. Pure: the same rows with the state of your evenings. */
 export function applyStand(rows: Entity<any>[], s: Stand, lib: Library): Entity<any>[] {
   const old = new Set(rows.filter((e) => e.kind === 'character').flatMap((e) => [e.id, e.data.figureId])), party = s.heroes.map((h, i) => {
-    const template = TEMPLATE_KEY[h.key]?.[0], id = template && h.body ? template : `eul-held-${i + 1}`;
-    const e = hero(id, h.name, h.plan, { summary: h.summary, body: h.body, player: h.player }, lib);
+    const p = asPlayed(h), template = TEMPLATE_KEY[h.key]?.[0], id = template && h.body ? template : `eul-held-${i + 1}`;
+    const e = hero(id, p.name, p.plan, { summary: p.summary, body: p.body, player: h.player?.trim() || undefined }, lib);
     e.data.inventory = gear(h.items, lib.ids, h.plan.weapons); e.data.coins = { gm: h.gold, sm: 0, km: 0 }; if (h.hp !== undefined) e.data.hp = h.hp;
     if (h.male) e.data.classes = e.data.classes.map((c) => ({ ...c, name: maleForm(c.name) }));
     return e;
   });
   const n = party.length, begun = s.scene > 0 || s.clues.length > 0, clues = new Set(s.clues), played = (id: string) => { const m = id.match(/^eul-szene-(\d)$/); return !!m && +m[1] < s.scene; }, late = SESSION[s.scene];
-  const names = s.heroes.map((h) => h.player).filter((x): x is string => !!x);
+  const names = s.heroes.map((h) => h.player?.trim()).filter((x): x is string => !!x);
   const out = rows.filter((e) => !old.has(e.id)).map((e): Entity<any> => {
     const d = (patch: Record<string, any>, more: Partial<Entity<any>> = {}) => ({ ...e, ...more, data: { ...e.data, ...patch } });
     if (e.kind === 'campaign') return d({ party: party.map((h) => h.id), partySize: n, time: TIMES[s.scene], progress: Math.round((s.scene / 8) * 100), ...(begun ? { currentSceneId: `eul-szene-${s.scene}`, locationId: rows.find((x) => x.id === `eul-szene-${s.scene}`)!.data.placeId } : {}) });

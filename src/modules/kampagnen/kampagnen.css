@@ -54,6 +54,9 @@ h3.geaendert { color: var(--gold); } h3.neu { color: var(--gut); } h3.weg { colo
 @media (max-width: 900px) { .kampagnen-spalten, .kampagnen-spalten.gleich { grid-template-columns: minmax(0, 1fr); } .kampagnen-held > .kampagnen-bild::after { background: linear-gradient(0deg, rgba(8, 5, 16, .93) 45%, rgba(8, 5, 16, .15)); } }
 @media (max-width: 560px) { .kampagnen-wahl { grid-template-columns: repeat(2, 1fr); } .kampagnen-eingabe { flex-direction: column; } .aenderung-felder dd { grid-template-columns: 1fr; } .kampagnen-tp { width: 78px; } }
 .kampagnen-stand { display: grid; gap: 10px; } .kampagnen-stand h3 { font-family: var(--schrift-titel); font-size: 23px; font-weight: 540; margin: 10px 0 0; } .kampagnen-stand p { margin: 0; } .kampagnen-stand ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }
-.kampagnen-stand .kampagnen-gruppe { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; } .kampagnen-gruppe li { display: grid; border-bottom: 1px solid var(--linie); padding-bottom: 6px; } .kampagnen-gruppe b { font-family: var(--schrift-lesen); font-size: 18px; } .kampagnen-gruppe span { color: var(--text-2); font-size: 15px; }
+.kampagnen-stand .kampagnen-namen { list-style: none; padding: 0; display: grid; gap: 14px; }
+.kampagnen-namen li { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; border-bottom: 1px solid var(--linie); padding-bottom: 14px; }
+.kampagnen-namen li > div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .kampagnen-namen b { font-family: var(--schrift-lesen); font-size: 18px; } .kampagnen-namen li > div > span { color: var(--text-2); font-size: 15px; } .kampagnen-namen .segment { margin-left: auto; }
+.kampagnen-verwaist { color: var(--text-2); }
 .kampagnen-fehler { margin: 12px 0 0; color: color-mix(in srgb, var(--blut) 65%, var(--text)); }
 .kampagnen-fund { border-left: 3px solid var(--gold); padding: 4px 0 4px 16px; display: grid; gap: 4px; } .kampagnen-fund h3 { font-family: var(--schrift-titel); font-size: 23px; font-weight: 540; margin: 0; } .kampagnen-fund p { margin: 0; }

@@ -51,7 +51,7 @@ export default async ({ open, ok }) => {
   const input = page.getByLabel('Projektdatei wählen');
   await input.setInputFiles({ name: 'falsch.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') }); await page.getByRole('alert').waitFor(); ok(true, 'Eine falsche Datei wird mit einem klaren Satz abgelehnt');
   await input.setInputFiles(fileURLToPath(new URL('./eulenbach-spielstand.json', import.meta.url))); await page.getByRole('heading', { name: 'Kommt mit' }).waitFor(); await t.shot('vorschau');
-  const text = await page.getByRole('dialog').innerText(); ok(text.includes('Funkel') && text.includes('gespielt von Kim') && text.includes('Szene „Snirk“'), 'Die Vorschau nennt Gruppe und Stand');
+  const text = await page.getByRole('dialog').innerText(); ok((await page.getByLabel('Name: Magierin 1').inputValue()) === 'Funkel' && (await page.getByLabel('Gespielt von: Magierin 1').inputValue()) === 'Kim' && text.includes('Szene „Snirk“'), 'Die Vorschau nennt Gruppe und Stand');
   await page.getByRole('button', { name: 'So übernehmen' }).click(); await page.getByText('Euer Spielstand ist da').first().waitFor({ timeout: 90000 });
   const got = await page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const c = await db.entities.get(location.hash.split('/')[3]); const h = await db.entities.bulkGet(c.data.party), s = await db.entities.get(c.data.currentSceneId); return { id: c.id, names: h.map((x) => x.name), linked: h.every((x) => x.data.inventory.some((i) => i.itemId) && x.image), scene: s.name, gold: h[2].data.coins.gm }; });
   ok(got.id !== 'eul-kampagne' && got.names.join() === 'Funkel,Magierin 2,Ronja,Schurkin', 'Die Gruppe kommt als eigene Kampagne, die erste bleibt'); ok(got.linked && got.scene === 'Snirk' && got.gold === 31, `Gold, Ausrüstung, Bilder und Szene stimmen (${got.scene}, ${got.gold} GM)`);
@@ -59,7 +59,7 @@ export default async ({ open, ok }) => {
   // the helper was played in this browser: its group is there without a file, own pictures too, and the helper stays as it is
   await page.evaluate(async () => {
     const put = (k, v) => localStorage.setItem(`eulenbach3-${k}`, JSON.stringify(v));
-    put('players', { Bardin: { hero: 'Lio', player: 'Test', g: 'm' }, Magierin: { hero: 'Mira', g: 'f' } }); put('scene', 3);
+    put('players', { Bardin: { hero: 'Lio', player: 'Test', g: 'm' }, 'Magierin 2': { hero: 'Mira', g: 'f' }, Druidin: { hero: 'Oda', player: 'Test 2' } }); put('scene', 3);
     const base = await new Promise((done) => { const r = indexedDB.open('eulenbach-v2', 1); r.onupgradeneeded = () => r.result.createObjectStore('blobs', { keyPath: 'id' }); r.onsuccess = () => done(r.result); });
     const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 40, 40); const blob = await new Promise((d) => c.toBlob(d));
     await new Promise((done) => { const x = base.transaction('blobs', 'readwrite'); x.objectStore('blobs').put({ id: 'b1', kind: 'image', name: 'Eigener Turm', size: blob.size, blob }); x.oncomplete = done; }); base.close();
@@ -68,11 +68,19 @@ export default async ({ open, ok }) => {
   await go('#/m/kampagnen'); await page.getByRole('button', { name: 'Die Laterne von Eulenbach' }).last().click(); await page.getByText('Eure Gruppe ist schon da').waitFor(); await t.shot('gefunden');
   ok((await page.locator('.kampagnen-fund').innerText()).includes('Mira'), 'Die Gruppe aus dem DM-Helfer wird im selben Browser gefunden');
   await page.getByRole('button', { name: 'Eure Gruppe laden' }).click(); await page.getByRole('heading', { name: 'Kommt mit' }).waitFor(); ok((await page.getByRole('dialog').innerText()).includes('1 eigenes Bild'), 'Eigene Bilder kommen mit');
-  ok((await page.locator('.kampagnen-gruppe li', { hasText: 'Lio' }).innerText()).includes('Barde, Mensch'), 'Die Vorschau nennt Lio einen Barden');
+  ok((await page.locator('.kampagnen-namen li').nth(3).innerText()).includes('Barde'), 'Die Vorschau nennt Lio einen Barden');
+  ok((await page.getByLabel('Name: Magierin').inputValue()) === 'Mira', 'Ein Name findet nach dem Umstellen der Gruppe zurück'); ok((await page.locator('.kampagnen-verwaist').innerText()).includes('Oda (Druidin)'), 'Namen ohne Platz werden genannt');
+  await page.getByLabel('Name: Kämpferin').fill('Oda'); await page.getByLabel('Name: Kämpferin').blur(); await page.waitForTimeout(200); ok((await page.getByLabel('Gespielt von: Kämpferin').inputValue()) === 'Test 2', 'Ein vorgeschlagener Name bringt mit, wer spielt'); ok((await page.locator('.kampagnen-verwaist').count()) === 0, 'Ein vergebener Name gilt nicht mehr als übrig');
+  await page.locator('.kampagnen-namen li').nth(1).getByRole('button', { name: 'Held', exact: true }).click(); await page.getByLabel('Name: Schurke').fill('Fips'); await t.shot('namen');
+  await page.setViewportSize({ width: 400, height: 860 }); await page.waitForTimeout(300); ok(await page.evaluate(() => { const d = document.querySelector('[role=dialog]'); return document.documentElement.scrollWidth <= 401 && [...d.querySelectorAll('*')].every((x) => x.getBoundingClientRect().right <= 401); }), 'Die Namensliste passt auf 400 Pixel'); await t.shot('namen-schmal'); await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'So übernehmen' }).click(); await page.waitForFunction(() => /m\/kampagnen\/.+/.test(location.hash), null, { timeout: 90000 }); await page.waitForTimeout(800);
   const group = await page.evaluate(async () => { const { db } = await import('/src/core/db.ts'); const c = await db.entities.get(location.hash.split('/')[3]), h = await db.entities.bulkGet(c.data.party); return h.map((x) => `${x.name}: ${x.data.classes[0].name}`).join(); });
-  ok(group === 'Kämpferin: Kämpferin,Schurkin: Schurkin,Mira: Magierin,Lio: Barde,Waldläuferin: Waldläuferin', `Namen und Heldenform stimmen (${group})`);
+  ok(group === 'Oda: Kämpferin,Fips: Schurke,Mira: Magierin,Lio: Barde,Waldläuferin: Waldläuferin', `Namen und Heldenform stimmen (${group})`);
   ok(before === await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('eulenbach3')).sort())), 'Der DM-Helfer bleibt, wie er ist'); await t.shot('gruppe');
+  // names of a group that is already there, all in one place
+  await go('#/m/charaktere'); await page.getByRole('button', { name: 'Namen eintragen' }).click(); const field = page.locator('.cb-namen li').first().getByLabel(/^Name/), was = await field.inputValue();
+  await field.fill('Neuname'); await page.locator('.cb-namen li').first().getByLabel(/^Gespielt/).fill('Test 3'); await page.waitForTimeout(700); await t.shot('namen-spaeter'); await page.getByRole('button', { name: 'Fertig' }).click(); await page.waitForTimeout(300);
+  ok(await page.locator('.cb-halle h2', { hasText: 'Neuname' }).isVisible() && !(await page.locator('.cb-halle h2', { hasText: was }).count()), 'Namen lassen sich auch später alle auf einmal eintragen');
   await page.setViewportSize({ width: 400, height: 860 }); await go('#/m/kampagnen'); await page.getByRole('button', { name: 'Die Laterne von Eulenbach' }).last().click(); await page.waitForTimeout(500);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= 401), 'Passt auf 400 Pixel'); await t.shot('schmal');
 };

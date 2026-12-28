@@ -65,7 +65,7 @@ export function Field({ label, hint, children, className, style }: { label: Reac
   return <label className={cx('feld', className)} style={style}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 type Text = { value: string | undefined; onChange: (v: string) => void; placeholder?: string; className?: string; style?: CSSProperties; id?: string; disabled?: boolean; autoFocus?: boolean; 'aria-label'?: string; onKeyDown?: (e: React.KeyboardEvent<any>) => void; maxLength?: number };
-export function TextInput({ value, onChange, className, type = 'text', wait, ...p }: Text & { type?: string; wait?: number }) {
+export function TextInput({ value, onChange, className, type = 'text', wait, ...p }: Text & { type?: string; wait?: number; list?: string }) {
   const [v, set, flush] = useDraft(value ?? '', onChange, wait);
   return <input {...p} type={type} className={cx('eingabe', className)} value={v} onChange={(e) => set(e.target.value)} onBlur={flush} onKeyDown={(e) => { if (e.key === 'Enter') flush(); p.onKeyDown?.(e); }} />;
 }

@@ -18,7 +18,7 @@ export function findStand(ls = saved()): Stand | null {
   if (!Object.keys(ls).length) return null;
   const s = project(ls);
   let own = false; try { own = !!JSON.parse(ls[`${PREFIX}roster`] ?? 'null')?.on; } catch { /* broken entry */ }
-  return own || s.scene > 0 || s.clues.length > 0 || Object.keys(s.notes).some((k) => s.notes[k].sum || s.notes[k].rest.length) || s.heroes.some((h) => h.named || h.player) ? s : null;
+  return own || s.scene > 0 || s.clues.length > 0 || Object.keys(s.notes).some((k) => s.notes[k].sum || s.notes[k].rest.length) || s.lost.length > 0 || s.heroes.some((h) => h.given || h.player) ? s : null;
 }
 
 /** Own pictures and sounds of the helper. A database that is not there is not created. */
