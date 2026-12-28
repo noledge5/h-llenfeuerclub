@@ -9,6 +9,7 @@ import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks
 import { moduleHref, navigate } from '@/core/router';
 import { toast } from '@/core/store';
 import type { Entity, RuleProfile } from '@/core/types';
+import Faces from '~icons/lucide/scan-face';
 import { Button, Chip, EmptyState, LinkButton, Markdown, Page, PageHead, Panel, kindInfo } from '@/ui';
 import { updateEntity } from '@/core/db';
 import { quickStart, summaryOf } from './bauen';
@@ -50,7 +51,7 @@ function Hall({ rules, party }: { rules: RuleProfile; party: string[] }) {
   const member = (id: string) => party.includes(id);
   const toggle = (id: string) => campaign && updateEntity<'campaign'>(campaign.id, (c) => { const p = c.data.party ?? []; c.data.party = p.includes(id) ? p.filter((x) => x !== id) : [...p, id]; });
   return <Page>
-    <PageHead title="Charakterbögen" icon={Helm} lead="Eure Heldinnen und Helden, fertig ausgerechnet." actions={<><LinkButton href="#/m/charaktere?ansicht=eigen" icon={Craft}>Eigene Regeln</LinkButton><LinkButton href="#/m/charaktere?neu=1" variant="haupt" icon={Plus}>Charakter erschaffen</LinkButton></>} />
+    <PageHead title="Charakterbögen" icon={Helm} lead="Eure Heldinnen und Helden, fertig ausgerechnet." actions={<><LinkButton href="#/m/medien/portraits" icon={Faces}>Porträts zuordnen</LinkButton><LinkButton href="#/m/charaktere?ansicht=eigen" icon={Craft}>Eigene Regeln</LinkButton><LinkButton href="#/m/charaktere?neu=1" variant="haupt" icon={Plus}>Charakter erschaffen</LinkButton></>} />
     {!!list?.length && <div className="cb-halle">{[...list].sort((a, b) => Number(member(b.id)) - Number(member(a.id)) || a.name.localeCompare(b.name, 'de')).map((h) => { const d = h.data, I = classIcon(d.classes?.[0]?.id); return <article key={h.id} style={{ '--klasse': classColor(d.classes?.[0]?.id) } as any}>
       <a href={moduleHref('charaktere', h.id)}><Portrait hero={h as Hero} /><h2>{h.name}</h2><p>{summaryOf(d)}</p><div className="cb-hallewerte"><span><b>{d.hp}/{d.maxHp}</b> TP</span><span><b>{d.derived?.ac ?? 10}</b> RK</span><span><b>{d.derived?.passive ?? 10}</b> Wahrn.</span></div>{levelForXp(d.xp) > totalLevel(d) && <em>Bereit für Stufe {totalLevel(d) + 1}</em>}</a>
       {campaign && <button type="button" className="cb-dabei" aria-pressed={member(h.id)} onClick={() => void toggle(h.id)}><I aria-hidden />{member(h.id) ? 'In der Gruppe' : 'Nicht dabei'}</button>}

@@ -149,3 +149,6 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Ein Reich, das die Gruppe nicht kennt, erscheint bei ihr als freies Land. | Ein Loch mit Fragezeichen wäre schon ein Hinweis. |
 | 28.12.2026 | „Was könnte geschehen?“ schlägt aus Lage, Einfluss und Beziehungen der Fraktionen je einen Zug vor. Es rechnet mit Regeln, ohne Sprachmodell. | Die Welt lebt weiter, und die Spielleitung bleibt die Einzige, die etwas beschließt. |
 | 28.12.2026 | Die Beispielkampagne hat eine eigene Weltkarte mit Silberhaven, Aschbrück und den Südfürsten. | Den Wandel versteht man am schnellsten, wenn schon ein Krieg darin steckt. |
+| 28.12.2026 | Viele Porträts werden über den Dateinamen zugeordnet. Eindeutiges ist vorgewählt, Zweifel wartet, gespeichert wird erst auf Knopfdruck und mit einem gemeinsamen Rückgängig. | ComfyUI schreibt den Namen über `filename_prefix` in die Datei. Falsche Gesichter fallen sonst erst am Spieltisch auf. |
+| 28.12.2026 | Wer schon ein eigenes Bild hat, behält es, bis die Spielleitung das neue auswählt. | Ein zweiter Import soll nichts überschreiben, was schon passt. |
+| 28.12.2026 | Heißen eine Person und eine Bestie der Kampagne gleich, bekommen beide das Bild, abschaltbar. | Snirk ist beides, und im Kampf soll er aussehen wie im Gespräch. |

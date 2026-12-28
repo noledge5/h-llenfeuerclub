@@ -16,6 +16,7 @@ export default async ({ open, ok }) => {
   await p.locator('.md-bild', { hasText: 'Höhle' }).click();
   await p.getByLabel('Ordner', { exact: true }).last().fill('Karten'); await p.keyboard.press('Enter');
   await p.getByLabel('Lizenz', { exact: true }).fill('Selbst gemacht'); await p.keyboard.press('Enter');
+  await p.getByLabel('Person, Monster oder Charakter suchen').fill('Schreckenswolf'); await p.locator('.schublade .eintrag', { hasText: 'Schreckenswolf' }).first().click(); await p.waitForTimeout(700); ok(await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'), e = (await db.entities.where('kind').equals('monster').toArray()).find((x) => x.name === 'Schreckenswolf'); return !!e.data.face && e.image !== e.data.face; }), 'Als Porträt vergeben: ganzes Bild und Gesicht'); if (await p.locator('.schublade').count() === 0) await p.locator('.md-bild', { hasText: 'Höhle' }).click();
   await p.getByRole('button', { name: 'Als Karte' }).click(); await p.waitForTimeout(400); await t.shot('detail');
   ok(await p.locator('.md-ordner', { hasText: 'Karten' }).count() === 1, 'Ordner entsteht');
   await p.getByRole('button', { name: 'Karte anlegen' }).click(); await p.waitForTimeout(900);

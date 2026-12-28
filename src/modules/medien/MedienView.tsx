@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAsset, useAssets, useAssetUrl } from '@/core/assets';
-import { createEntity, db, updateEntity } from '@/core/db';
+import { createEntity, db } from '@/core/db';
 import { useCampaignId } from '@/core/hooks';
+import { setPortrait } from '@/core/portrait';
 import type { ModuleViewProps } from '@/core/registry';
 import { navigate, openEntity } from '@/core/router';
 import { setStage } from '@/core/stage';
@@ -19,6 +20,7 @@ import Star from '~icons/lucide/star';
 import Trash from '~icons/lucide/trash';
 import Copyright from '~icons/lucide/copyright';
 import Twins from '~icons/lucide/copy-check';
+import Faces from '~icons/lucide/scan-face';
 import Shrink from '~icons/lucide/shrink';
 import Swap from '~icons/lucide/replace';
 import Save from '~icons/lucide/download';
@@ -26,6 +28,7 @@ import MapIcon from '~icons/lucide/map';
 import Screen from '~icons/lucide/monitor-up';
 import Doc from '~icons/lucide/file-text';
 import { Credits } from './Credits';
+import { Portraits } from './Portraits';
 import { type Found, fromDrop, fromInput, importFiles, lookOf, removeAsset, shrinkAsset, swapAsset } from './files';
 import { duplicateGroups, formatSize, guessCols, mapGrid, type MediaKind, mediaKind, usageOf } from './usage';
 import './medien.css';
@@ -33,7 +36,7 @@ import './medien.css';
 const LICENSES = ['Selbst gemacht', 'Gemeinfrei (CC0)', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'Gekauft', 'Nur für unsere Runde'];
 type Filter = 'alle' | MediaKind | 'favorit' | 'ohne-lizenz' | 'unbenutzt';
 
-export default function MedienView({ id }: ModuleViewProps) { return id === 'quellen' ? <Credits /> : <Library openId={id} />; }
+export default function MedienView({ id }: ModuleViewProps) { return id === 'quellen' ? <Credits /> : id === 'portraits' ? <Portraits /> : <Library openId={id} />; }
 
 function Library({ openId }: { openId?: Id }) {
   const all = useAssets(), entities = useLiveQuery(() => db.entities.toArray()), usage = useMemo(() => usageOf((all ?? []).map((a) => a.id), entities ?? []), [all, entities]);
@@ -65,7 +68,7 @@ function Library({ openId }: { openId?: Id }) {
     setTwins((t) => t?.filter((y) => y !== g) ?? null); toast(`Zusammengelegt zu „${l[0].name}“`, { tone: 'gut' });
   };
   return <div className={`md-flaeche${over ? ' offen' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); void fromDrop(e.dataTransfer).then(take); }}><Page>
-    <PageHead icon={Camera} title="Medien" lead="Bilder, Klänge und Dokumente für alle Kampagnen" actions={<><LinkButton href="#/m/medien/quellen" icon={Copyright}>Quellen und Lizenzen</LinkButton><Button icon={FolderUp} onClick={() => dir.current?.click()}>Ordner</Button><Button variant="haupt" icon={Upload} onClick={() => files.current?.click()}>Dateien aufnehmen</Button></>} />
+    <PageHead icon={Camera} title="Medien" lead="Bilder, Klänge und Dokumente für alle Kampagnen" actions={<><LinkButton href="#/m/medien/quellen" icon={Copyright}>Quellen und Lizenzen</LinkButton><LinkButton href="#/m/medien/portraits" icon={Faces}>Porträts zuordnen</LinkButton><Button icon={FolderUp} onClick={() => dir.current?.click()}>Ordner</Button><Button variant="haupt" icon={Upload} onClick={() => files.current?.click()}>Dateien aufnehmen</Button></>} />
     <input ref={files} type="file" multiple className="sr" tabIndex={-1} aria-label="Dateien wählen" onChange={pick} /><input ref={dir} type="file" multiple className="sr" tabIndex={-1} aria-label="Ordner wählen" onChange={pick} {...({ webkitdirectory: '' } as any)} />
     {busy && <div role="status"><p>{busy[0]} von {busy[1]} Dateien</p><Meter value={busy[0]} max={busy[1]} label="Import" /></div>}
     {all && !all.length ? <EmptyState icon={Camera} title="Noch keine Dateien" action={<Button variant="haupt" icon={Upload} onClick={() => files.current?.click()}>Dateien aufnehmen</Button>}>Zieh Bilder, Musik oder ganze Ordner hierher. Alles bleibt auf diesem Gerät.</EmptyState> : <div className="md-regal">
@@ -107,7 +110,7 @@ function Details({ a, used }: { a: Asset; used: Entity<any>[] }) {
     <div className="reihe"><Chip>{formatSize(a.size)}</Chip>{a.w && <Chip>{a.w} × {a.h} Pixel</Chip>}<Chip>{a.type.split('/')[1] || 'Datei'}</Chip><IconButton icon={Star} label={a.favorite ? 'Kein Favorit mehr' : 'Favorit'} pressed={!!a.favorite} onClick={() => set({ favorite: !a.favorite })} /></div>
     {kind === 'bild' && <div className="stapel"><div className="reihe"><Button icon={Screen} onClick={() => { void setStage({ mode: 'bild', assetId: a.id, entityId: null, title: undefined, text: undefined, camera: null }); toast('Die Gruppe sieht das Bild', { tone: 'gut' }); }}>Zeigen</Button>{g && <Button icon={MapIcon} pressed={asMap} onClick={() => setAsMap(!asMap)}>Als Karte</Button>}<Button icon={Papers} onClick={async () => { const e = await createEntity('handout', { name: a.name, campaignId: cid, data: { style: 'bild', form: 'blatt', text: '', picture: a.id } }); void openEntity(e.id); }}>Als Handout</Button></div>
       {asMap && g && <div className="md-kasten"><p>Zähl die Felder von links nach rechts. Das Gitter im Bild zeigt, ob es passt.</p><div className="reihe"><NumberInput label="Felder in der Breite" value={cols} min={1} max={200} onChange={setCols} /><span>{g.w} × {Math.round(g.h)} Felder, {Math.round(g.w * 1.5)} m breit</span></div><Button variant="haupt" onClick={async () => { const e = await createEntity('map', { name: a.name, campaignId: cid, image: a.id, data: { ...g, background: { assetId: a.id } } }); void openEntity(e.id); }}>Karte anlegen</Button></div>}
-      <Field label="Als Porträt und Figur geben an"><EntityPicker kind={FIGURES as any} placeholder="Person, Monster oder Charakter suchen" allowCreate={false} onChange={async (id, e) => { if (!id) return; await updateEntity(id, { image: a.id }); toast(`${e?.name} trägt jetzt dieses Bild`, { tone: 'gut' }); }} /></Field></div>}
+      <Field label="Als Porträt und Figur geben an"><EntityPicker kind={FIGURES as any} placeholder="Person, Monster oder Charakter suchen" allowCreate={false} onChange={async (id, e) => { if (!id) return; try { const undo = await setPortrait(id, a.blob); toast(`${e?.name} trägt jetzt dieses Bild`, { tone: 'gut', action: { label: 'Rückgängig', run: () => void undo() } }); } catch { toast('Das Bild ließ sich nicht übernehmen', { tone: 'gefahr' }); } }} /></Field></div>}
     <Field label="Name"><TextInput value={a.name} onChange={(name) => { if (name.trim()) set({ name: name.trim() }); }} /></Field>
     <SuggestInput label="Ordner" list="md-ordner" value={a.folder} placeholder="Karten/Dungeons" onChange={(v) => set({ folder: v || undefined })} />
     <div className="feld"><span>Schlagwörter</span><TagsInput value={a.tags} onChange={(tags) => set({ tags })} /></div>

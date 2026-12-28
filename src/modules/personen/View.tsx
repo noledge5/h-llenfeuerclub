@@ -4,7 +4,8 @@ import { useCampaign, useCampaignId, useEntities, useSetting } from '@/core/hook
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
 import type { Entity } from '@/core/types';
-import { Button, EmptyState, Page, PageHead, SearchInput, Segmented, Select, Toggle } from '@/ui';
+import Faces from '~icons/lucide/scan-face';
+import { Button, EmptyState, LinkButton, Page, PageHead, SearchInput, Segmented, Select, Toggle } from '@/ui';
 import People from '~icons/game-icons/cowled';
 import Dice from '~icons/game-icons/rolling-dices';
 import Plus from '~icons/lucide/plus';
@@ -48,7 +49,7 @@ function Gallery({ random }: { random: boolean }) {
   const add = async () => navigate(`m/personen/${(await createEntity('npc', { name: 'Neue Person', campaignId: cid })).id}`);
   const close = () => navigate('m/personen', true);
   return <Page>
-    <PageHead icon={People} title="Personen" lead="Wer in deiner Welt lebt, was sie wollen und was sie verbergen" actions={<><Button icon={Plus} onClick={add}>Neue Person</Button><Button variant="haupt" icon={Dice} onClick={() => navigate('m/personen?zufall=1')}>Zufällige Person</Button></>} />
+    <PageHead icon={People} title="Personen" lead="Wer in deiner Welt lebt, was sie wollen und was sie verbergen" actions={<><LinkButton icon={Faces} href="#/m/medien/portraits">Porträts zuordnen</LinkButton><Button icon={Plus} onClick={add}>Neue Person</Button><Button variant="haupt" icon={Dice} onClick={() => navigate('m/personen?zufall=1')}>Zufällige Person</Button></>} />
     <Proposals />
     {!!all?.length && <div className="personen-filter"><SearchInput value={q} onChange={setQ} placeholder="Name, Beruf, Schlagwort" />
       <Select label="Ort" value={place} onChange={setPlace} empty="Alle Orte" options={places.map((p) => ({ value: p.id, label: p.name }))} /><Select label="Fraktion" value={fac} onChange={setFac} empty="Alle Fraktionen" options={factions.map((f) => ({ value: f.id, label: f.name }))} />

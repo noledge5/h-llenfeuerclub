@@ -88,6 +88,12 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Die Bühne steht dabei auf `mode: 'welt'` mit `welt: { mapId, stand }`. `stage.mapId` bleibt die Karte des Spieltischs.
 - `publicWorld()` gibt nur geschehene, nicht geheime Stände heraus. Unbekannte Reiche werden aus dem Raster geschnitten und sehen aus wie freies Land.
 
+## Viele Porträts auf einmal
+
+- `medien/zuordnen.ts` rät aus Datei- und Ordnernamen, wen ein Bild zeigt (`matcher`), reine Rechnung ohne Bilder. „sicher“ heißt: genau eine Figur passt deutlich besser als alle anderen.
+- `medien/stapel.ts` hält den Stapel außerhalb der Seite, damit ein Seitenwechsel nichts verliert. Gespeichert wird nur über `setPortrait()`, dadurch gelten Ausschnitt, Marken und das Entfernen des Prompts wie beim einzelnen Bild.
+- `#/m/medien/portraits` ist die Seite dazu. Andere Module verlinken nur dorthin.
+
 ## Eigene Regeln
 
 Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Einträge der Arten `class`, `species`, `background` und `feat` mit `data.own: true` (Unterklasse: `class` mit `data.parent`). `charaktere/daten/eigene.ts` übersetzt sie in dieselbe Form wie die SRD-Tabellen und hält sie in `OWN` bereit, `charaktere/eigen.ts` zieht bestehende Bögen nach. Wer Regeln nachschlägt, nimmt `classRule`, `speciesRule`, `featRule` und bekommt beides. Nachgeschlagen wird über die ID, nie über den Namen.

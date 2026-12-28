@@ -13,6 +13,7 @@ import Pin from '~icons/lucide/pin';
 import Plus from '~icons/lucide/plus';
 import Scale from '~icons/lucide/chevrons-up-down';
 import Star from '~icons/lucide/star';
+import Faces from '~icons/lucide/scan-face';
 import Text from '~icons/lucide/clipboard-paste';
 import Trash from '~icons/lucide/trash-2';
 import { useAssetUrl } from '@/core/assets';
@@ -100,7 +101,7 @@ function Stage({ m, edit }: { m: Monster; edit?: boolean }) {
 }
 function Welcome({ count, featured, onRandom, onNew, onText }: { count: number; featured?: Monster; onRandom: () => void; onNew: () => void; onText: () => void }) {
   return <div className="best-detail">{featured && <a href={moduleHref('bestiarium', featured.id)} style={{ textDecoration: 'none' }} aria-label={`Monster des Tages: ${featured.name}`}><Stage m={featured} /></a>}
-    <div className="best-leiste"><Button variant="haupt" icon={DiceIcon} onClick={onRandom}>Zufallsmonster</Button><Button icon={Plus} onClick={onNew}>Neues Monster</Button><Button icon={Text} onClick={onText}>Statblock einlesen</Button></div>
+    <div className="best-leiste"><Button variant="haupt" icon={DiceIcon} onClick={onRandom}>Zufallsmonster</Button><Button icon={Plus} onClick={onNew}>Neues Monster</Button><Button icon={Text} onClick={onText}>Statblock einlesen</Button><LinkButton icon={Faces} href="#/m/medien/portraits">Porträts zuordnen</LinkButton></div>
     <p className="best-quelle">{count} Monster stehen bereit. Oben siehst Du das Monster des Tages, links suchst Du gezielt.</p>
   </div>;
 }
