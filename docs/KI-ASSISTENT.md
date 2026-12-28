@@ -1,6 +1,6 @@
 # KI-Assistent: Plan
 
-Stand 28.12.2026. Noch nichts davon ist gebaut. Wünsche: [ANLEITUNG.md](ANLEITUNG.md), Abschnitte 26 und 33 („Kampagnengedächtnis“).
+Stand 28.12.2026. Stufe 1 ist gebaut (Modul `gedaechtnis`), alles mit KI noch nicht. Wünsche: [ANLEITUNG.md](ANLEITUNG.md), Abschnitte 26 und 33 („Kampagnengedächtnis“).
 
 ## Kurz gesagt
 
@@ -53,9 +53,9 @@ Gerechnet mit den [Preisen vom 28.12.2026](https://platform.claude.com/docs/en/a
 
 ## Was er kann
 
-### Stufe 1: Kampagnengedächtnis (ohne KI)
+### Stufe 1: Kampagnengedächtnis (ohne KI), gebaut
 
-- **Offene Fäden:** Quests ohne Fortschritt, Szenen mit losem Ende, nie eingelöste Hinweise, unbeantwortete Nachrichten.
+- **Offene Fäden:** Quests ohne Fortschritt, Szenen mit losem Ende, nie eingelöste Hinweise.
 - **Widersprüche:** Verstorbene, die noch Aufträge geben. Personen an zwei Orten. Ereignisse in falscher Reihenfolge. Fristen, die verstrichen sind.
 - **Vergessenes:** Wer seit drei Sitzungen nicht mehr vorkam, was die Gruppe versprochen hat.
 - **Fragen nach Namen:** „Wer war der Wirt in Rabengrund?“ über alle Einträge, Notizen und das Protokoll.

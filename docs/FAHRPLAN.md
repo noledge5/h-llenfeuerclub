@@ -43,7 +43,7 @@ Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann T
 | 9 | Klang und Effekte | `klang`, `effekte` | 7, 22 |
 | 10 | Automatik, Kettenreaktionen | `automatik` | 29 |
 | 11 | Weltsimulation, Wirtschaft | `reisen`, `handel`, `festungen`, `schiffe`, `zwischenzeit` | 17, 21, 28 |
-| 12 | KI-Assistent, Kampagnengedächtnis | `assistent` | 26, 33 |
+| 12 | Kampagnengedächtnis, KI-Assistent | `gedaechtnis`, `assistent` | 26, 33 |
 | 13 | 3D-Tisch und Miniaturen | `tisch3d` | 4, 5, 6, 33 |
 | 14 | Gemeinschaft und Erweiterungen | `gemeinschaft` | 32, 33 |
 
@@ -51,7 +51,7 @@ Die Phasen 1 bis 11 laufen parallel, weil alle Module denselben Vertrag nutzen (
 
 ## Stand am 28.12.2026
 
-38 Module sind gebaut: alle aus den Phasen 1 bis 11 und der 3D-Tisch (13). Versiegelt bleiben `assistent` und `gemeinschaft`.
+39 Module sind gebaut: alle aus den Phasen 1 bis 11, das Gedächtnis (12) und der 3D-Tisch (13). Versiegelt bleiben `assistent` und `gemeinschaft`.
 
 Bekannte Lücken in den fertigen Modulen:
 
@@ -99,3 +99,7 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Handys zeigen immer die flache Karte. | Akku und Übersicht. Außerdem bleibt die Kulisse damit auf dem Gerät der Spielleitung. |
 | 28.12.2026 | Auf langsamen Rechnern flackern Fackeln seltener, statt den Tisch zu bremsen. | Schulrechner haben oft keine Grafikkarte. |
 | 28.12.2026 | Eigene Modelle (STL, GLB) hängen an der Figur und nicht an der Karte. | Einmal zugeordnet, stehen sie auf jeder Karte. |
+| 28.12.2026 | Das Gedächtnis arbeitet nur mit Regeln, ohne Sprachmodell. | Jeder Fund ist nachvollziehbar, nichts verlässt das Gerät, und es kostet nichts. |
+| 28.12.2026 | Weggelegte Funde bleiben weg, solange ihr Anlass derselbe ist. Ein neuer Anlass meldet sich neu. | Sonst nervt das Gedächtnis oder verschweigt Neues. |
+| 28.12.2026 | Teilen sich zwei Personen einen Vornamen, zählt nur der volle Name. | Lieber einen Auftritt übersehen als einen falschen behaupten. |
+| 28.12.2026 | Unbeantwortete Nachrichten prüft das Gedächtnis nicht. | Die App speichert keine Nachrichten zwischen Spielenden und Personen. |

@@ -30,8 +30,11 @@ export function SearchPalette() {
       for (const c of m.create ?? []) if (s && `${c.label} neu anlegen`.toLowerCase().includes(s)) list.push({ key: `n${m.id}${c.label}`, title: c.label, sub: 'Neu anlegen', icon: Plus, run: async () => { const e = await createEntity(c.kind, { name: c.label, ...(c.init as any), campaignId }); location.hash = entityHref(e); }, score: score(c.label) + 2 });
     }
     for (const e of entities ?? []) list.push({ key: e.id, title: e.name, sub: `${kindInfo(e.kind).one}${e.summary ? `, ${e.summary}` : ''}`, icon: kindInfo(e.kind).icon, run: go(entityHref(e)), score: score(e.name) + (e.campaignId ? 6 : 0) + (e.favorite ? 4 : 0) });
+    // a whole question goes to the memory, which understands more than parts of words
+    const memory = MODULES.find((m) => m.id === 'gedaechtnis');
+    if (memory && campaignId && s.length > 2) list.push({ key: 'frage', title: `Das Gedächtnis fragen: ${q.trim()}`, sub: 'Sucht in allen Einträgen, Berichten und Geheimnissen', icon: memory.icon, run: go(moduleHref('gedaechtnis', undefined, { frage: q.trim() })), score: s.includes(' ') ? 30 : 0 });
     return list.sort((a, b) => b.score - a.score).slice(0, 40);
-  }, [entities, s, campaignId]);
+  }, [entities, s, q, campaignId]);
   if (!searchOpen) return null;
   const take = (h?: Hit) => { if (h) { setSearch(false); h.run(); } };
   return <Modal title="Suchen und springen" onClose={() => setSearch(false)} width={680}>
