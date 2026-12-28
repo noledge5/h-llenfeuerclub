@@ -9,7 +9,7 @@ import { CLASSES, gear, hero, heroFigure, plan, type Plan, sheetText, SPECIES, T
 
 /** Reads the project file of the old helper ("Projekt exportieren"). Pure, the file is never trusted. */
 const KEY = 'eulenbach3-', DATA_URL = /^data:(image|audio)\/[\w.+-]+[;,]/;
-export interface SavedHero { key: string; name: string; player?: string; summary: string; plan: Plan; body?: string; gold: number; items: string[]; hp?: number }
+export interface SavedHero { key: string; name: string; player?: string; summary: string; plan: Plan; body?: string; male?: boolean; named?: boolean; role?: string; gold: number; items: string[]; hp?: number }
 export interface Media { name: string; kind: string; data: string; size: number }
 export interface Stand { savedAt?: number; heroes: SavedHero[]; scene: number; clues: string[]; checks: number[]; notes: Record<string, { sum: string; rest: [string, string][] }>; log: { at: number; session: string; text: string }[]; flickers: number; twin: boolean; fighting?: string; media: Media[]; maps: number }
 
@@ -17,13 +17,16 @@ const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && 
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const num = (v: unknown, min: number, max: number, or: number) => { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isFinite(n) && v !== '' ? Math.min(max, Math.max(min, Math.round(n))) : or; };
+/** "Held oder Heldin" of the helper: the same words in the male form. */
+const MALE: Record<string, string> = { Kämpferin: 'Kämpfer', Schurkin: 'Schurke', Magierin: 'Magier', Bardin: 'Barde', Waldläuferin: 'Waldläufer', Barbarin: 'Barbar', Druidin: 'Druide', Hexenmeisterin: 'Hexenmeister', Klerikerin: 'Kleriker', Mönchin: 'Mönch', Paladinin: 'Paladin', Zauberin: 'Zauberer', Zwergin: 'Zwerg', Elfin: 'Elf', Hochelfin: 'Hochelf', Gnomin: 'Gnom', Waldgnomin: 'Waldgnom', Orkin: 'Ork', Tieflingin: 'Tiefling', Drachenblütige: 'Drachenblütiger', Soldatin: 'Soldat', Unterhalterin: 'Unterhalter', Bäuerin: 'Bauer', Scharlatanin: 'Scharlatan', Einsiedlerin: 'Einsiedler', Weise: 'Weiser', Vagabundin: 'Vagabund', Adlige: 'Adliger', Kriminelle: 'Krimineller', Händlerin: 'Händler', Akolythin: 'Akolyth' };
+export const maleForm = (t: string) => t.replace(/[A-Za-zÄÖÜäöüß]+/g, (w) => MALE[w] ?? w);
 const NOTES: [string, string][] = [['loot', 'Beute und Belohnungen'], ['open', 'Offene Spuren und Fragen'], ['fb', 'Was sagen die Kinder?'], ['next', 'Für nächstes Mal']];
 
 function heroesOf(get: (k: string) => unknown): SavedHero[] {
   const roster = obj(get('roster')), players = obj(get('players')), inv = obj(get('inv')), fight = arr(obj(get('combat')).list), list = arr(roster.list).filter((e) => CLASSES[e?.cls] && SPECIES[e?.sp]).slice(0, 12);
   const of = (key: string, p: Plan, summary: string, body?: string): SavedHero => {
-    const who = obj(players[key]), bag = obj(inv[key]), items = Array.isArray(bag.items) ? bag.items.map((x: unknown) => str(x, 120)).filter(Boolean).slice(0, 80) : p.items, c = fight.find((x) => x?.hero && (x.name === key || x.id === key));
-    return { key, name: str(who.hero, 60) || key, player: str(who.player, 60) || undefined, summary, plan: p, body, gold: num(bag.gold, 0, 1_000_000, p.gold), items, hp: c ? num(c.hp, 0, p.hp, p.hp) : undefined };
+    const who = obj(players[key]), male = who.g === 'm', form = male ? maleForm : (t: string) => t, bag = obj(inv[key]), items = Array.isArray(bag.items) ? bag.items.map((x: unknown) => str(x, 120)).filter(Boolean).slice(0, 80) : p.items, c = fight.find((x) => x?.hero && (x.name === key || x.id === key));
+    return { key, role: form(key), name: str(who.hero, 60) || form(key), player: str(who.player, 60) || undefined, summary: form(summary), male, named: !!str(who.hero, 60), plan: male ? { ...p, background: maleForm(p.background) } : p, body: male ? body?.replace(/^- ([^:\n]{1,39}):/gm, (_, a: string) => `- ${maleForm(a)}:`) : body, gold: num(bag.gold, 0, 1_000_000, p.gold), items, hp: c ? num(c.hp, 0, p.hp, p.hp) : undefined };
   };
   if (roster.on && list.length) {
     const total: Record<string, number> = {}, seen: Record<string, number> = {}; for (const e of list) total[e.cls] = (total[e.cls] ?? 0) + 1;
@@ -34,8 +37,12 @@ function heroesOf(get: (k: string) => unknown): SavedHero[] {
 }
 
 export function readStand(text: string): Stand {
-  let j: any; try { j = JSON.parse(text); } catch { throw new Error('Das ist keine Projektdatei aus dem DM-Helfer.'); }
-  if (obj(j).app !== 'eulenbach-dm-helfer') throw new Error('Das ist keine Projektdatei aus dem DM-Helfer. Du bekommst sie dort unter Vorbereiten mit „Projekt exportieren“.');
+  let j: unknown; try { j = JSON.parse(text); } catch { throw new Error('Das ist keine Projektdatei aus dem DM-Helfer.'); }
+  return readProject(j);
+}
+export function readProject(raw: unknown): Stand {
+  const j = obj(raw);
+  if (j.app !== 'eulenbach-dm-helfer') throw new Error('Das ist keine Projektdatei aus dem DM-Helfer. Du bekommst sie dort unter Vorbereiten mit „Projekt exportieren“.');
   const ls = obj(j.ls), get = (k: string): unknown => { try { return JSON.parse(ls[KEY + k]); } catch { return undefined; } };
   const fight = obj(get('combat')), lantern = obj(fight.lantern), clues = obj(get('clues')), checks = obj(get('check')), notes = obj(get('notes'));
   return {
@@ -58,6 +65,7 @@ export function applyStand(rows: Entity<any>[], s: Stand, lib: Library): Entity<
     const template = TEMPLATE_KEY[h.key]?.[0], id = template && h.body ? template : `eul-held-${i + 1}`;
     const e = hero(id, h.name, h.plan, { summary: h.summary, body: h.body, player: h.player }, lib);
     e.data.inventory = gear(h.items, lib.ids, h.plan.weapons); e.data.coins = { gm: h.gold, sm: 0, km: 0 }; if (h.hp !== undefined) e.data.hp = h.hp;
+    if (h.male) e.data.classes = e.data.classes.map((c) => ({ ...c, name: maleForm(c.name) }));
     return e;
   });
   const n = party.length, begun = s.scene > 0 || s.clues.length > 0, clues = new Set(s.clues), played = (id: string) => { const m = id.match(/^eul-szene-(\d)$/); return !!m && +m[1] < s.scene; }, late = SESSION[s.scene];
@@ -81,7 +89,7 @@ export function applyStand(rows: Entity<any>[], s: Stand, lib: Library): Entity<
     const mine = s.notes[k]?.rest ?? [], log = s.log.filter((l) => l.session === String(k)); if (!mine.length && !log.length) return [];
     return [make('note', `eul-notiz-sitzung-${k}`, { name: `Meine Notizen zu Sitzung ${k}`, tags: ['Aus dem DM-Helfer'], body: [...mine.map(([label, t]) => `## ${label}\n\n${t}`), ...(log.length ? [`## Logbuch\n\n${log.map((l) => `- ${l.at ? `${clock(l.at)}: ` : ''}${l.text}`).join('\n')}`] : [])].join('\n\n'), data: {}, links: [{ to: `eul-sitzung-${k}`, rel: 'Zu' }] })];
   });
-  return [...out, ...party, ...party.map((h, i) => heroFigure(h, i + 11)), ...notes];
+  return [...out, ...party, ...party.map((h, i) => heroFigure(h, i + 11, s.heroes[i].male)), ...notes];
 }
 
 /** What will be there afterwards, and what stays in the helper. For the preview. */

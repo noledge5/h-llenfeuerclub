@@ -52,10 +52,11 @@ export function plan(cls: string, sp: string, pack: 'A' | 'B'): Plan | null {
   return { cls, sp, background: C.bg, abilities: C.ab, ac, hp: C.hd + m[2] + (S.hpBonus ?? 0) + (feats.includes('zaeh') ? 2 : 0), feats: list, skills: extra ? [...C.skills, extra] : C.skills, expertise: C.expertise ?? [], spells: [...new Set([...C.cantrips, ...S.cantrips])].map((x): [string, number] => [SPELL[x] ?? x, 0]).concat((FIRST[cls] ?? []).map((x): [string, number] => [x, 1])), items: [...P.items, 'Schulabzeichen (Lehrling)'], weapons: P.weapons, gold: P.gold };
 }
 const HAIR = ['zopf', 'locken', 'lang', 'zoepfe', 'pferd', 'wellen', 'bob', 'dutt'];
+const HAIR_MALE = ['kurz', 'seite', 'wild', 'locken', 'wellen', 'stoppel'];
 /** A figure that carries what the sheet lists. The seed keeps the look of a class and species. */
-export function heroFigure(h: Entity<'character'>, seed: number) {
-  const design = designFromEquipment(randomDesign({ spezies: h.data.species, klasse: classRule(h.data.classes[0].id)!.name, seed }), h.data.inventory.map((i) => ({ ...i, item: undefined }) as any));
-  return make('figure', h.data.figureId!, { name: h.name, data: { design: { ...design, bart: 'keiner', frisur: HAIR[seed % HAIR.length], gesicht: 'oval', koerper: 'schmal', ausdruck: 'froh', pose: 'stand' } } });
+export function heroFigure(h: Entity<'character'>, seed: number, male = false) {
+  const hair = male ? HAIR_MALE : HAIR, design = designFromEquipment(randomDesign({ spezies: h.data.species, klasse: classRule(h.data.classes[0].id)!.name, seed }), h.data.inventory.map((i) => ({ ...i, item: undefined }) as any));
+  return make('figure', h.data.figureId!, { name: h.name, data: { design: { ...design, bart: 'keiner', frisur: hair[seed % hair.length], gesicht: male ? 'kantig' : 'oval', koerper: male ? 'sportlich' : 'schmal', ausdruck: 'froh', pose: 'stand' } } });
 }
 /** Character of this app. Where our rules count differently, the number of the helper wins. */
 export function hero(id: string, name: string, p: Plan, more: { summary?: string; body?: string; player?: string; tags?: string[] }, lib: { ids: ReadonlySet<string>; items: Entity<'item'>[]; spells: ReadonlySet<string> }): Entity<'character'> {

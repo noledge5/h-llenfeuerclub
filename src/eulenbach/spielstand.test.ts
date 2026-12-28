@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { EMPTY, eulenbachEntities } from './index';
+import { findStand } from './helfer';
 import { applyStand, readStand, summary } from './spielstand';
 
 const file = (ls: Record<string, unknown>, blobs: unknown[] = []) => JSON.stringify({ app: 'eulenbach-dm-helfer', v: 2, saved: '2026-12-01T18:00:00.000Z', ls: Object.fromEntries(Object.entries(ls).map(([k, v]) => [`eulenbach3-${k}`, JSON.stringify(v)])), blobs });
@@ -39,5 +40,18 @@ describe('save of the old helper', () => {
   it('an untouched save gives the untouched adventure', () => {
     const a = eulenbachEntities(EMPTY, 1), b = applyStand(eulenbachEntities(EMPTY, 1), readStand(file({})), EMPTY);
     expect(b.map((e) => e.id).sort()).toEqual(a.map((e) => e.id).sort()); expect(b.find((e) => e.id === 'eul-szene-1')!.data.done).toBe(false);
+  });
+  it('a hero comes as a hero, a heroine as a heroine', () => {
+    const s = readStand(file({ players: { Bardin: { hero: 'Lio', g: 'm' }, Kämpferin: { g: 'm' }, Magierin: { hero: 'Mira', g: 'f' } } })), rows = applyStand(eulenbachEntities(), s, EMPTY), by = (n: string) => rows.find((e) => e.kind === 'character' && e.name === n)!;
+    expect(s.heroes.map((h) => h.role)).toEqual(['Kämpfer', 'Schurkin', 'Magierin', 'Barde', 'Waldläuferin']);
+    expect(by('Lio').data.classes[0].name).toBe('Barde'); expect(by('Lio').summary).toMatch(/^Mensch · Akolyth ·/); expect(by('Kämpfer').summary).toMatch(/^Zwerg · Soldat ·/); expect(by('Kämpfer').body).toContain('- Zwerg:');
+    expect(by('Mira').data.classes[0].name).toBe('Magierin'); expect(by('Kämpfer').data.background).toBe('Soldat');
+    const look = (n: string) => rows.find((e) => e.id === by(n).data.figureId)!.data.design; expect(['zopf', 'zoepfe', 'pferd', 'dutt', 'bob']).not.toContain(look('Lio').frisur); expect(look('Lio').koerper).toBe('sportlich'); expect(look('Mira').koerper).toBe('schmal');
+  });
+  it('finds the group of the helper in the same browser, but not an empty helper', () => {
+    const ls = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`eulenbach3-${k}`, JSON.stringify(v)]));
+    expect(findStand({})).toBeNull(); expect(findStand(ls({ view: 'spielen', scene: 0, pv: false, players: {} }))).toBeNull(); expect(findStand({ 'eulenbach3-roster': '{kaputt' })).toBeNull();
+    expect(findStand(ls({ players: { Bardin: { hero: 'Lio' } } }))?.heroes.map((h) => h.name)).toContain('Lio'); expect(findStand(ls({ players: { Bardin: { hero: 'Bardin' } } }))).not.toBeNull();
+    expect(findStand(ls({ roster: { on: true, list: [{ cls: 'magierin', sp: 'gnomin', pack: 'A' }] } }))?.heroes).toHaveLength(1); expect(findStand(ls({ scene: 3 }))).not.toBeNull();
   });
 });
