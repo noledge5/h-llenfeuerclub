@@ -1,6 +1,7 @@
 import { saveAsset } from '@/core/assets';
 import { createEntity, db, newId } from '@/core/db';
-import type { Entity, Id, Light, MapData, MapObject, Pt, Token, Wall } from '@/core/types';
+import type { Entity, Id, Light, MapData, MapObject, Pt, Scenery, Token, Wall } from '@/core/types';
+import { T } from '@/modules/karteneditor/model';
 import { canvas, flagstones, grain, random, shade, stains, stone, stoneWalls } from './zeichnen';
 
 /** "Die Krypta unter der Kapelle": a handmade map, painted in code. */
@@ -92,6 +93,14 @@ function barrel(c: C, x: number, y: number) { const r = S * 0.36; c.save(); lift
 function crate(c: C, x: number, y: number, s: number, a: number) { c.save(); c.translate(x, y); c.rotate(a); c.save(); lift(c, 14, 7); c.fillStyle = '#93622f'; c.fillRect(-s / 2, -s / 2, s, s); c.restore(); c.strokeStyle = '#4d2a0e'; c.lineWidth = s * 0.1; c.strokeRect(-s * 0.45, -s * 0.45, s * 0.9, s * 0.9); c.beginPath(); c.moveTo(-s * 0.4, -s * 0.4); c.lineTo(s * 0.4, s * 0.4); c.stroke(); c.restore(); }
 function web(c: C, x: number, y: number, a: number, r: number) { c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = 'rgba(236,230,245,.42)'; c.lineWidth = 1.3; for (let i = 0; i < 5; i++) { const b = (i / 4) * (Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(b) * r, Math.sin(b) * r); c.stroke(); } for (let q = 1; q < 5; q++) { c.beginPath(); for (let i = 0; i < 5; i++) { const b = (i / 4) * (Math.PI / 2), d = (r * q) / 5; i ? c.quadraticCurveTo(Math.cos(b - 0.2) * d * 0.86, Math.sin(b - 0.2) * d * 0.86, Math.cos(b) * d, Math.sin(b) * d) : c.moveTo(d, 0); } c.stroke(); } c.restore(); }
 
+/** What the painting shows, once more as things for the 3D table. */
+const SCENERY: Scenery = {
+  theme: 'dungeon', base: T.fels, res: 1, rooms: ROOMS.map(([x, y, w, h]) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] as Pt[]),
+  pieces: [...PILLARS.map(([x, y]) => ({ t: 'saeule', x, y, r: 0, s: 1 })), ...TOMBS.map(([x, y]) => ({ t: 'sarkophag', x: x + 0.52, y: y + 0.97, r: 0, s: 1 })), ...TORCHES.map(([x, y]) => ({ t: 'fackel', x, y, r: 0, s: 1 })), { t: 'altar', x: 17, y: 4.25, r: 0, s: 1.35 },
+    { t: 'tisch', x: 27.5, y: 7.8, r: 0, s: 1.2 }, ...[[26, 7.8], [29, 7.8], [27.1, 6.8], [28, 8.8]].map(([x, y]) => ({ t: 'hocker', x, y, r: 0, s: 1 })), ...[[24.55, 5.6], [25.35, 5.55], [24.6, 6.4]].map(([x, y]) => ({ t: 'fass', x, y, r: 0, s: 1 })), { t: 'kiste', x: 30, y: 9.7, r: 6, s: 1 }, { t: 'kiste', x: 29.1, y: 10.2, r: -11, s: 0.8 },
+    { t: 'goldhaufen', x: 26.6, y: 2.3, r: 0, s: 1.35 }, { t: 'goldhaufen', x: 27.5, y: 2.5, r: 40, s: 1 }, { t: 'schaedel', x: 4.4, y: 14.2, r: 0, s: 1 }, { t: 'knochen', x: 7.8, y: 17.6, r: 30, s: 1.1 }, { t: 'knochen', x: 5.2, y: 17.2, r: 80, s: 1 }, { t: 'geroell', x: 21.2, y: 18.2, r: 0, s: 1 }, { t: 'geroell', x: 9.2, y: 18.3, r: 90, s: 0.8 }],
+};
+
 export async function createExampleMap(campaignId: Id | null): Promise<Entity<'map'>> {
   const wall = (a: Pt, b: Pt, kind: Wall['kind'] = 'wand', more: Partial<Wall> = {}): Wall => ({ id: newId(), a, b, kind, ...more });
   // the secret door sits in the wall line between guard room and passage
@@ -114,7 +123,7 @@ export async function createExampleMap(campaignId: Id | null): Promise<Entity<'m
   const tokens = [...heroes, foe(1, 15.5, 8.5), foe(2, 18.5, 8.5), foe(3, 6.5, 8.5), foe(4, 6.5, 16.5, true)];
   const object = (type: MapObject['type'], x: number, y: number, name: string, more: Partial<MapObject> = {}): MapObject => ({ id: newId(), type, x, y, name, ...more });
   const data: Partial<MapData> = {
-    type: 'dungeon', w: W, h: H, cell: S, grid: { type: 'quadrat', visible: true, unit: 1.5 }, background: { assetId: asset.id }, walls, lights, tokens, ambient: 0.05, vision: true, fog: { enabled: false, ops: [] },
+    type: 'dungeon', w: W, h: H, cell: S, scenery: SCENERY, grid: { type: 'quadrat', visible: true, unit: 1.5 }, background: { assetId: asset.id }, walls, lights, tokens, ambient: 0.05, vision: true, fog: { enabled: false, ops: [] },
     objects: [object('truhe', 28.5, 2.5, 'Schatztruhe', { state: 'zu', text: 'Hinter der Geheimtür. Bestimme selbst, was darin liegt.' }), object('falle', 17.5, 11.5, 'Druckplatte', { state: 'scharf', hidden: true, text: 'Unter dem Läufer. Pfeile aus den Säulen: GES-Rettungswurf SG 12, sonst 1W6 Stich.' }), object('hebel', 24.5, 9.5, 'Rostiger Hebel', { state: 'oben', text: 'Öffnet die Geheimtür in der Nordwand.' })],
     zones: [{ id: newId(), points: [[25, 14], [30, 14], [30, 18], [25, 18]], type: 'wasser', text: 'Hüfttiefes Wasser' }],
   };

@@ -16,8 +16,10 @@ export interface StageState {
   text?: string;
   showInitiative: boolean;
   showDice: boolean;
-  /** camera of the player view in cells; null = whole map */
-  camera?: { x: number; y: number; zoom: number } | null;
+  /** camera of the player view in cells; null = whole map. The rest is for the 3D view: degrees, no perspective, figure through whose eyes to look. */
+  camera?: { x: number; y: number; zoom: number; turn?: number; tilt?: number; flat?: boolean; eye?: Id | null } | null;
+  /** the map stands in space */
+  raum?: boolean;
   at: number;
 }
 export const STAGE_DEFAULT: StageState = { mode: 'titel', showInitiative: true, showDice: true, at: 0 };
@@ -54,6 +56,7 @@ export interface StageView {
   /** is it dark outside right now */
   night?: boolean;
   camera?: StageState['camera'];
+  raum?: boolean;
   combat: PublicCombat | null;
   roll: PublicRoll | null;
   at: number;
@@ -69,7 +72,7 @@ export function stageForPlayers(s: StageState, ctx: { campaign?: Entity<any>; en
   const name = s.title ?? (e && e.kind !== 'scene' && e.kind !== 'map' && e.kind !== 'encounter' ? e.name : undefined);
   switch (s.mode) {
     case 'titel': return { ...view, title: s.title ?? view.campaign.name, text: s.text ?? view.campaign.subtitle, image: s.assetId ?? c?.image };
-    case 'karte': return { ...view, mapId: s.mapId ?? null, title: s.title };
+    case 'karte': return { ...view, mapId: s.mapId ?? null, title: s.title, raum: !!s.raum };
     case 'bild': return { ...view, image: s.assetId ?? e?.image, title: s.title, text: s.text };
     case 'handout': {
       if (e?.kind === 'handout') return { ...view, title: name, image: s.assetId ?? e.image, handout: { ...handoutForPlayers(e.data), ...(s.text ? { text: s.text } : {}) } };

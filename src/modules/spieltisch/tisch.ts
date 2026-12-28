@@ -4,7 +4,7 @@ import { cellsIn, hits, outline, type Shape, type Template } from './flaechen';
 import { covered, paintFog, readExplored, SAMPLES, tracePolygon } from './nebel';
 import { cellAt, cellCenter, hexCenter, metres, neighbours, pathLength, reachable, snap, type DiagonalRule, type Reach } from './raster';
 import { blocked, DAYLIGHT, visibility, visibleFor, type Shine, type Viewer } from './sicht';
-import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, lookOf, NO_LOOK, OBJECTS, pill, rgb, rgba, SIDE, sprite, stains, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
+import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, lookOf, NO_LOOK, OBJECTS, pill as paintPill, rgb, rgba, SIDE, sprite, stains, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
 
 /** Screen px = (cell - camera) * zoom. */
 export interface Camera { x: number; y: number; zoom: number }
@@ -41,9 +41,29 @@ export interface TischEvents {
   ping?: (x: number, y: number) => void;
   hover?: (t: Token | null) => void;
 }
+/**
+ * A view that puts the table into space (3D). The table then paints its layers over the whole map, as textures for the view,
+ * and leaves camera, figures and labels to it. Tools, ways, sight and secrets work the same in both.
+ */
+export interface Space {
+  /** pixels per cell of the painted layers */
+  scale(m: MapData): number;
+  /** cell under the pointer */
+  locate(e: { clientX: number; clientY: number }): Pt;
+  /** after painting: which layers are new */
+  painted(d: Record<'ground' | 'figures' | 'light' | 'fog' | 'over', boolean>): void;
+  look(x: number, y: number, /** cells across the window */ across?: number): void;
+  fit(smooth: boolean): void;
+  zoomBy(k: number): void;
+  centre(): Pt;
+  ping(p: { x: number; y: number; color: string; by?: string }): void;
+  /** objects that the view builds itself */
+  builds(o: MapObject): boolean;
+}
+export interface Note { x: number; y: number; text: string; color: string }
 interface Ping { x: number; y: number; at: number; color: string; by?: string }
 type Drag =
-  | { k: 'pan'; x: number; y: number; cam: Camera; click?: () => void }
+  | { k: 'pan'; x: number; y: number; at: Pt; cam: Camera; click?: () => void }
   | { k: 'tokens'; lead: Token; grab: Pt; ids: Id[]; from: Map<Id, Pt>; marks: Pt[]; path: Pt[]; bad: boolean; moved: boolean; wish: Pt }
   | { k: 'box'; a: Pt; b: Pt; add: boolean }
   | { k: 'fog'; op: FogOp } | { k: 'wall'; a: Pt; b: Pt; moved: boolean } | { k: 'draw'; points: Pt[] } | { k: 'messen'; points: Pt[] }
@@ -103,11 +123,13 @@ export class Tisch {
   private pings: Ping[] = []; private active: Id | null = null; private reach: { key: string; cells: Reach[]; range: number } | null = null; private speed = 0;
   private drag: Drag | null = null; private chain: Pt[] = []; private mouse: Pt | null = null; private pointers = new Map<number, Pt>(); private hover: Id | null = null; private space = false;
   private seen = canvas(1, 1); private lit = canvas(1, 1); private manual = canvas(1, 1); private mist?: HTMLCanvasElement; private hatch = new Map<string, CanvasPattern>();
-  private off: (() => void)[] = []; private dead = false;
+  private off: (() => void)[] = []; private dead = false; private room?: Space;
+  /** short texts on the ground (distances, sizes). Only filled in space, the view shows them upright. */
+  notes: Note[] = [];
 
-  constructor(host: HTMLElement, o: { role: 'dm' | 'spieler'; characterId?: Id | null; interactive?: boolean; events: TischEvents; loadAsset: (id: Id) => Promise<string | undefined> }) {
-    this.host = host; this.role = o.role; this.character = o.characterId; this.interactive = o.interactive ?? true; this.ev = o.events; this.load = o.loadAsset;
-    const layer = (cls: string) => { const c = document.createElement('canvas'); c.className = `st-ebene ${cls}`; c.setAttribute('aria-hidden', 'true'); host.append(c); return c; };
+  constructor(host: HTMLElement, o: { role: 'dm' | 'spieler'; characterId?: Id | null; interactive?: boolean; events: TischEvents; loadAsset: (id: Id) => Promise<string | undefined>; space?: Space }) {
+    this.room = o.space; this.host = host; this.role = o.role; this.character = o.characterId; this.interactive = o.interactive ?? true; this.ev = o.events; this.load = o.loadAsset;
+    const layer = (cls: string) => { const c = document.createElement('canvas'); c.className = `st-ebene ${cls}`; c.setAttribute('aria-hidden', 'true'); if (!o.space) host.append(c); return c; };
     this.g = layer('st-boden'); this.f = layer('st-figuren'); this.l = layer('st-licht'); this.w = layer('st-glut'); this.n = layer('st-nebel'); this.o = layer('st-oben');
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host);
     const on = <K extends keyof HTMLElementEventMap>(t: K, f: (e: HTMLElementEventMap[K]) => void, opt?: AddEventListenerOptions) => { host.addEventListener(t, f as any, opt); this.off.push(() => host.removeEventListener(t, f as any)); };
@@ -137,7 +159,7 @@ export class Tisch {
     const back = `${m.background?.assetId ?? ''}|${m.w}|${m.h}`, plain = `${m.background?.color}|${m.type}|${solid}`;
     if (m.background?.assetId) { if (back !== this.backKey) { this.backKey = back; this.back = undefined; void this.picture(m.background.assetId).then((i) => { if (this.backKey === back) { this.back = i ?? ground(m); this.markAll(); } }); } }
     else if (this.backKey !== back + plain) { this.backKey = back + plain; this.back = ground(m); }
-    if (!old || old.w !== m.w || old.h !== m.h) { this.sizeWorld(); if (this.autoFit || !old) this.fit(false); }
+    if (!old || old.w !== m.w || old.h !== m.h) { this.sizeWorld(); if (this.room) this.fill(); if (this.autoFit || !old) this.fit(false); }
     this.reach = null;
     this.markAll();
   }
@@ -148,7 +170,7 @@ export class Tisch {
   setTool(t: Tool, s?: Partial<ToolSettings>) { if (t !== this.tool) { this.chain = []; this.drag = null; } this.tool = t; if (s) this.set = { ...this.set, ...s }; this.reach = null; this.host.dataset.werkzeug = t; this.mark('over', 'figures'); }
   select(ids: Id[]) { this.selection = new Set(ids); this.reach = null; this.mark('over', 'figures'); }
   setSpace(on: boolean) { this.space = on; this.host.classList.toggle('st-greift', on); }
-  ping(p: Omit<Ping, 'at'>) { const now = performance.now(); if (this.pings.some((q) => now - q.at < 500 && Math.hypot(q.x - p.x, q.y - p.y) < 0.2)) return; this.pings.push({ ...p, at: now }); this.mark('over'); }
+  ping(p: Omit<Ping, 'at'>) { if (this.room) { this.room.ping(p); return; } const now = performance.now(); if (this.pings.some((q) => now - q.at < 500 && Math.hypot(q.x - p.x, q.y - p.y) < 0.2)) return; this.pings.push({ ...p, at: now }); this.mark('over'); }
   /** Ends a chain of walls or a polygon. */
   finish() {
     const c = this.chain; this.chain = [];
@@ -164,12 +186,20 @@ export class Tisch {
 
   // ---------------------------------------------------------------- camera
   private resize() {
+    if (this.room) { if (this.map) this.fill(); return; }
     const r = this.host.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), had = this.W > 1;
     if (!r.width || !r.height) return;
     const mid = this.world(this.W / 2, this.H / 2);
     this.W = r.width; this.H = r.height;
     for (const c of [this.g, this.f, this.o]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); c.style.width = `${r.width}px`; c.style.height = `${r.height}px`; }
     if (this.map) { if (this.autoFit || !had) this.fit(false); else this.setCam({ ...this.cam, x: mid[0] - this.W / 2 / this.cam.zoom, y: mid[1] - this.H / 2 / this.cam.zoom }); }
+    this.markAll();
+  }
+  /** In space every layer covers the map exactly: one window as large as the map. */
+  private fill() {
+    const m = this.map!, k = this.room!.scale(m), W = Math.round(m.w * k), H = Math.round(m.h * k), half = Math.min(1, 1600 / Math.max(W, H));
+    this.cam = { x: 0, y: 0, zoom: k }; this.W = m.w * k; this.H = m.h * k;
+    if (this.g.width !== W || this.g.height !== H) { this.g.width = W; this.g.height = H; for (const c of [this.f, this.o]) { c.width = Math.round(W * half); c.height = Math.round(H * half); } }
     this.markAll();
   }
   private sizeWorld() {
@@ -179,6 +209,7 @@ export class Tisch {
   }
   world(x: number, y: number): Pt { return [x / this.cam.zoom + this.cam.x, y / this.cam.zoom + this.cam.y]; }
   private setCam(c: Camera) {
+    if (this.room) return;
     const m = this.map, zoom = Math.max(4, Math.min(260, c.zoom));
     let { x, y } = c;
     // the map never leaves the window completely
@@ -190,13 +221,13 @@ export class Tisch {
   }
   setCamera(c: Camera) { this.autoFit = false; this.setCam(c); }
   fitCamera(): Camera { const m = this.map!, pad = this.role === 'spieler' ? 0.2 : 1.2, zoom = Math.min(this.W / (m.w + pad), this.H / (m.h + pad)); return { zoom, x: m.w / 2 - this.W / 2 / zoom, y: m.h / 2 - this.H / 2 / zoom }; }
-  fit(smooth = true) { if (!this.map) return; this.autoFit = true; if (smooth) this.fly(this.fitCamera()); else this.setCam(this.fitCamera()); }
+  fit(smooth = true) { if (!this.map) return; if (this.room) { this.autoFit = true; this.room.fit(smooth); return; } this.autoFit = true; if (smooth) this.fly(this.fitCamera()); else this.setCam(this.fitCamera()); }
   /** Smooth ride. x and y are the new centre. */
-  look(x: number, y: number, zoom = this.cam.zoom) { this.autoFit = false; this.fly({ zoom, x: x - this.W / 2 / zoom, y: y - this.H / 2 / zoom }); }
+  look(x: number, y: number, zoom = this.cam.zoom) { this.autoFit = false; if (this.room) { this.room.look(x, y, zoom === this.cam.zoom ? undefined : this.W / zoom); return; } this.fly({ zoom, x: x - this.W / 2 / zoom, y: y - this.H / 2 / zoom }); }
   private fly(to: Camera) { if (reduced()) { this.setCam(to); return; } this.flight = { from: this.cam, to, t0: performance.now() }; this.request(); }
-  zoomBy(k: number, sx = this.W / 2, sy = this.H / 2) { const [x, y] = this.world(sx, sy), zoom = Math.max(4, Math.min(260, this.cam.zoom * k)); this.autoFit = false; this.flight = undefined; this.setCam({ zoom, x: x - sx / zoom, y: y - sy / zoom }); }
-  centre(): Pt { return this.world(this.W / 2, this.H / 2); }
-  fromClient(x: number, y: number): Pt { const r = this.host.getBoundingClientRect(); return this.world(x - r.left, y - r.top); }
+  zoomBy(k: number, sx = this.W / 2, sy = this.H / 2) { if (this.room) { this.autoFit = false; this.room.zoomBy(k); return; } const [x, y] = this.world(sx, sy), zoom = Math.max(4, Math.min(260, this.cam.zoom * k)); this.autoFit = false; this.flight = undefined; this.setCam({ zoom, x: x - sx / zoom, y: y - sy / zoom }); }
+  centre(): Pt { if (this.room) return this.room.centre(); return this.world(this.W / 2, this.H / 2); }
+  fromClient(x: number, y: number): Pt { if (this.room) return this.room.locate({ clientX: x, clientY: y }); const r = this.host.getBoundingClientRect(); return this.world(x - r.left, y - r.top); }
 
   // ---------------------------------------------------------------- lookups
   private at = (t: Token): Pt => {
@@ -239,6 +270,19 @@ export class Tisch {
   private known(o: MapObject) { const m = this.map!; if (this.role === 'dm') return true; if (o.hidden || covered(m.fog, o.x, o.y)) return false; return !m.vision || this.isExplored(o.x, o.y) || visibleFor(viewersOf(m, this.character, this.at, this.poly), shinesOf(m, this.at, this.poly), m.ambient, o.x, o.y); }
   private bits?: { text: string; data: Uint8Array };
   private isExplored(x: number, y: number) { const m = this.map!, text = m.fog.explored ?? ''; if (this.bits?.text !== text) this.bits = { text, data: readExplored(text, m.w, m.h) }; return !!this.bits.data[Math.floor(y * SAMPLES) * Math.ceil(m.w) * SAMPLES + Math.floor(x * SAMPLES)]; }
+  // ---------------------------------------------------------------- for a view in space
+  get layers() { return { ground: this.g, figures: this.f, light: this.l, glow: this.w, fog: this.n, over: this.o, mist: this.n.style.display !== 'none' }; }
+  /** Figures everybody at this screen may see, where they stand right now. */
+  placed(): { t: Token; x: number; y: number; held: boolean }[] { const d = this.drag; return this.map ? this.visibleTokens().map((t) => { const l = this.live.get(t.id); return { t, x: l?.[0] ?? t.x, y: l?.[1] ?? t.y, held: d?.k === 'tokens' && d.moved && d.from.has(t.id) }; }) : []; }
+  things(): MapObject[] { const d = this.drag; return (this.map?.objects ?? []).filter((o) => this.known(o)).map((o) => (d?.k === 'objekt' && d.o.id === o.id ? { ...o, x: d.at[0], y: d.at[1] } : o)); }
+  shines(): Shine[] { return this.map ? shinesOf(this.map, this.at, () => []) : []; }
+  get mark3() { return { active: this.active, hover: this.hover, names: this.set.names, picked: this.picked }; }
+  /** The pointer moves the map right now, not a thing on it. */
+  gripsMap = () => this.drag?.k === 'pan';
+  choose(ids: Id[]) { this.pick(ids); }
+  knows = (x: number, y: number) => !!this.map && this.known({ x, y } as MapObject);
+  /** The right button without a move: ends a chain or picks a figure. */
+  rightClick(p: Pt) { if (this.chain.length) { this.finish(); return; } const t = this.tokenAt(...p); if (t) this.pick([t.id]); }
   tokenAt(x: number, y: number): Token | undefined { return this.visibleTokens().reverse().find((t) => { const [tx, ty] = this.at(t); return Math.hypot(tx - x, ty - y) <= Math.max(t.size / 2, 11 / this.cam.zoom); }); }
   private wallAt(x: number, y: number, r: number, use: (w: Wall) => boolean = () => true): Wall | undefined {
     let best: Wall | undefined, d = r;
@@ -285,8 +329,9 @@ export class Tisch {
   }
 
   // ---------------------------------------------------------------- input
-  private local(e: { clientX: number; clientY: number }): Pt { const r = this.host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  private local(e: { clientX: number; clientY: number }): Pt { if (this.room) { const [x, y] = this.room.locate(e); return [x * this.cam.zoom, y * this.cam.zoom]; } const r = this.host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   private onWheel = (e: WheelEvent) => {
+    if (this.room) return;
     e.preventDefault();
     const [x, y] = this.local(e), d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
     if (e.shiftKey) { this.autoFit = false; this.setCam({ ...this.cam, x: this.cam.x + (e.deltaX || d) / this.cam.zoom }); return; }
@@ -301,7 +346,7 @@ export class Tisch {
     if (this.pointers.size === 2) { this.live.clear(); const [a, b] = [...this.pointers.values()]; this.drag = { k: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cam: this.cam }; return; }
     // right button during a drag sets a waypoint
     if (this.drag?.k === 'tokens' && e.button === 2) { this.waypoint(); return; }
-    const pan = (click?: () => void) => { this.drag = { k: 'pan', x: s[0], y: s[1], cam: this.cam, click }; };
+    const pan = (click?: () => void) => { this.drag = { k: 'pan', x: s[0], y: s[1], at: [e.clientX, e.clientY], cam: this.cam, click }; };
     if (e.button === 2 && this.chain.length) { this.finish(); return; }
     if (e.button === 1 || e.button === 2 || this.space || this.tool === 'hand') { const t = e.button === 2 ? this.tokenAt(...p) : undefined; pan(t && (() => this.pick([t.id]))); return; }
     if (e.button !== 0) return;
@@ -384,7 +429,7 @@ export class Tisch {
     this.mouse = p;
     if (!d) { const h = this.tool === 'auswahl' ? this.tokenAt(...p) ?? null : null; if ((h?.id ?? null) !== this.hover) { this.hover = h?.id ?? null; this.ev.hover?.(h); this.host.classList.toggle('st-zeigt', !!h && this.canMove(h)); } this.mark('over'); return; }
     switch (d.k) {
-      case 'pan': if (d.click && Math.hypot(s[0] - d.x, s[1] - d.y) > 5) d.click = undefined; if (!d.click) { this.autoFit = false; this.setCam({ ...d.cam, x: d.cam.x - (s[0] - d.x) / d.cam.zoom, y: d.cam.y - (s[1] - d.y) / d.cam.zoom }); } return;
+      case 'pan': if (d.click && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) > 5) d.click = undefined; if (!d.click) { this.autoFit = false; this.setCam({ ...d.cam, x: d.cam.x - (s[0] - d.x) / d.cam.zoom, y: d.cam.y - (s[1] - d.y) / d.cam.zoom }); } return;
       case 'pinch': { const v = [...this.pointers.values()]; if (v.length < 2) return; const [a, b] = v, k = Math.hypot(a[0] - b[0], a[1] - b[1]) / d.d, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], zoom = Math.max(4, Math.min(260, d.cam.zoom * k)); this.autoFit = false; this.setCam({ zoom, x: d.mid[0] / d.cam.zoom + d.cam.x - mid[0] / zoom, y: d.mid[1] / d.cam.zoom + d.cam.y - mid[1] / zoom }); return; }
       case 'tokens': {
         const raw: Pt = [p[0] - d.grab[0], p[1] - d.grab[1]], g = this.map.grid.type;
@@ -469,10 +514,11 @@ export class Tisch {
     if (d.ground) this.drawGround();
     if (d.figures) this.drawFigures();
     if (d.fog) this.drawFog();
-    if (d.light || (flicker && now - this.lastLight > 38)) { this.drawLight(still ? 0 : now); this.lastLight = now; }
+    if (d.light || (flicker && now - this.lastLight > 38)) { this.lastLight = now; this.drawLight(still ? 0 : now); }
     this.pings = this.pings.filter((p) => now - p.at < 2600);
-    const pulse = !still && !!this.active;
+    const pulse = !still && !!this.active && !this.room, lit = d.light || (flicker && this.lastLight === now);
     if (d.over || this.pings.length || pulse) this.drawOver(now, still);
+    this.room?.painted({ ...d, light: lit });
     this.dirty = { ground: false, figures: false, light: false, fog: false, over: false };
     if (moving || this.pings.length) this.request();
     else if (flicker || pulse) { clearTimeout(this.timer); this.timer = setTimeout(() => this.request(), 34); }
@@ -494,11 +540,12 @@ export class Tisch {
   }
   private drawGround() {
     const m = this.map!, c = this.begin(this.g), z = this.cam.zoom, dm = this.role === 'dm';
-    if (dm) { c.save(); c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 34; c.shadowOffsetY = 10; c.fillStyle = '#130f1e'; c.fillRect(0, 0, m.w, m.h); c.restore(); }
+    if (dm && !this.room) { c.save(); c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 34; c.shadowOffsetY = 10; c.fillStyle = '#130f1e'; c.fillRect(0, 0, m.w, m.h); c.restore(); }
     if (this.back) { c.imageSmoothingQuality = 'high'; c.drawImage(this.back, 0, 0, m.w, m.h); }
     for (const q of m.zones ?? []) this.drawZone(c, q.points, q.type, q.hidden ? 0.5 : 1);
     if (m.grid.visible && m.grid.type !== 'keins' && z > 9) { const [x0, y0] = this.world(0, 0), [x1, y1] = this.world(this.W, this.H); c.save(); c.globalAlpha = Math.min(1, (z - 9) / 20); c.strokeStyle = m.grid.color ?? 'rgba(12,6,18,.42)'; c.lineWidth = 1.4 / z; c.beginPath(); c.rect(0, 0, m.w, m.h); c.clip(); gridPath(c, m, x0, y0, x1, y1); c.stroke(); if (!m.grid.color) { c.strokeStyle = 'rgba(255,240,214,.13)'; c.lineWidth = 0.7 / z; c.translate(0.8 / z, 0.8 / z); c.stroke(); c.translate(-0.8 / z, -0.8 / z); } c.restore(); }
     for (const d of m.drawings ?? []) this.drawLine(c, d.points, d.color, d.width, d.temporary ? 0.85 : 1);
+    if (this.room) return;
     for (const w of m.walls) if ((w.kind === 'tuer' || (w.kind === 'geheimtuer' && (dm || w.open))) && (dm || !m.vision || this.near(w))) drawDoor(c, w, dm);
     if (dm) { c.strokeStyle = 'rgba(229,189,104,.55)'; c.lineWidth = 2 / z; c.strokeRect(0, 0, m.w, m.h); }
   }
@@ -525,11 +572,12 @@ export class Tisch {
     const reach = dm ? this.reachCells() : [];
     if (reach.length > 1) { c.fillStyle = 'rgba(99,205,170,.17)'; c.strokeStyle = 'rgba(99,205,170,.34)'; c.lineWidth = 1 / z; for (const q of reach) { c.beginPath(); if (m.grid.type === 'hex') hexPath(c, q.x, q.y, 0.54); else c.rect(q.x - 0.47, q.y - 0.47, 0.94, 0.94); c.fill(); c.stroke(); } }
     for (const t of m.templates ?? []) this.drawTemplate(c, t, t.id === this.picked);
-    for (const o of m.objects ?? []) { if (!this.known(o)) continue; const d = this.drag?.k === 'objekt' && this.drag.o.id === o.id ? this.drag.at : null; drawObject(c, d ? { ...o, x: d[0], y: d[1] } : o, !!o.hidden); }
+    for (const o of m.objects ?? []) { if (!this.known(o) || this.room?.builds(o)) continue; const d = this.drag?.k === 'objekt' && this.drag.o.id === o.id ? this.drag.at : null; drawObject(c, d ? { ...o, x: d[0], y: d[1] } : o, !!o.hidden); }
     for (const t of this.visibleTokens()) {
-      const [x, y] = this.at(t), r = (t.size * 0.94) / 2, look = m.plainLook ? NO_LOOK : lookOf(t), k = sprite(t, r * 2 * z * (this.f.width / this.W), this.tokenImage(t), look), s = r * 1.4;
+      const [x, y] = this.at(t), r = (t.size * 0.94) / 2, look = m.plainLook || this.room ? NO_LOOK : lookOf(t), k = this.room ? this.f : sprite(t, r * 2 * z * (this.f.width / this.W), this.tokenImage(t), look), s = r * 1.4;
       if (x + s < this.cam.x || y + s < this.cam.y || x - s > this.cam.x + this.W / z || y - s > this.cam.y + this.H / z) continue;
       if (t.aura?.size) { const a = t.size / 2 + t.aura.size, g = c.createRadialGradient(x, y, t.size / 2, x, y, a); g.addColorStop(0, rgba(t.aura.color, 0.34)); g.addColorStop(0.85, rgba(t.aura.color, 0.12)); g.addColorStop(1, rgba(t.aura.color, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, a, 0, 7); c.fill(); c.strokeStyle = rgba(t.aura.color, 0.55); c.lineWidth = 1.5 / z; c.stroke(); }
+      if (this.room) continue;
       c.globalAlpha = t.hidden ? 0.5 : look.ghost ? 0.42 : 1;
       const up = t.elevation ? Math.min(0.28, Math.abs(t.elevation) / 60 + 0.1) : 0;
       c.drawImage(k, x - s, y - s - (t.elevation && t.elevation > 0 ? up : 0), s * 2, s * 2);
@@ -591,8 +639,8 @@ export class Tisch {
     if (dm && (this.tool === 'wand' || this.showWalls)) drawWallLines(c, m.walls, z);
     if (dm && this.tool === 'licht') for (const l of m.lights) { const t = l.tokenId ? m.tokens.find((q) => q.id === l.tokenId) : null, [x, y] = t ? this.at(t) : d?.k === 'licht' && d.id === l.id ? d.at : [l.x, l.y], on = l.id === this.picked; c.strokeStyle = l.color; c.lineWidth = (on ? 2.4 : 1.3) / z; c.globalAlpha = l.on ? 1 : 0.4; c.setLineDash([6 / z, 5 / z]); if (on) { c.beginPath(); c.arc(x, y, l.dim, 0, 7); c.stroke(); } c.setLineDash([]); c.fillStyle = '#130f1e'; c.beginPath(); c.arc(x, y, 9 / z, 0, 7); c.fill(); c.stroke(); c.fillStyle = l.color; c.beginPath(); c.arc(x, y, 4 / z, 0, 7); c.fill(); c.globalAlpha = 1; }
     // screen space from here
-    const s = k.width / this.W; c.setTransform(s, 0, 0, s, 0, 0);
-    const tokens = this.visibleTokens();
+    const s = k.width / this.W, pill = (q: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, size?: number) => { if (this.room) this.notes.push({ x: x / z, y: y / z, text, color }); else paintPill(q, x, y, text, color, size); }; c.setTransform(s, 0, 0, s, 0, 0); this.notes = [];
+    const tokens = this.room ? [] : this.visibleTokens();
     for (const t of tokens) {
       const [x, y] = this.toScreen(this.at(t)), r = ((t.size * 0.94) / 2) * z, on = this.selection.has(t.id);
       if (x < -80 || y < -80 || x > this.W + 80 || y > this.H + 80) continue;

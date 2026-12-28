@@ -1,4 +1,4 @@
-import type { CombatState, ConditionId, Entity, FogOp, Id, InventoryEntry, Kind, MapData, MapObject, Pt, Token, Wall } from './types';
+import type { CombatState, ConditionId, Entity, FogOp, Id, InventoryEntry, Kind, MapData, MapObject, Pt, Scenery, Token, Wall } from './types';
 
 /**
  * The only door between the game master's data and the players.
@@ -165,6 +165,16 @@ const wallForPlayers = (w: Wall, i: number): Wall => {
 /** A trap is a secret until the game master uncovers it on purpose (`hidden: false`). */
 const objectVisible = (o: MapObject) => (o.type === 'falle' ? o.hidden === false : !o.hidden);
 
+/** What the 3D view may build: only layers that the picture of the map shows as well. Marks, labels, room names and the recipe of the generator stay out. */
+export function sceneryOf(m: MapData): Scenery | undefined {
+  const e = m.editor, piece = (s: any) => ({ t: String(s.t), x: s.x, y: s.y, r: s.r ?? 0, s: s.s ?? 1, ...(s.f ? { f: true } : {}) });
+  if (e?.v !== 1) return m.scenery && { theme: m.scenery.theme, base: m.scenery.base, res: m.scenery.res, terrain: m.scenery.terrain, rooms: m.scenery.rooms ?? [], pieces: (m.scenery.pieces ?? []).map(piece), wood: m.scenery.wood, veiled: m.scenery.veiled };
+  const show = (l: string) => !e.layers?.[l]?.hidden;
+  return {
+    theme: e.theme, base: e.base, res: e.res, terrain: show('gelaende') ? e.terrain : undefined, rooms: show('raeume') ? (e.rooms ?? []).map((r: any) => r.pts) : [], pieces: show('objekte') ? (e.stamps ?? []).map(piece) : [],
+    wood: e.wallStyle === 'holz', veiled: (e.walls ?? []).filter((w: any) => w.hide).map((w: any) => [w.a, w.b]),
+  };
+}
 export function mapForPlayers(m: MapData): MapData {
   const tokens = (m.tokens ?? []).filter((t) => !t.hidden && (t.side === 'held' || groupSees(m, [t.x, t.y], t.size)));
   const shown = new Set(tokens.map((t) => t.id));
@@ -178,7 +188,7 @@ export function mapForPlayers(m: MapData): MapData {
     drawings: (m.drawings ?? []).filter((d) => !d.dm).map((d) => ({ id: d.id, points: d.points, color: d.color, width: d.width, temporary: d.temporary })),
     templates: (m.templates ?? []).filter((t: any) => !t.dm && !t.hidden).map((t) => ({ id: t.id, shape: t.shape, x: t.x, y: t.y, angle: t.angle, size: t.size, width: t.width, color: t.color, label: t.label })),
     fog: { enabled: !!m.fog?.enabled, ops: m.fog?.ops ?? [], explored: m.fog?.explored },
-    ambient: m.ambient, vision: m.vision, weather: m.weather, plainLook: m.plainLook,
+    ambient: m.ambient, vision: m.vision, weather: m.weather, plainLook: m.plainLook, scenery: sceneryOf(m),
   };
 }
 /**
@@ -202,6 +212,8 @@ export function mapForDevice(m: MapData, /** ground the group has explored on a 
     drawings: p.drawings?.filter((d) => d.points.some(open)),
     tokens: p.tokens.map((t) => (t.side === 'held' ? t : { ...t, entityId: undefined, figureId: undefined })),
     fog: { enabled: false, ops: [] }, vision: false,
+    // would show the ground plan of what nobody has found yet
+    scenery: undefined,
   };
 }
 

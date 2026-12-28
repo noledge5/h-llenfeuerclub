@@ -49,14 +49,15 @@ Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann T
 
 Die Phasen 1 bis 11 laufen parallel, weil alle Module denselben Vertrag nutzen ([ARCHITEKTUR.md](ARCHITEKTUR.md)). Die Startseite zeigt den echten Stand: Was fehlt, trägt ein Wachssiegel mit seiner Phase.
 
-## Stand am 27.12.2026
+## Stand am 28.12.2026
 
-37 Module sind gebaut: alle aus den Phasen 1 bis 11. Versiegelt bleiben `assistent`, `tisch3d` und `gemeinschaft`.
+38 Module sind gebaut: alle aus den Phasen 1 bis 11 und der 3D-Tisch (13). Versiegelt bleiben `assistent` und `gemeinschaft`.
 
 Bekannte Lücken in den fertigen Modulen:
 
 1. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft. Das kann nur ihr am Tisch.
 2. Schiffsgefechte laufen als eigene Rechnung mit Bild. Für das Entern an Deck gibt es noch keine erzeugte Schiffskarte, eine eigene lässt sich als Deckplan verknüpfen.
+3. Der 3D-Tisch wurde nur ohne Grafikkarte geprüft, und noch keine STL-Datei ist durch einen Drucker gelaufen. Hochgeladene Kartenbilder stehen in 3D als Platte mit den Mauern, die du einzeichnest, denn Möbel auf einem Foto erkennt die App nicht.
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
@@ -92,3 +93,9 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Tage vergehen sofort, ihre Ergebnisse warten auf das Ja der Spielleitung. Erst dann ändern sich Gold, Gesundheit, Kontakte und Steckbriefe. | Dauerhafte Folgen bestätigt die Spielleitung, und bei Zwischenfällen entscheidet die Gruppe. |
 | 28.12.2026 | Beim Nachforschen zählt die App nur, wie viele Hinweise es gibt. Den Inhalt schreibt die Spielleitung. | Niemand sonst weiß, was in dieser Welt wahr ist. |
 | 28.12.2026 | Auf dem Spieltisch steht eine Figur für ein ganzes Regiment, ihre Trefferpunkte sind die Köpfe. Die Stellung gibt Vorteile, abschaltbar. | Hunderte Einzelfiguren kann niemand führen, eine Zange aber schon. |
+| 28.12.2026 | Der 3D-Tisch ist eine zweite Ansicht des Spieltischs und kein eigener Tisch. Die flachen Ebenen liegen als Bilder auf dem Boden. | Jedes Werkzeug, der Nebel und die Geheimhaltung gelten in beiden Ansichten, ohne dass etwas doppelt gebaut wird. |
+| 28.12.2026 | Miniaturen entstehen aus den gezeichneten Figuren: Jede Schicht der Zeichnung wird gewölbt wie bei einer Zinnfigur. | Jede Figur aus dem Editor steht sofort im Raum, ohne fremde Modelle, Lizenzen oder Downloads. |
+| 28.12.2026 | Gemauertes und Möbel stehen als Körper auf der Karte, der Boden darunter wird ohne sie gemalt. | Sonst läge jeder Tisch zweimal da, einmal flach und einmal im Raum. |
+| 28.12.2026 | Handys zeigen immer die flache Karte. | Akku und Übersicht. Außerdem bleibt die Kulisse damit auf dem Gerät der Spielleitung. |
+| 28.12.2026 | Auf langsamen Rechnern flackern Fackeln seltener, statt den Tisch zu bremsen. | Schulrechner haben oft keine Grafikkarte. |
+| 28.12.2026 | Eigene Modelle (STL, GLB) hängen an der Figur und nicht an der Karte. | Einmal zugeordnet, stehen sie auf jeder Karte. |

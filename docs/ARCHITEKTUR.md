@@ -29,7 +29,7 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 1. **Daten** nur über `createEntity / updateEntity / deleteEntity / linkEntities`. Lesen über `useEntity`, `useEntities`, `useCampaign`. Neue Einträge der Kampagne bekommen `campaignId: useCampaignId()`.
 2. **Typen** in `src/core/types.ts` sind der Vertrag zwischen Modulen. Eigene Datentypen im Modul über `declare module '@/core/types' { interface DataMap { … } }`.
 3. **Ereignisse:** Wer etwas tut, meldet es mit `emit(...)`. Wer reagiert, hört mit `on(...)` oder `useBus(...)`. Keine Modul-zu-Modul-Aufrufe, außer über die Fassaden `sound`, `generate`, `roll`, `advanceTime`, `setStage`.
-4. **Geheimnisse:** Was Spielende sehen, geht immer durch `forPlayers()` in `src/core/visibility.ts`. `secret`, versteckte Figuren, Fallen und DM-Notizen verlassen nie das Gerät der Spielleitung. Rätsel gehen nur über `publicPuzzle()` hinaus und Züge nur über `applyMove()` hinein (`src/modules/raetsel/moves.ts`). Läden gehen nur über `publicShop()` hinaus (`handel/public.ts`), Festungen nur über `publicStronghold()` (`festungen/public.ts`). Schiffe gehen nur über `publicShip()` in `src/modules/schiffe/public.ts`: Rumpf und Segel in Vierteln, der Gegner ohne Namen.
+4. **Geheimnisse:** Was Spielende sehen, geht immer durch `forPlayers()` in `src/core/visibility.ts`. `secret`, versteckte Figuren, Fallen und DM-Notizen verlassen nie das Gerät der Spielleitung. Rätsel gehen nur über `publicPuzzle()` hinaus und Züge nur über `applyMove()` hinein (`src/modules/raetsel/moves.ts`). Läden gehen nur über `publicShop()` hinaus (`handel/public.ts`), Festungen nur über `publicStronghold()` (`festungen/public.ts`). Schiffe gehen nur über `publicShip()` in `src/modules/schiffe/public.ts`: Rumpf und Segel in Vierteln, der Gegner ohne Namen. Die Kulisse für den 3D-Tisch (Räume, Gelände, Möbel) baut nur `sceneryOf()`: Formen ohne Namen und Notizen, und nur für Fenster auf dem Gerät der Spielleitung. Handys bekommen sie nicht.
    Einträge der Bibliothek nie direkt ändern: Favoriten und Monsterwissen laufen über `setFavorite`, `setFact` und `setMonsterOpen` in `src/core/library.ts`, sonst gelten sie für alle Kampagnen.
 5. **Eingaben:** `TextInput`, `TextArea`, `NumberInput`, `MarkdownEditor` speichern selbst verzögert, direkt an `updateEntity` binden. Kein Speichern-Knopf.
 6. **Aussehen:** nur Bausteine aus `@/ui` und Variablen aus `tokens.css`. Akzent ist immer `var(--bereich)`. Titel in `var(--schrift-titel)`, Vorlesetext auf Pergament (`.vorlesen`). Eigene Klassen mit Modulnamen als Vorsatz. Icons aus `~icons/game-icons/*` (Inhalt) und `~icons/lucide/*` (Bedienung), keine Emojis.
@@ -38,6 +38,13 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 9. **Maße:** Meter, 1 Feld = 1,5 m. Würfel intern `2d6+3`, angezeigt `2W6+3`. Kartenkoordinaten in Feldern.
 10. **Regelinhalte** nur aus SRD 5.1 und SRD 5.2 (CC BY 4.0) oder selbst geschrieben. Keine geschützten Namen und Texte (kein Betrachter, kein Strahd, keine Vergessenen Reiche). `source` setzen.
 11. Läuft ohne Netz, auch als einzelne HTML-Datei (`file://`), am Tablet (Touch, Stift) und lesbar bei 400 px Breite. `prefers-reduced-motion` beachten, Kontrast AA, alles per Tastatur erreichbar.
+
+## Der Spieltisch in 3D
+
+- Der Tisch (`spieltisch/tisch.ts`) bleibt in 3D derselbe: Werkzeuge, Regeln, Nebel und Rückgängig ändern sich nicht. Nur Auge und Hand tauscht er über die Schnittstelle `Space` aus. `tisch3d/raum.ts` erfüllt sie: Es legt die sechs flachen Ebenen als Bilder auf den Boden und rechnet Zeiger in Felder um.
+- `<MapView drei>` schaltet um. Ohne Angabe folgt eine Karte der Bühne (`stage.raum`). Kann der Browser kein WebGL oder geht es unterwegs verloren, bleibt die flache Karte.
+- Neues Werkzeug für den Tisch: auf eine der Ebenen zeichnen, dann stimmt es in beiden Ansichten.
+- Neuer Stempel im Karteneditor: ein Modell unter demselben Namen in `tisch3d/dinge.ts` ergänzen. Ohne Modell bleibt er auf den Boden gemalt.
 
 ## Prüfen
 

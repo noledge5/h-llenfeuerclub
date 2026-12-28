@@ -1,16 +1,14 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useSetting } from '@/core/hooks';
 import { sound } from '@/core/sound';
+import { hasWebgl as canDraw } from '@/core/webgl';
 import type { DiceArena } from './arena';
 import { shownDice } from './logic';
 import type { RollEvent } from './types';
 
 export type Phase = 'leer' | 'rollt' | 'fertig' | 'geht';
-let webgl: boolean | undefined;
-export function hasWebgl(): boolean {
-  if (webgl === undefined) try { const c = document.createElement('canvas').getContext('webgl2'); webgl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { webgl = false; }
-  return webgl;
-}
+let failed = false;
+export const hasWebgl = () => !failed && canDraw();
 export const wantsCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const useDiceSkin = () => useSetting<string>('wuerfel-satz', 'obsidian');
 export const useDice3d = () => useSetting<boolean>('wuerfel-3d', true);
@@ -52,7 +50,7 @@ export function useShow(host: RefObject<HTMLElement | null>, rolls: RollEvent[] 
         if (!arena.current || arena.current.gone) arena.current = new Arena(host.current, { surface: opt.current.surface });
         await arena.current.throw(dice, skin, { crit: rolls.length === 1 ? rolls[0].crit : undefined, onHit: (v) => sound.sfx('wuerfel', { volume: v }) });
         if (id === run.current) settle();
-      } catch (e) { console.warn('Würfel ohne 3D', e); webgl = false; if (id === run.current) settle(); }
+      } catch (e) { console.warn('Würfel ohne 3D', e); failed = true; if (id === run.current) settle(); }
     })();
     return clear;
   }, [at, rolls]);

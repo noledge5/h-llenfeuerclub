@@ -29,10 +29,10 @@ export function fit(c: HTMLCanvasElement, w: number, h: number, q: Quality) {
   return dpr;
 }
 
-export interface EffectLayerProps { mapId?: Id | null; camera: Camera; width: number; height: number; /** hidden figures stay secret; found out by itself */ players?: boolean; /** draw rings for map.ping; the virtual tabletop draws its own */ pings?: boolean; /** px offsets while the table shakes. Default: moves the table element */ onShake?: (dx: number, dy: number) => void }
-export function EffectLayer({ mapId, camera, width, height, players, pings = false, onShake }: EffectLayerProps) {
+export interface EffectLayerProps { mapId?: Id | null; camera: Camera; width: number; height: number; /** hidden figures stay secret; found out by itself */ players?: boolean; /** draw rings for map.ping; the virtual tabletop draws its own */ pings?: boolean; /** px offsets while the table shakes. Default: moves the table element */ onShake?: (dx: number, dy: number) => void; /** the canvas after each picture, null when nothing is left to see. For views that show it elsewhere (3D). */ onFrame?: (c: HTMLCanvasElement | null) => void }
+export function EffectLayer({ mapId, camera, width, height, players, pings = false, onShake, onFrame }: EffectLayerProps) {
   const canvas = useRef<HTMLCanvasElement>(null), quality = useQuality(), reduced = useReducedMotion();
-  const live = useRef({ camera, width, height, quality, onShake }); live.current = { camera, width, height, quality, onShake };
+  const live = useRef({ camera, width, height, quality, onShake, onFrame }); live.current = { camera, width, height, quality, onShake, onFrame };
   const wake = useRef<() => void>(() => {});
   useEffect(() => {
     const c = canvas.current!, ctx = c.getContext('2d')!, echo = new Echo(), hits = new Map<string, { at: number; n: number }>();
@@ -50,6 +50,7 @@ export function EffectLayer({ mapId, camera, width, height, players, pings = fal
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
       if (shake.power) { const left = (shake.until - now) / shake.ms; if (left > 0) move(Math.sin(now * 0.09) * shake.power * left * 0.5, Math.cos(now * 0.113) * shake.power * left * 0.5); else { shake.power = 0; move(0, 0); } }
       if (engine.busy || shake.power) { engine.draw(ctx, cam, dpr); raf = requestAnimationFrame(frame); }
+      live.current.onFrame?.(engine.busy ? c : null);
     };
     const run = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     wake.current = run;

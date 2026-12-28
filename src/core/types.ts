@@ -467,11 +467,24 @@ export interface MapData {
   weather?: WeatherKind | null;
   /** where this map belongs to, e.g. a battle: a link in the head of the table */
   back?: { href: string; label: string };
+  /** what stands on a hand-made map in the 3D view. Maps of the editor get it from their layers, see sceneryOf() */
+  scenery?: Scenery;
   /** true = hit points and conditions do not change the pictures of the figures */
   plainLook?: boolean;
   music?: string | null;
   levels?: { id: Id; name: string; mapId: Id }[];
   [k: string]: any;
+}
+/** The shape of a map for the 3D view: ground, rock and furniture. Nothing here is secret, all of it is painted on the picture of the map. */
+export interface Scenery {
+  theme: 'dungeon' | 'hoehle' | 'haus' | 'natur' | 'welt';
+  /** terrain samples as packed by the map editor, `res` per cell and edge */
+  base: number; res: number; terrain?: string;
+  rooms: Pt[][];
+  pieces: { t: string; x: number; y: number; /** degrees */ r: number; /** scale */ s: number; f?: boolean }[];
+  wood?: boolean;
+  /** walls that only block sight, because a house stands there */
+  veiled?: [Pt, Pt][];
 }
 export interface Wall { id: Id; a: Pt; b: Pt; kind: 'wand' | 'tuer' | 'fenster' | 'geheimtuer' | 'gelaende'; open?: boolean; locked?: boolean }
 export interface Light { id: Id; x: number; y: number; /** cells */ bright: number; dim: number; color: string; flicker?: 'keins' | 'fackel' | 'magie'; on: boolean; tokenId?: Id | null }

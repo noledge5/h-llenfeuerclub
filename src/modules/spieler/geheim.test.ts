@@ -120,6 +120,11 @@ describe('Fremde Schrift', () => {
 });
 
 describe('Karte', () => {
+  it('die Kulisse für 3D nennt nur Formen, und ein Handy bekommt sie nie', () => {
+    const m = { ...map, editor: { v: 1, theme: 'dungeon', base: 0, res: 2, terrain: 'x', wallStyle: 'stein', rooms: [{ pts: [[1, 1], [2, 1], [2, 2]], name: `${X} Gruft` }], stamps: [{ t: 'saeule', x: 1, y: 1, note: X, id: X }], walls: [{ a: [0, 0], b: [1, 0], hide: true, note: X }], layers: { gelaende: {}, notizen: { hidden: true, text: X } }, notes: X, seed: `${X} 7` } } as any as MapData, p = mapForPlayers(m);
+    expect(p.scenery?.pieces).toEqual([{ t: 'saeule', x: 1, y: 1, r: 0, s: 1 }]); expect(JSON.stringify(p.scenery)).not.toContain(X); expect(mapForPlayers(p)).toEqual(p); expect(mapForDevice(m).scenery).toBeUndefined();
+    expect(mapForPlayers({ ...m, editor: { ...m.editor, layers: { objekte: { hidden: true } } } } as any).scenery?.pieces).toEqual([]);
+  });
   it('zweimal filtern ändert nichts', () => { const a = mapForPlayers(map); expect(mapForPlayers(a)).toEqual(a); });
   it('eine Falle erscheint erst, wenn sie aufgedeckt ist', () => { const f = { ...map.objects![0], hidden: false }; expect(mapForPlayers({ ...map, objects: [f] }).objects).toMatchObject([{ type: 'falle', name: 'Falle' }]); });
   it('Sicht: hinter der Wand sieht niemand etwas, Wände dort bleiben zu Hause', () => {

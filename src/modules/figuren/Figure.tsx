@@ -6,9 +6,9 @@ import './figure.css';
 
 export type View = 'ganz' | 'portraet' | 'token' | 'oben';
 export interface FigureProps { design?: Record<string, any> | null; view?: View; /** css width; the height follows the view */ size?: number | string; pose?: Pose; animate?: boolean; /** fewer paths for thumbnails */ simple?: boolean; title?: string; className?: string; /** crop around the head: 1 = bust, larger = closer */ zoom?: number; /** ganz: crop to the drawing ('eng') or only the empty space above it ('hoehe', keeps the scale) */ fit?: 'eng' | 'hoehe' }
-const BODY: Layer[] = ['fluegel', 'umhang', 'haarHinten', 'beine', 'rumpf', 'armFern', 'kopf', 'armNah'];
+export const BODY: Layer[] = ['fluegel', 'umhang', 'haarHinten', 'beine', 'rumpf', 'armFern', 'kopf', 'armNah'];
 
-function Shapes({ list, id, simple }: { list: Shape[]; id: string; simple?: boolean }) {
+export function Shapes({ list, id, simple }: { list: Shape[]; id: string; simple?: boolean }) {
   return <>
     {!simple && list.map((s, i) => (!s.k || s.k === 'teil') && !s.leicht && <path key={`s${i}`} d={s.d} fill="none" stroke={INK} strokeWidth={8.5} strokeLinejoin="round" />)}
     {list.map((s, i) => {
@@ -31,7 +31,7 @@ function Shapes({ list, id, simple }: { list: Shape[]; id: string; simple?: bool
     })}
   </>;
 }
-function Defs({ id }: { id: string }) {
+export function Defs({ id }: { id: string }) {
   return <defs>
     <pattern id={`${id}kette`} width="11" height="9" patternUnits="userSpaceOnUse"><path d="M0 2.5C1.5 7 4 7 5.5 2.5C7 7 9.5 7 11 2.5M-5.5 7C-4 11.500 -1.500 11.500 0 7C1.500 11.500 4 11.500 5.500 7C7 11.500 9.500 11.500 11 7" fill="none" stroke="#120b1a" strokeOpacity=".62" strokeWidth="1.7" /></pattern>
     <pattern id={`${id}schuppen`} width="14" height="13" patternUnits="userSpaceOnUse"><path d="M0 0C1 6 6 8 7 8C8 8 13 6 14 0M-7 6.5C-6 12.500 -1 14.500 0 14.500C1 14.500 6 12.500 7 6.500C8 12.500 13 14.500 14 14.500" fill="none" stroke="#120b1a" strokeOpacity=".32" strokeWidth="1.7" /></pattern>

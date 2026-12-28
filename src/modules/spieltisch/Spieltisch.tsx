@@ -1,6 +1,6 @@
 import BackIcon from '~icons/lucide/arrow-left';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit } from '@/core/bus';
 import { createEntity, db, deleteEntity, newId, restoreEntity, setSetting } from '@/core/db';
 import { useCampaignId, useEntities, useEntity, useSetting } from '@/core/hooks';
@@ -22,6 +22,7 @@ import EyeIcon from '~icons/lucide/eye';
 import FitIcon from '~icons/lucide/maximize';
 import FogIcon from '~icons/lucide/cloud-fog';
 import HandIcon from '~icons/lucide/hand';
+import CubeIcon from '~icons/lucide/box';
 import KeysIcon from '~icons/lucide/keyboard';
 import LeftIcon from '~icons/lucide/panel-left-open';
 import MinusIcon from '~icons/lucide/minus';
@@ -39,7 +40,8 @@ import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
 import { createExampleMap } from './beispiel';
 import { SHAPES } from './flaechen';
 import { LeftBar } from './Links';
-import { hasWeather, MapView } from './MapView';
+import type { Raum } from '@/modules/tisch3d/raum';
+import { canDrei, hasWeather, MapView } from './MapView';
 import { explore } from './nebel';
 import { ActionBar, RightBar, type Pick } from './Rechts';
 import { visibleFor } from './sicht';
@@ -55,8 +57,12 @@ const TOOLS: { id: Tool; name: string; key: string; icon: ComponentType<any> }[]
 ];
 export const WEATHER: { value: WeatherKind; label: string }[] = [{ value: 'klar', label: 'Klar' }, { value: 'wolkig', label: 'Wolkig' }, { value: 'regen', label: 'Regen' }, { value: 'gewitter', label: 'Gewitter' }, { value: 'schnee', label: 'Schnee' }, { value: 'nebel', label: 'Nebelschwaden' }, { value: 'sturm', label: 'Sturm' }, { value: 'asche', label: 'Ascheregen' }];
 const COLORS = ['#ff8a3c', '#f0585c', '#ffd36b', '#74d39a', '#8fd8ff', '#8fb6ff', '#b9a1ff', '#f3eada'];
-const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['Esc', 'Abbrechen']];
+const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['3', 'Flache Karte oder 3D-Ansicht'], ['Q, E, Bild auf, Bild ab', 'In 3D: drehen und neigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['Esc', 'Abbrechen']];
 const wide = () => innerWidth > 1000;
+const barFiles = import.meta.glob<{ Leiste: ComponentType<any> }>('../tisch3d/Leiste.tsx');
+const Leiste = Object.values(barFiles)[0] ? lazy(async () => ({ default: (await Object.values(barFiles)[0]()).Leiste })) : null;
+/** Arrow keys follow the picture when the table is turned. */
+const along = (turn: number, dx: number, dy: number): Pt => { let [x, y] = [dx, dy]; for (let i = ((Math.round(turn / 90) % 4) + 4) % 4; i > 0; i--) [x, y] = [y, -x]; return [x || 0, y || 0]; };
 
 export default function Spieltisch({ id }: ModuleViewProps) {
   const campaign = useCampaignId();
@@ -87,7 +93,8 @@ export function PictureButton({ campaign, small }: { campaign: Id | null; small?
 
 function Table({ map }: { map: Entity<'map'> }) {
   const id = map.id, m = map.data, campaign = useCampaignId(), stage = useStage(), hist = useVerlauf(id);
-  const [table, setTable] = useState<Tisch | null>(null);
+  const [table, setTable] = useState<Tisch | null>(null), [raum, setRaum] = useState<Raum | null>(null), [deep, setDeep] = useSetting<boolean>('tisch3d:an', false), drei = deep && canDrei();
+  const flip = () => { if (!canDrei()) { toast('Dieser Browser kann hier kein 3D zeichnen. Die flache Karte kann alles, was du zum Spielen brauchst.'); return; } table?.cancel(); setDeep(!deep); };
   const [tool, setTool] = useState<Tool>('auswahl');
   const [saved, setSaved] = useSetting<Partial<ToolSettings>>('spieltisch:werkzeug', {});
   const set = useMemo(() => ({ ...SETTINGS, ...saved }), [saved]);
@@ -136,7 +143,7 @@ function Table({ map }: { map: Entity<'map'> }) {
   const duplicate = () => { const s = new Set(sel), fresh: Id[] = []; void change(id, 'Dupliziert', (d) => { for (const t of d.tokens.filter((k) => s.has(k.id))) { const n = newId(); fresh.push(n); d.tokens.push({ ...structuredClone(t), id: n, groupId: null, x: Math.min(d.w - 0.5, t.x + t.size), name: nextName(t.name, d.tokens) }); } }).then(() => select(fresh)); };
   const group = () => { if (tokens.length < 2) return; const same = tokens.every((t) => t.groupId && t.groupId === tokens[0].groupId), g = same ? null : newId(); void edit(same ? 'Gruppe gelöst' : 'Gruppiert', (t) => { t.groupId = g; }); };
   const hide = () => { const h = !tokens.every((t) => t.hidden); void edit(h ? 'Versteckt' : 'Aufgedeckt', (t) => { t.hidden = h; }); };
-  const nudge = (dx: number, dy: number) => { if (!table) return; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } }); };
+  const nudge = (ax: number, ay: number) => { if (!table) return; const [dx, dy] = raum ? along(raum.heading, ax, ay) : [ax, ay]; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } }); };
   const step = (back: boolean) => void (back ? undo(id) : redo(id)).then((l) => l && toast(`${back ? 'Zurückgenommen' : 'Wiederholt'}: ${l}`));
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -154,6 +161,7 @@ function Table({ map }: { map: Entity<'map'> }) {
     else if (e.key.startsWith('Arrow') && sel.length) { done(); nudge(e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0); }
     else if (k === 'r' && sel.length) void edit('Gedreht', (q) => { q.rotation = (((q.rotation ?? 0) + (e.shiftKey ? -45 : 45)) % 360 + 360) % 360; });
     else if (k === 'x' && sel.length) hide(); else if (k === '+') table?.zoomBy(1.25); else if (k === '-') table?.zoomBy(0.8); else if (k === '0') table?.fit(); else if (k === '?') setHelp(true);
+    else if (k === '3') flip(); else if (raum && (k === 'q' || k === 'e')) raum.turn(k === 'q' ? -45 : 45); else if (raum && (e.key === 'PageUp' || e.key === 'PageDown')) { done(); raum.tilt(e.key === 'PageUp' ? 8 : -8); }
     else if (t) setTool(t.id);
   };
   useEffect(() => { const d = (e: KeyboardEvent) => keys.current(e), u = (e: KeyboardEvent) => { if (e.key === ' ') table?.setSpace(false); }; addEventListener('keydown', d); addEventListener('keyup', u); return () => { removeEventListener('keydown', d); removeEventListener('keyup', u); }; }, [table]);
@@ -167,14 +175,14 @@ function Table({ map }: { map: Entity<'map'> }) {
   };
   const put = (e: Entity<any>, at?: Pt) => { if (e.kind === 'map') { navigate(`m/spieltisch/${e.id}`); return; } void place(id, e, at ?? table?.centre() ?? [m.w / 2, m.h / 2]).then((t) => { if (t) { setTool('auswahl'); select([t]); } }); };
   const live = stage.mode === 'karte' && stage.mapId === id;
-  const show = () => { if (live) { void setStage({ mode: 'titel', mapId: null }); toast('Die Karte ist vom Spielerbildschirm genommen.'); return; } void setStage({ mode: 'karte', mapId: id, camera: null }); toast('Diese Karte ist jetzt auf dem Spielerbildschirm.', { tone: 'gut', action: { label: 'Fenster öffnen', run: () => { openPlayerWindow(); } } }); };
-  const crop = () => { if (!table) return; const [x, y] = table.centre(); void setStage({ camera: { x, y, zoom: table.W / table.cam.zoom } }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
+  const show = () => { if (live) { void setStage({ mode: 'titel', mapId: null }); toast('Die Karte ist vom Spielerbildschirm genommen.'); return; } void setStage({ mode: 'karte', mapId: id, camera: null, raum: drei }); toast('Diese Karte ist jetzt auf dem Spielerbildschirm.', { tone: 'gut', action: { label: 'Fenster öffnen', run: () => { openPlayerWindow(); } } }); };
+  const crop = () => { if (!table) return; const [x, y] = table.centre(); void setStage(raum ? { raum: true, camera: raum.view() } : { raum: false, camera: { x, y, zoom: table.W / table.cam.zoom } }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
   const pickTool = (t: Tool) => { setTool(t); if (t !== 'licht') { if (pick?.k === 'licht') setPick(null); if (table) table.picked = null; } };
 
   return <div className={`st${left && !preview ? ' links' : ''}${right && !preview ? ' rechts' : ''}`}>
     {left && !preview && <LeftBar map={map} campaign={campaign} onPut={(e) => { put(e); if (!wide()) setLeft(false); }} onClose={() => setLeft(false)} />}
     <div className="st-mitte" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
-      {preview ? <MapView key="s" mapId={id} role="spieler" camera={null} /> : <MapView key="d" mapId={id} role="dm" events={events} onReady={setTable} />}
+      {preview ? <MapView key="s" mapId={id} role="spieler" camera={null} drei={drei} /> : <MapView key="d" mapId={id} role="dm" events={events} onReady={setTable} drei={drei} onRaum={setRaum} />}
       {preview ? <div className="st-bedienung st-vorschau"><EyeIcon aria-hidden /><b>So sieht es die Gruppe</b><Button size="klein" onClick={() => setPreview(false)}>Zurück zur Leitung</Button></div> : <>
         <div className="st-bedienung st-oben-leiste">
           {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!wide()) setRight(false); }} />}
@@ -186,7 +194,8 @@ function Table({ map }: { map: Entity<'map'> }) {
           {weather && <><label className="st-regler"><span>Tageslicht {Math.round(m.ambient * 100)} %</span><Slider label="Tageslicht" value={Math.round(m.ambient * 100)} step={5} onChange={(v) => void change(id, 'Tageslicht', (d) => { d.ambient = v / 100; })} /></label>{hasWeather && <Select label="Wetter" value={m.weather ?? 'klar'} options={WEATHER} onChange={(v) => void change(id, 'Wetter', (d) => { d.weather = v; })} />}</>}
           <Options tool={tool} set={set} patch={patch} map={map} />
         </div>}
-        <div className="st-bedienung st-kamera"><IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>
+        {raum && Leiste && <Suspense fallback={null}><Leiste raum={raum} map={m} live={live} picked={one?.id} /></Suspense>}
+        <div className="st-bedienung st-kamera">{Leiste && <IconButton size="klein" icon={CubeIcon} label={drei ? 'Flache Karte (3)' : '3D-Ansicht (3)'} pressed={drei} onClick={flip} />}<IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>
         <div className="st-bedienung st-unten">
           {tokens.length > 0 && <ActionBar map={map} tokens={tokens} entity={entity} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} onArea={(a) => { patch({ shape: a.shape, size: a.size / (m.grid.unit || 1.5), width: (a.width ?? 1.5) / (m.grid.unit || 1.5) }); setTool('flaeche'); }} />}
           <div className="st-schnell">
