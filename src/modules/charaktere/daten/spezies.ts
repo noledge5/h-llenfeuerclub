@@ -1,3 +1,4 @@
+import { OWN } from './eigene';
 import type { FeatRule, BackgroundRule, SpeciesRule, Trait } from './typen';
 
 /** Species, backgrounds and feats of the SRD 5.2 and 5.1 (CC BY 4.0), summaries in own words. */
@@ -56,6 +57,7 @@ export const FEATS: FeatRule[] = [
   { id: 'schutz', name: 'Schutz', edition: '2014', group: 'kampfstil', text: 'Reaktion mit Schild: Ein Angriff auf jemanden in 1,5 m hat Nachteil.' },
   ...([['Kampfkraft', 'Verfehlst du mit einem Angriff, triffst du stattdessen, einmal je Zug.'], ['Dimensionsreise', 'Nach der Angriffs- oder Magieaktion teleportierst du dich 9 m.'], ['Schicksal', 'Einmal je Rast oder Kampf: 2W10 auf einen W20-Wurf in 18 m addieren oder abziehen.'], ['Unwiderstehlicher Angriff', 'Dein Hieb-, Stich- und Wuchtschaden ignoriert Resistenz.'], ['Zauberrückruf', 'Wirkst du einen Zauber bis Grad 4 und ein W4 zeigt den Grad des Platzes, bleibt er erhalten.'], ['Nachtgeist', 'Im Dunkeln wirst du als Bonusaktion unsichtbar und bist resistent gegen fast jeden Schaden.'], ['Wahre Sicht', 'Wahrsicht 18 m.']] as const).map(([n, text]) => ({ id: `gabe-${n.toLowerCase().replace(/[^a-z]/g, '')}`, name: `Epische Gabe: ${n}`, edition: '2024' as const, group: 'episch' as const, minLevel: 19, text: `Ein Attribut +1 (bis 30). ${text}` })),
 ];
-export const speciesRule = (id?: string, ed?: string) => SPECIES.find((s) => s.id === id) ?? SPECIES.find((s) => s.name === id && (!ed || s.edition === ed)) ?? SPECIES.find((s) => s.name === id);
-export const backgroundRule = (id?: string, ed?: string) => BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS.find((b) => b.name === id && (!ed || b.edition === ed)) ?? BACKGROUNDS.find((b) => b.name === id);
+export const speciesRule = (id?: string, ed?: string) => OWN.species.find((s) => s.id === id) ?? SPECIES.find((s) => s.id === id) ?? SPECIES.find((s) => s.name === id && (!ed || s.edition === ed)) ?? SPECIES.find((s) => s.name === id) ?? OWN.species.find((s) => s.name === id);
+export const backgroundRule = (id?: string, ed?: string) => OWN.backgrounds.find((b) => b.id === id) ?? BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS.find((b) => b.name === id && (!ed || b.edition === ed)) ?? BACKGROUNDS.find((b) => b.name === id) ?? OWN.backgrounds.find((b) => b.name === id);
+export const featRule = (id?: string) => OWN.feats.find((f) => f.id === id) ?? FEATS.find((f) => f.id === id);
 export const LANGUAGES = ['Gemeinsprache', 'Drakonisch', 'Elfisch', 'Gebärdensprache', 'Gnomisch', 'Goblinisch', 'Halblingisch', 'Orkisch', 'Riesisch', 'Zwergisch', 'Abyssisch', 'Himmlisch', 'Infernalisch', 'Sylvanisch', 'Urtümlich', 'Tiefensprache'];

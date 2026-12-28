@@ -9,7 +9,7 @@ import { toast } from '@/core/store';
 import type { CharacterData, Entity } from '@/core/types';
 import { Button, Chip, ConfirmButton, EmptyState, Markdown, Modal, SearchInput, Select } from '@/ui';
 import { classRule } from './daten/klassen';
-import { cantripDice, type Derived } from './regeln';
+import { cantripDice, type Derived, spellListOf } from './regeln';
 import { change, d20, german, type Hero, RollButton } from './teile';
 
 type SpellRef = CharacterData['spells'][number];
@@ -39,7 +39,7 @@ function SpellLine({ id }: { id?: string }) {
 }
 function Cast({ hero, x, spell, onClose }: { hero: Hero; x: Derived; spell: SpellRef; onClose: () => void }) {
   const e = useEntity<'spell'>(spell.spellId), s = e?.data, d = hero.data;
-  const c = x.casting.find((k) => s?.classes?.includes(k.classId)) ?? x.casting[0];
+  const c = x.casting.find((k) => s?.classes?.includes(spellListOf(k.classId))) ?? x.casting[0];
   const ways: { key: string; text: string; left: number; level: number }[] = [];
   if (spell.level > 0) { x.slots.forEach((max, i) => { if (i + 1 >= spell.level && max) ways.push({ key: String(i + 1), text: `Grad ${i + 1}`, left: max - (d.slotsUsed?.[i + 1] ?? 0), level: i + 1 }); }); if (x.pact && x.pact.level >= spell.level) ways.push({ key: 'pakt', text: `Paktplatz Grad ${x.pact.level}`, left: x.pact.count - (d.pactUsed ?? 0), level: x.pact.level }); }
   const cast = async (w?: (typeof ways)[number]) => {
@@ -75,7 +75,7 @@ function Cast({ hero, x, spell, onClose }: { hero: Hero; x: Derived; spell: Spel
 /** Library of spells for the given classes. Also used by the creation wizard and the level up. */
 export function SpellPicker({ classIds, maxLevel, chosen, onToggle, limits, exactLevel }: { classIds: string[]; maxLevel: number; chosen: SpellRef[]; onToggle: (s: SpellRef) => void; limits?: { cantrips: number; spells: number }; exactLevel?: number[] }) {
   const all = useEntities('spell'), [q, setQ] = useState(''), [level, setLevel] = useState(''), [every, setEvery] = useState(!classIds.length), [own, setOwn] = useState('');
-  const hits = useMemo(() => { const s = q.trim().toLowerCase(); return (all ?? []).filter((e) => (every || e.data.classes?.some((c) => classIds.includes(classRule(c)?.id ?? c))) && (every || e.data.level <= maxLevel) && (!exactLevel || exactLevel.includes(e.data.level)) && (level === '' || e.data.level === Number(level)) && (!s || e.name.toLowerCase().includes(s))).sort((a, b) => a.data.level - b.data.level || a.name.localeCompare(b.name, 'de')); }, [all, q, level, every, classIds.join(), maxLevel]);
+  const lists = classIds.map(spellListOf), hits = useMemo(() => { const s = q.trim().toLowerCase(); return (all ?? []).filter((e) => (every || e.data.classes?.some((c) => lists.includes(classRule(c)?.id ?? c))) && (every || e.data.level <= maxLevel) && (!exactLevel || exactLevel.includes(e.data.level)) && (level === '' || e.data.level === Number(level)) && (!s || e.name.toLowerCase().includes(s))).sort((a, b) => a.data.level - b.data.level || a.name.localeCompare(b.name, 'de')); }, [all, q, level, every, classIds.join(), maxLevel]);
   const has = (n: string) => chosen.some((c) => c.name === n), count = (z: boolean) => chosen.filter((c) => (c.level === 0) === z).length;
   const toggle = (e: Entity<'spell'>) => { const z = e.data.level === 0; if (limits && !has(e.name) && count(z) >= (z ? limits.cantrips : limits.spells)) { toast(z ? `Du hast schon ${limits.cantrips} Zaubertricks. Nimm erst einen weg.` : `Du hast schon ${limits.spells} Zauber. Nimm erst einen weg.`); return; } onToggle({ spellId: e.id, name: e.name, level: e.data.level, prepared: true }); };
   return <div className="stapel cb-zauberwahl">

@@ -36,7 +36,7 @@ export function Ueber({ hero, x }: { hero: Hero; x: Derived }) {
   const own: { id: string; name: string; value: string }[] = d.ownFields ?? [];
   return <div className="stapel" style={{ '--s': '16px' } as any}>
     <div className="cb-zwei"><ImagePicker value={hero.image} onChange={(image) => void updateEntity(hero.id, { image })} height={190} label="Porträt wählen" /><div className="stapel"><Field label="Name"><TextInput value={hero.name} onChange={(name) => name.trim() && void updateEntity(hero.id, { name })} /></Field><Field label="Gespielt von"><TextInput value={d.player} onChange={(player) => set({ player })} /></Field></div></div>
-    <div className="cb-zwei"><Field label="Spezies"><TextInput value={d.species} onChange={(species) => set({ species })} /></Field><Field label="Hintergrund"><TextInput value={d.background} onChange={(background) => set({ background })} /></Field></div>
+    <div className="cb-zwei"><Field label="Spezies"><TextInput value={d.species} onChange={(species) => set({ species, speciesId: undefined })} /></Field><Field label="Hintergrund"><TextInput value={d.background} onChange={(background) => set({ background, backgroundId: undefined })} /></Field></div>
     <Field label="Persönlichkeit"><TextArea rows={2} value={t.personality} onChange={trait('personality')} /></Field>
     <div className="cb-zwei"><Field label="Ideale"><TextArea rows={2} value={t.ideals} onChange={trait('ideals')} /></Field><Field label="Bindungen"><TextArea rows={2} value={t.bonds} onChange={trait('bonds')} /></Field></div>
     <Field label="Schwächen"><TextArea rows={2} value={t.flaws} onChange={trait('flaws')} /></Field>

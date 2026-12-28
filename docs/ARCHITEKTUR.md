@@ -52,6 +52,10 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Der Spieltisch zeigt den Deckwechsler, sobald eine Karte `levels` hat.
 - Eine Zone mit `quiet` zählt für die Regeln, wird aber nicht schraffiert, weil das Bild sie schon zeigt. Sichtbar wird sie mit dem Zonenwerkzeug.
 
+## Eigene Regeln
+
+Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Einträge der Arten `class`, `species`, `background` und `feat` mit `data.own: true` (Unterklasse: `class` mit `data.parent`). `charaktere/daten/eigene.ts` übersetzt sie in dieselbe Form wie die SRD-Tabellen und hält sie in `OWN` bereit, `charaktere/eigen.ts` zieht bestehende Bögen nach. Wer Regeln nachschlägt, nimmt `classRule`, `speciesRule`, `featRule` und bekommt beides. Nachgeschlagen wird über die ID, nie über den Namen.
+
 ## Prüfen
 
 - `bash tests/check.sh <modul>`: Typen und Unit-Tests eines Moduls. `npm run check`: alles.

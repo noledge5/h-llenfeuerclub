@@ -284,7 +284,7 @@ export type ConditionId =
   | 'betaeubt' | 'bewusstlos' | 'bezaubert' | 'blind' | 'erschoepft' | 'festgesetzt' | 'gelaehmt' | 'gepackt'
   | 'kampfunfaehig' | 'liegend' | 'taub' | 'unsichtbar' | 'veraengstigt' | 'vergiftet' | 'versteinert' | (string & {});
 
-export interface Feature { id?: Id; name: string; text: string; uses?: { max: number; per: 'kurz' | 'lang' | 'tag' | 'runde'; used?: number } }
+export interface Feature { id?: Id; name: string; text: string; uses?: { max: number; per: 'kurz' | 'lang' | 'tag' | 'runde'; used?: number }; /** counted by the character sheet, same keys as magic items */ bonus?: Record<string, number> }
 export interface Action extends Feature {
   attack?: { bonus: number; reach?: number; range?: [number, number]; kind?: 'nah' | 'fern' | 'zauber' };
   /** dice like '2d6+3' */
@@ -396,7 +396,7 @@ export interface CharacterData {
   species: string;
   background: string;
   /** several entries = multiclass */
-  classes: { id: string; name: string; level: number; subclass?: string; hitDie: number }[];
+  classes: { id: string; name: string; level: number; subclass?: string; /** own subclass */ subclassId?: Id; hitDie: number }[];
   xp: number;
   abilities: Record<Ability, number>;
   /** proficiency: 0.5 half, 1 proficient, 2 expertise */
@@ -404,7 +404,10 @@ export interface CharacterData {
   saves: Ability[];
   languages: string[];
   proficiencies: string[];
-  feats: { name: string; text?: string }[];
+  feats: { name: string; text?: string; id?: Id; bonus?: Record<string, number> }[];
+  /** own species and background, see charaktere/daten/eigene.ts */
+  speciesId?: Id;
+  backgroundId?: Id;
   features: Feature[];
   hp: number;
   maxHp: number;

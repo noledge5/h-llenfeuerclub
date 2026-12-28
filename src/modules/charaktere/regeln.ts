@@ -2,14 +2,25 @@ import { ABILITIES, mod, pbForLevel, SKILLS, XP_BY_LEVEL } from '@/core/rules';
 import type { Ability, CharacterData, DamageType, Entity, Feature, InventoryEntry, ItemData } from '@/core/types';
 import { BUILTIN, isLight, itemKey } from './daten/ausruestung';
 import { classRule } from './daten/klassen';
-import { BACKGROUNDS, backgroundRule, FEATS, speciesRule } from './daten/spezies';
-import { type Edition, type Mods, steps } from './daten/typen';
+import { offered, OWN } from './daten/eigene';
+import { BACKGROUNDS, backgroundRule, FEATS, SPECIES, speciesRule } from './daten/spezies';
+import { CLASSES } from './daten/klassen';
+import { type ClassRule, type Edition, type Mods, steps, type SubclassRule } from './daten/typen';
 
 /** Pure rules of the character sheet (SRD 5.1 / 5.2). No database, no React. */
 export const edition = (d: Pick<CharacterData, 'rules'>): Edition => (d.rules === '2014' ? '2014' : '2024');
 export const totalLevel = (d: Pick<CharacterData, 'classes'>) => Math.max(1, d.classes.reduce((s, c) => s + (c.level || 0), 0));
 export const levelForXp = (xp: number) => { let l = 1; XP_BY_LEVEL.forEach((need, i) => { if (xp >= need) l = i + 1; }); return l; };
-export const classLevel = (d: Pick<CharacterData, 'classes'>, id: string) => d.classes.filter((c) => (classRule(c.id) ?? classRule(c.name))?.id === id).reduce((s, c) => s + c.level, 0);
+/** Levels that bring the built-in mechanics of a class. Own classes may borrow them (`like`). */
+export const classLevel = (d: Pick<CharacterData, 'classes'>, id: string) => d.classes.filter((c) => { const r = classRule(c.id) ?? classRule(c.name); return r?.id === id || r?.like === id; }).reduce((s, c) => s + c.level, 0);
+const levelIn = (d: Pick<CharacterData, 'classes'>, id: string) => d.classes.filter((c) => (classRule(c.id) ?? classRule(c.name))?.id === id).reduce((s, c) => s + c.level, 0);
+export const kindOf = (r?: ClassRule) => r?.like ?? r?.id;
+/** Own species and backgrounds are found by id, so they may be renamed. */
+export const speciesOf = (d: CharacterData) => (d.speciesId ? OWN.species.find((s) => s.id === d.speciesId) : undefined) ?? speciesRule(d.species, edition(d));
+export const backgroundOf = (d: CharacterData) => (d.backgroundId ? OWN.backgrounds.find((b) => b.id === d.backgroundId) : undefined) ?? backgroundRule(d.background, edition(d));
+/** The SRD subclass of a class and the own ones. */
+export const subclassesOf = (r: ClassRule, ed: Edition): (SubclassRule | { id?: undefined; name: string; text: string; features: SubclassRule['features'] })[] => [...(r.subclass[ed].name ? [r.subclass[ed]] : []), ...OWN.subs.filter((s) => s.parent === r.id)];
+export const subclassOf = (r: ClassRule, ed: Edition, c?: CharacterData['classes'][number]) => { const l = c?.subclass || c?.subclassId ? subclassesOf(r, ed) : []; return l.find((s) => s.id && s.id === c!.subclassId) ?? l.find((s) => s.name === c!.subclass); };
 const hasFeat = (d: CharacterData, name: string) => (d.feats ?? []).some((f) => f.name === name);
 const subclassIs = (d: CharacterData, id: string) => { const c = d.classes.find((x) => classRule(x.id)?.id === id), r = classRule(id); return !!c?.subclass && !!r && c.level >= r.subclassLevel[edition(d)] && c.subclass === r.subclass[edition(d)].name; };
 
@@ -32,7 +43,7 @@ export const maxSpellLevel = (classId: string, level: number, ed: Edition) => { 
 // ---------------------------------------------------------------- hit points
 export const averageDie = (die: number) => die / 2 + 1;
 /** Extra hit points per level that are not constitution (dwarf, draconic sorcery). */
-export function bonusHp(d: CharacterData) { return (speciesRule(d.species, edition(d))?.hpPerLevel ?? 0) * totalLevel(d) + (subclassIs(d, 'zauberer') ? classLevel(d, 'zauberer') : 0); }
+export function bonusHp(d: CharacterData) { return (speciesOf(d)?.hpPerLevel ?? 0) * totalLevel(d) + (subclassIs(d, 'zauberer') ? classLevel(d, 'zauberer') : 0); }
 /** Full die at level 1, fixed average afterwards. */
 export function fixedHp(d: CharacterData, conMod = mod(d.abilities.con)) {
   let sum = 0;
@@ -69,7 +80,7 @@ export function training(d: CharacterData) {
   if (free.includes('mittlere rüstung')) armor.add('mittel');
   if (free.includes('leichte rüstung')) armor.add('leicht');
   if (free.includes('schilde')) armor.add('schild');
-  const s = speciesRule(d.species, ed)?.id;
+  const s = speciesOf(d)?.id;
   if (s === 'huegelzwerg') ['streitaxt', 'beil', 'leichter-hammer', 'kriegshammer'].forEach((x) => weapons.add(x));
   if (s === 'hochelf') ['langschwert', 'kurzschwert', 'langbogen', 'kurzbogen'].forEach((x) => weapons.add(x));
   return { armor, weapons, knows: (key: string, w: NonNullable<ItemData['weapon']>, name: string) => weapons.has(w.group) || weapons.has(key) || weapons.has(itemKey(name)) || (key === 'armbrust-leicht' && weapons.has('leichte-armbrust')) || (key === 'armbrust-handarmbrust' && weapons.has('handarmbrust')) || (weapons.has('krieg-leicht') && isLight(name, w.properties)) || (weapons.has('krieg-finesse') && w.properties.includes('finesse')) || free.includes(name.toLowerCase()) };
@@ -95,8 +106,10 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
   const inv = (d.inventory ?? []).map((e) => ({ e, i: itemOf(e, items), key: itemKey((e.itemId && items.get(e.itemId)?.name) || e.name) }));
   const on = inv.filter((x) => active(x.e, x.i));
   // bonuses of worn magic items; attack and damage belong to the weapon itself
-  const sum = (k: string) => on.reduce((s, x) => s + (Number(x.i?.bonus?.[k]) || 0), 0);
-  const scores = Object.fromEntries(ABILITIES.map(({ id }) => { const plus = (d.abilities[id] ?? 10) + sum(`abilityPlus:${id}`); return [id, Math.max(plus, ...on.map((x) => Number(x.i?.bonus?.[`ability:${id}`]) || 0))]; })) as Record<Ability, number>;
+  // and what own traits, class features and feats add
+  const given = (k: string) => [...(d.features ?? []), ...(d.feats ?? [])].reduce((s, f) => s + (Number(f.bonus?.[k]) || 0), 0);
+  const sum = (k: string) => on.reduce((s, x) => s + (Number(x.i?.bonus?.[k]) || 0), 0) + given(k);
+  const scores = Object.fromEntries(ABILITIES.map(({ id }) => { const plus = (d.abilities[id] ?? 10) + sum(`abilityPlus:${id}`); return [id, Math.max(plus, ...[...on.map((x) => x.i?.bonus), ...(d.features ?? []).map((f) => f.bonus), ...(d.feats ?? []).map((f) => f.bonus)].map((b) => Number(b?.[`ability:${id}`]) || 0))]; })) as Record<Ability, number>;
   const m = Object.fromEntries(ABILITIES.map(({ id }) => [id, mod(scores[id])])) as Mods;
   const pb = pbForLevel(level) + sum('pb');
   const tr = training(d), warnings: string[] = [];
@@ -122,6 +135,7 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
   }
   if (shield) { parts.push(`Schild ${shieldAc}`); if (!tr.armor.has('schild')) warnings.push('Nicht geübt mit Schilden.'); }
   if (extra) { ac += extra; parts.push(`Magie ${extra}`); }
+  if (given('ac')) { ac += given('ac'); parts.push(`Merkmale ${given('ac')}`); }
   if (d.acBonus) { ac += Number(d.acBonus); parts.push(`Eigener Bonus ${d.acBonus}`); }
 
   // saves and skills
@@ -150,9 +164,9 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
     if ((props.includes('finesse') || isMonk) && m.dex > m[ab]) ab = 'dex';
     if (w.ranged && props.includes('finesse') && m.str > m.dex) ab = 'str';
     if (w.ability && !['str', 'dex'].includes(w.ability)) ab = w.ability;
-    const attackPlus = (Number(i!.bonus?.attack) || 0) + (ranged && hasFeat(d, 'Bogenschießen') ? 2 : 0);
+    const attackPlus = (Number(i!.bonus?.attack) || 0) + given('attack') + (ranged && hasFeat(d, 'Bogenschießen') ? 2 : 0);
     const single = !w.ranged && !props.includes('zweihaendig') && melee.length === 1 && hasFeat(d, 'Duellieren');
-    const dmg = m[ab] + (Number(i!.bonus?.damage) || 0) + (single ? 2 : 0);
+    const dmg = m[ab] + (Number(i!.bonus?.damage) || 0) + given('damage') + (single ? 2 : 0);
     const die = isMonk && avg(martialDie(monk, ed)) > avg(w.damage) ? martialDie(monk, ed) : w.damage;
     return { id: e.id, name: e.name, bonus: m[ab] + (known ? pb : 0) + attackPlus, damage: add(die, dmg), versatile: w.versatile && !shield ? add(w.versatile, m[ab] + (Number(i!.bonus?.damage) || 0)) : undefined, type: w.type, range: w.range ? `${metres(w.range[0])}/${metres(w.range[1])} m` : props.includes('weitreichend') ? '3 m' : undefined, mastery: ed === '2024' && ['barbar', 'kaempfer', 'paladin', 'waldlaeufer', 'schurke'].some((c) => lv(c)) ? w.mastery : undefined, props: [...(light && !props.includes('leicht') ? ['leicht'] : []), ...props], proficient: known, qty: e.qty > 1 ? e.qty : undefined };
   });
@@ -168,23 +182,23 @@ export function deriveCharacter(entity: Pick<Entity<'character'>, 'data'>, itemL
   if (!casting.length && d.spellAbility) casting.push({ classId: 'eigen', name: 'Eigene Magie', ability: d.spellAbility, dc: 8 + pb + m[d.spellAbility], attack: pb + m[d.spellAbility], cantrips: 0, prepared: 0, maxLevel: 9 });
 
   const ex = Math.min(6, d.exhaustion ?? 0), heavy = armor?.i?.armor?.kind === 'schwer';
-  let speed = Number(d.speed) || 9;
+  let speed = (Number(d.speed) || 9) + sum('speed');
   if (lv('barbar') >= 5 && !heavy) speed += 3;
   if (ed === '2024' && lv('waldlaeufer') >= 6 && !heavy) speed += 3;
   if (monk >= 2 && !armor && !shield) speed += steps(monk, [2, 3], [6, 4.5], [10, 6], [14, 7.5], [18, 9]);
-  if (armor?.i?.armor?.strength && scores.str < armor.i.armor.strength && speciesRule(d.species, ed)?.id !== 'huegelzwerg') speed -= 3;
+  if (armor?.i?.armor?.strength && scores.str < armor.i.armor.strength && speciesOf(d)?.id !== 'huegelzwerg') speed -= 3;
   if (ed === '2024') speed -= 1.5 * ex; else if (ex >= 5) speed = 0; else if (ex >= 2) speed /= 2;
   const carried = Math.round(inv.reduce((s, x) => s + entryWeight(x.e, items), 0) * 100) / 100;
   // small counts like medium here, a goliath counts one size larger
-  const capacity = scores.str * 7.5 * (speciesRule(d.species, ed)?.id === 'goliath' ? 2 : 1);
+  const capacity = scores.str * 7.5 * (speciesOf(d)?.id === 'goliath' ? 2 : 1);
   const attuned = (d.inventory ?? []).filter((e) => e.attuned).length;
   if (attuned > (lv('schurke') >= 13 && ed === '2024' && subclassIs(d, 'schurke') ? 4 : 3)) warnings.push('Auf zu viele Gegenstände eingestimmt.');
   if (carried > capacity) warnings.push('Zu schwer beladen.');
   const rogue = lv('schurke'), barb = lv('barbar');
-  const species = speciesRule(d.species, ed);
+  const species = speciesOf(d);
   return {
     level, pb, scores, mods: m, ac, acParts: parts,
-    initiative: m.dex + (hasFeat(d, 'Wachsam') ? pb : 0) + Math.floor(pb * (ed === '2014' || jack === 0 ? jack : 0)) + (athlete ? Math.ceil(pb / 2) : 0),
+    initiative: m.dex + sum('initiative') + (hasFeat(d, 'Wachsam') ? pb : 0) + Math.floor(pb * (ed === '2014' || jack === 0 ? jack : 0)) + (athlete ? Math.ceil(pb / 2) : 0),
     initiativeAdv: barb >= 7 || (ed === '2024' && subclassIs(d, 'kaempfer')), speed: Math.max(0, speed), darkvision: Math.max(sum('darkvision'), species?.options?.list.find((o) => o.name === d.speciesOption)?.darkvision ?? species?.darkvision ?? 0),
     saves, skills, passive: p10('wahrnehmung'), passiveInsight: p10('motiv-erkennen'), passiveInvestigation: p10('nachforschungen'),
     attacks, sneak: rogue ? `${Math.ceil(rogue / 2)}d6` : undefined, rage: barb ? steps(barb, [1, 2], [9, 3], [16, 4]) : undefined,
@@ -214,20 +228,20 @@ export function applyRules(d: CharacterData): CharacterData {
   const ed = edition(d), level = totalLevel(d), pb = pbForLevel(level), out: Feature[] = [];
   const m = Object.fromEntries(ABILITIES.map(({ id }) => [id, mod(d.abilities[id])])) as Mods;
   const used = new Map((d.features ?? []).map((f) => [f.id, f.uses?.used ?? 0]));
-  const s = speciesRule(d.species, ed);
-  for (const t of s?.traits ?? []) if ((t.level ?? 1) <= level) { const id = `spezies:${t.name}`; out.push({ id, name: t.name, text: t.text, uses: t.uses ? { max: t.uses.max === 'pb' ? pb : t.uses.max, per: t.uses.per, used: used.get(id) } : undefined }); }
+  const s = speciesOf(d);
+  for (const t of s?.traits ?? []) if ((t.level ?? 1) <= level) { const id = `spezies:${t.name}`; out.push({ id, name: t.name, text: t.text, ...(t.bonus ? { bonus: t.bonus } : {}), uses: t.uses ? { max: t.uses.max === 'pb' ? pb : t.uses.max, per: t.uses.per, used: used.get(id) } : undefined }); }
   const o = s?.options?.list.find((x) => x.name === d.speciesOption);
   if (o) out.push({ id: `spezies:${o.name}`, name: o.name, text: o.text });
-  const bg = backgroundRule(d.background, ed);
+  const bg = backgroundOf(d);
   if (bg?.feature) out.push({ id: `hintergrund:${bg.id}`, name: bg.feature.name, text: bg.feature.text });
   const res: CharacterData['resources'] = [], usedRes = new Map((d.resources ?? []).map((r) => [r.id, r.used]));
   for (const c of d.classes) {
     const r = classRule(c.id); if (!r) continue;
-    const sub = r.subclass[ed];
-    const mine = [...r.features[ed].map((f) => ({ ...f, p: r.id })), ...(c.subclass === sub.name ? sub.features.map((f) => ({ ...f, p: `${r.id}-u` })) : [])].filter((f) => f.level <= c.level).sort((a, b) => a.level - b.level);
+    const sub = subclassOf(r, ed, c);
+    const mine = [...r.features[ed].map((f) => ({ ...f, p: r.id })), ...(sub ? sub.features.map((f) => ({ ...f, p: `${r.id}-u` })) : [])].filter((f) => f.level <= c.level).sort((a, b) => a.level - b.level);
     // an improved version replaces the entry of the same name
     const byName = new Map(mine.map((f) => [f.name, f]));
-    for (const f of byName.values()) out.push({ id: `klasse:${f.p}:${f.level}:${f.name}`, name: f.name, text: f.text });
+    for (const f of byName.values()) { const id = `klasse:${f.p}:${f.level}:${f.name}`; out.push({ id, name: f.name, text: f.text, ...(f.bonus ? { bonus: f.bonus } : {}), ...(f.uses ? { uses: { max: f.uses.max === 'pb' ? pb : f.uses.max, per: f.uses.per, used: used.get(id) } } : {}) }); }
     for (const q of r.resources) { const max = q.max(c.level, m, ed); const same = res.find((x) => x.id === q.id); if (max > 0 && !same) res.push({ id: q.id, name: ed === '2014' && q.id === 'fokus' ? 'Ki' : q.name, max, used: Math.min(max, usedRes.get(q.id) ?? 0), per: q.per(c.level, ed) }); else if (same) same.max = Math.max(same.max, max); }
   }
   const own = (x: { id?: string }) => !!x.id?.startsWith('eigen:');
@@ -245,7 +259,7 @@ export function shortRest(d: CharacterData, dice: number, heal: number): Charact
 export function longRest(d: CharacterData): CharacterData {
   const level = totalLevel(d), ed = edition(d);
   return { ...d, hp: d.maxHp, tempHp: 0, hitDiceUsed: ed === '2024' ? 0 : Math.max(0, (d.hitDiceUsed ?? 0) - Math.max(1, Math.floor(level / 2))), pactUsed: 0, slotsUsed: {}, deathSaves: { success: 0, fail: 0 }, exhaustion: Math.max(0, (d.exhaustion ?? 0) - 1), concentration: null,
-    inspiration: d.inspiration || (ed === '2024' && speciesRule(d.species, ed)?.id === 'mensch'),
+    inspiration: d.inspiration || (ed === '2024' && speciesOf(d)?.id === 'mensch'),
     resources: d.resources.map((r) => ({ ...r, used: 0 })), features: d.features.map((f) => (f.uses ? { ...f, uses: { ...f.uses, used: 0 } } : f)) };
 }
 
@@ -265,21 +279,25 @@ export const heal = (d: CharacterData, amount: number): CharacterData => ({ ...d
 export const POINT_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 export const pointsSpent = (a: Record<Ability, number>) => ABILITIES.reduce((s, x) => s + (POINT_COST[a[x.id]] ?? 0), 0);
 export const cantripDice = (dice: string, level: number) => dice.replace(/^(\d+)d/, (_, n) => `${Number(n) * steps(level, [1, 1], [5, 2], [11, 3], [17, 4])}d`);
-export const featsFor = (ed: Edition, group?: string) => FEATS.filter((f) => (f.edition === ed || f.edition === 'beide') && (!group || f.group === group));
-export const backgroundsFor = (ed: Edition) => BACKGROUNDS.filter((b) => b.edition === ed);
+export const featsFor = (ed: Edition, group?: string, campaign?: string | null) => [...FEATS, ...offered(OWN.feats, campaign)].filter((f) => (f.edition === ed || f.edition === 'beide') && (!group || f.group === group));
+export const backgroundsFor = (ed: Edition, campaign?: string | null) => [...offered(OWN.backgrounds, campaign), ...BACKGROUNDS.filter((b) => b.edition === ed)];
+export const speciesFor = (ed: Edition, campaign?: string | null) => [...offered(OWN.species, campaign), ...SPECIES.filter((b) => b.edition === ed)];
+export const classesFor = (campaign?: string | null) => [...offered(OWN.classes, campaign), ...CLASSES];
+/** ids to look for in the spell library */
+export const spellListOf = (classId: string) => classRule(classId)?.caster?.list ?? classRule(classId)?.id ?? classId;
 
 // ---------------------------------------------------------------- level up
-export interface LevelUpChoice { classId: string; /** gained without constitution */ hpRoll: number; asi?: Partial<Record<Ability, number>>; feat?: { name: string; text?: string }; subclass?: string; skills?: Record<string, number>; spells?: CharacterData['spells'] }
+export interface LevelUpChoice { classId: string; /** gained without constitution */ hpRoll: number; asi?: Partial<Record<Ability, number>>; feat?: { name: string; text?: string }; subclass?: string; subclassId?: string; skills?: Record<string, number>; spells?: CharacterData['spells'] }
 export function levelUpInfo(d: CharacterData, classId: string) {
-  const r = classRule(classId), ed = edition(d), now = classLevel(d, classId), next = now + 1, c = d.classes.find((x) => classRule(x.id)?.id === classId);
+  const r = classRule(classId), ed = edition(d), now = levelIn(d, classId), next = now + 1, c = d.classes.find((x) => classRule(x.id)?.id === classId);
   if (!r) return null;
-  const sub = r.subclass[ed], hasSub = c?.subclass;
+  const sub = subclassOf(r, ed, c), hasSub = c?.subclass, kind = kindOf(r)!, choices = subclassesOf(r, ed).filter((x) => !('gone' in x && x.gone));
   const after = d.classes.some((x) => classRule(x.id)?.id === classId) ? d.classes.map((x) => (classRule(x.id)?.id === classId ? { ...x, level: next } : x)) : [...d.classes, { id: r.id, name: r.name, level: 1, hitDie: r.hitDie }];
   const m = Object.fromEntries(ABILITIES.map(({ id }) => [id, mod(d.abilities[id])])) as Mods;
   return {
-    rule: r, next, hitDie: r.hitDie, features: r.features[ed].filter((f) => f.level === next), needsSubclass: !hasSub && next >= r.subclassLevel[ed], subclass: sub,
-    subFeatures: hasSub === sub.name ? sub.features.filter((f) => f.level === next) : [], asi: r.asi.includes(next), epic: ed === '2024' && next === 19,
-    expertise: r.features[ed].some((f) => f.level === next && f.name === 'Expertise') ? 2 : ed === '2024' && next === 2 && ['waldlaeufer', 'magier'].includes(r.id) ? 1 : 0, style: ed === '2024' ? ({ kaempfer: 1, paladin: 2, waldlaeufer: 2 } as Record<string, number>)[r.id] === next : ({ kaempfer: 1, paladin: 2, waldlaeufer: 2 } as Record<string, number>)[r.id] === next,
+    rule: r, next, hitDie: r.hitDie, features: r.features[ed].filter((f) => f.level === next), needsSubclass: !hasSub && next >= r.subclassLevel[ed] && choices.length > 0, subclasses: choices,
+    subFeatures: sub ? sub.features.filter((f) => f.level === next) : [], asi: r.asi.includes(next), epic: ed === '2024' && next === 19,
+    expertise: r.features[ed].some((f) => f.level === next && f.name === 'Expertise') ? 2 : ed === '2024' && next === 2 && ['waldlaeufer', 'magier'].includes(kind) ? 1 : 0, style: ed === '2024' ? ({ kaempfer: 1, paladin: 2, waldlaeufer: 2 } as Record<string, number>)[kind] === next : ({ kaempfer: 1, paladin: 2, waldlaeufer: 2 } as Record<string, number>)[kind] === next,
     slots: spellSlots(after, ed), slotsBefore: spellSlots(d.classes, ed), maxLevel: r.caster ? maxSpellLevel(r.id, next, ed) : 0,
     newCantrips: r.caster ? r.caster.cantrips(next) - (now ? r.caster.cantrips(now) : 0) : 0, newSpells: r.caster ? Math.max(0, r.caster.prepared(next, m, ed) - (now ? r.caster.prepared(now, m, ed) : 0)) : 0, classes: after,
   };
@@ -288,7 +306,7 @@ export function applyLevelUp(d: CharacterData, c: LevelUpChoice): CharacterData 
   const info = levelUpInfo(d, c.classId);
   if (!info || totalLevel(d) >= 20 && d.classes.length) return d;
   const before = bonusHp(d), oldCon = mod(d.abilities.con), oldLevel = totalLevel(d), cap = info.epic ? 30 : 20;
-  const next: CharacterData = { ...structuredClone(d), classes: info.classes.map((x) => (classRule(x.id)?.id === info.rule.id && c.subclass ? { ...x, subclass: c.subclass } : { ...x })) };
+  const next: CharacterData = { ...structuredClone(d), classes: info.classes.map((x) => (classRule(x.id)?.id === info.rule.id && c.subclass ? { ...x, subclass: c.subclass, ...(c.subclassId ? { subclassId: c.subclassId } : {}) } : { ...x })) };
   for (const [a, n] of Object.entries(c.asi ?? {})) next.abilities[a as Ability] = Math.min(Math.max(cap, d.abilities[a as Ability]), d.abilities[a as Ability] + (n ?? 0));
   // the capstones of barbarian and monk raise two abilities by 4
   if (info.next === 20 && info.rule.id === 'barbar') for (const a of ['str', 'con'] as const) next.abilities[a] = Math.max(next.abilities[a], Math.min(edition(d) === '2024' ? 25 : 24, next.abilities[a] + 4));

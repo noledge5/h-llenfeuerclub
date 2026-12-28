@@ -1,7 +1,10 @@
 import type { Ability } from '@/core/types';
 
 export type Edition = '2024' | '2014';
-export interface LevelFeature { level: number; name: string; text: string }
+export interface LevelFeature { level: number; name: string; text: string; uses?: Trait['uses']; /** counted by the sheet, same keys as magic items */ bonus?: Record<string, number> }
+/** homebrew entries carry where they come from */
+export interface OwnMark { own?: true; campaignId?: string | null; /** in the trash: known, but not offered */ gone?: boolean; /** key of a symbol */ icon?: string; color?: string }
+export interface SubclassRule extends OwnMark { id: string; parent: string; name: string; text: string; features: LevelFeature[] }
 export type Mods = Record<Ability, number>;
 export interface ResourceRule {
   id: string;
@@ -16,7 +19,9 @@ export interface ResourceRule {
 }
 export interface Gear { name: string; qty?: number; equipped?: boolean }
 export interface Pack { label: string; gear: Gear[]; gold: number }
-export interface ClassRule {
+export interface ClassRule extends OwnMark {
+  /** own class: SRD class whose built-in mechanics count too */
+  like?: string;
   id: string;
   name: string;
   /** English name, so that foreign data still finds it */
@@ -36,7 +41,7 @@ export interface ClassRule {
   weapons: string;
   weapons2014?: string;
   tools?: string;
-  caster?: { kind: 'voll' | 'halb' | 'pakt'; ability: Ability; cantrips: (level: number) => number; prepared: (level: number, mods: Mods, ed: Edition) => number };
+  caster?: { kind: 'voll' | 'halb' | 'pakt'; ability: Ability; /** whose spell list, default the class itself */ list?: string; cantrips: (level: number) => number; prepared: (level: number, mods: Mods, ed: Edition) => number };
   subclassLevel: Record<Edition, number>;
   subclass: Record<Edition, { name: string; text: string; features: LevelFeature[] }>;
   features: Record<Edition, LevelFeature[]>;
@@ -48,11 +53,11 @@ export interface ClassRule {
   packs: Record<Edition, Pack[]>;
   quick: { species: string; species2014: string; background: string; plus: [Ability, Ability]; skills: string[]; cantrips: string[]; spells: string[] };
 }
-export interface Trait { name: string; text: string; /** uses: 'pb' = proficiency bonus */ uses?: { max: number | 'pb'; per: 'kurz' | 'lang' }; /** from this character level on */ level?: number }
-export interface SpeciesRule {
+export interface Trait { name: string; text: string; /** uses: 'pb' = proficiency bonus */ uses?: { max: number | 'pb'; per: 'kurz' | 'lang' }; /** from this character level on */ level?: number; bonus?: Record<string, number> }
+export interface SpeciesRule extends OwnMark {
   id: string;
   name: string;
-  edition: Edition;
+  edition: Edition | 'beide';
   size: 'Klein' | 'Mittelgroß' | 'Mittelgroß oder klein';
   speed: number;
   darkvision?: number;
@@ -73,10 +78,10 @@ export interface SpeciesRule {
   languages?: string[];
   names: string[];
 }
-export interface BackgroundRule {
+export interface BackgroundRule extends OwnMark {
   id: string;
   name: string;
-  edition: Edition;
+  edition: Edition | 'beide';
   motto: string;
   abilities: Ability[];
   skills: string[];
@@ -86,7 +91,7 @@ export interface BackgroundRule {
   feature?: { name: string; text: string };
   packs: Pack[];
 }
-export interface FeatRule { id: string; name: string; edition: Edition | 'beide'; group: 'herkunft' | 'allgemein' | 'kampfstil' | 'episch'; text: string; minLevel?: number; condition?: string }
+export interface FeatRule extends OwnMark { bonus?: Record<string, number>; id: string; name: string; edition: Edition | 'beide'; group: 'herkunft' | 'allgemein' | 'kampfstil' | 'episch'; text: string; minLevel?: number; condition?: string }
 
 /** "1|Name|Text" per line keeps the long tables readable. */
 export const lines = (s: string): LevelFeature[] => s.trim().split('\n').map((l) => { const [level, name, text] = l.split('|').map((x) => x.trim()); return { level: Number(level), name, text }; });

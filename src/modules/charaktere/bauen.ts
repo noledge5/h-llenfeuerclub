@@ -4,9 +4,9 @@ import { campaignId as activeCampaign } from '@/core/store';
 import type { Ability, CharacterData, Entity, Id, InventoryEntry, RuleProfile } from '@/core/types';
 import { itemKey } from './daten/ausruestung';
 import { classRule, slug } from './daten/klassen';
-import { backgroundRule, FEATS, speciesRule } from './daten/spezies';
+import { backgroundRule, featRule, speciesRule } from './daten/spezies';
 import type { Edition, Gear } from './daten/typen';
-import { applyRules, deriveCharacter, fixedHp, type ItemMap, itemMap, shortForm } from './regeln';
+import { applyRules, deriveCharacter, fixedHp, type ItemMap, itemMap, shortForm, kindOf } from './regeln';
 
 /** Everything the creation wizard collects. */
 export interface Choice {
@@ -54,7 +54,7 @@ const edOf = (r: RuleProfile): Edition => (r === '2014' ? '2014' : '2024');
 /** Abilities including species (2014) or background (2024). */
 export function finalAbilities(c: Choice): Record<Ability, number> {
   const s = speciesRule(c.species, edOf(c.rules));
-  return Object.fromEntries(ABILITIES.map(({ id }) => [id, Math.min(20, c.base[id] + (s?.bonus?.[id] ?? 0) + (c.plus[id] ?? 0))])) as Record<Ability, number>;
+  return Object.fromEntries(ABILITIES.map(({ id }) => [id, Math.min(20, c.base[id] + (edOf(c.rules) === '2014' ? s?.bonus?.[id] ?? 0 : 0) + (c.plus[id] ?? 0))])) as Record<Ability, number>;
 }
 export function chosenSkills(c: Choice): string[] {
   const s = speciesRule(c.species, edOf(c.rules)), b = backgroundRule(c.background, edOf(c.rules));
@@ -77,14 +77,14 @@ export function toInventory(gear: Gear[], library: Entity<'item'>[]): InventoryE
 const allSpells = (c: Choice) => { const seen = new Set<string>(); return [...c.spells, ...magicFeats(c).flatMap((f) => c.featSpells[f] ?? [])].filter((s) => !seen.has(s.name) && !!seen.add(s.name)); };
 export function buildCharacter(c: Choice, library: Entity<'item'>[] = []): NewEntity<'character'> {
   const ed = edOf(c.rules), r = classRule(c.classId)!, s = speciesRule(c.species, ed), b = backgroundRule(c.background, ed), opt = s?.options?.list.find((o) => o.name === c.speciesOption);
-  const abilities = finalAbilities(c), { gear, gold } = gearFor(c), feat = (id?: string) => FEATS.filter((f) => f.id === id).map((f) => ({ name: f.name, text: f.text }));
+  const abilities = finalAbilities(c), { gear, gold } = gearFor(c), feat = (id?: string) => { const f = featRule(id); return f ? [{ name: f.name, text: f.text, ...(f.own ? { id: f.id, bonus: f.bonus } : {}) }] : []; };
   const skills: Record<string, number> = {};
   for (const x of chosenSkills(c)) skills[x] = 1;
   for (const x of c.expertise) if (skills[x]) skills[x] = 2;
   let data = {
-    rules: c.rules, player: c.player, species: s?.name ?? c.species, speciesOption: opt?.name, background: c.own?.name || (b?.name ?? c.background), classes: [{ id: r.id, name: r.name, level: 1, hitDie: r.hitDie }], xp: 0, abilities, skills, saves: r.saves,
+    rules: c.rules, player: c.player, species: s?.name ?? c.species, speciesOption: opt?.name, ...(s?.own ? { speciesId: s.id } : {}), ...(b?.own && !c.own ? { backgroundId: b.id } : {}), background: c.own?.name || (b?.name ?? c.background), classes: [{ id: r.id, name: r.name, level: 1, hitDie: r.hitDie }], xp: 0, abilities, skills, saves: r.saves,
     languages: [...new Set([...c.languages, ...(s?.languages ?? []).filter((l) => !l.startsWith('Eine'))])], proficiencies: [r.tools, b?.tool].filter(Boolean) as string[],
-    feats: [...feat(ed === '2024' ? c.own?.feat ?? b?.feat : undefined), ...feat(c.extraFeat), ...feat(c.style)], features: [], tempHp: 0, hitDiceUsed: 0, deathSaves: { success: 0, fail: 0 }, exhaustion: 0, inspiration: false, conditions: [], slotsUsed: {}, resources: [], spells: allSpells(c), spellAbility: r.caster?.ability ?? (magicFeats(c).length ? magicFeats(c)[0].endsWith('magier') ? 'int' : 'wis' : undefined), order: ['kleriker', 'druide'].includes(r.id) && ed === '2024' ? c.order : undefined,
+    feats: [...feat(ed === '2024' ? c.own?.feat ?? b?.feat : undefined), ...feat(c.extraFeat), ...feat(c.style)], features: [], tempHp: 0, hitDiceUsed: 0, deathSaves: { success: 0, fail: 0 }, exhaustion: 0, inspiration: false, conditions: [], slotsUsed: {}, resources: [], spells: allSpells(c), spellAbility: r.caster?.ability ?? (magicFeats(c).length ? magicFeats(c)[0].endsWith('magier') ? 'int' : 'wis' : undefined), order: ['kleriker', 'druide'].includes(kindOf(r)!) && ed === '2024' ? c.order : undefined,
     inventory: toInventory(gear, library), coins: { gm: gold, sm: 0, km: 0 }, speed: opt?.speed ?? s?.speed ?? 9, traits: c.traits, journal: [], hp: 1, maxHp: 1,
   } as CharacterData;
   data = applyRules(data);
@@ -117,11 +117,11 @@ export function quickChoice(classId: string, rules: RuleProfile): Choice {
   if (s.skillChoice) free(['wahrnehmung', ...s.skillChoice], 1);
   if (s.freeSkills) free(['wahrnehmung', 'heimlichkeit', 'athletik', 'ueberzeugen'], s.freeSkills);
   if (ed === '2024' && s.id === 'mensch') c.extraFeat = b.feat === 'wachsam' ? 'wilder-angreifer' : 'wachsam';
-  if (classId === 'schurke') c.expertise = ['heimlichkeit', 'fingerfertigkeit', 'wahrnehmung', 'akrobatik'].filter((x) => chosenSkills(c).includes(x)).slice(0, 2);
-  if (classId === 'kaempfer') c.style = 'verteidigung';
+  if (kindOf(r) === 'schurke') c.expertise = ['heimlichkeit', 'fingerfertigkeit', 'wahrnehmung', 'akrobatik'].filter((x) => chosenSkills(c).includes(x)).slice(0, 2);
+  if (kindOf(r) === 'kaempfer') c.style = 'verteidigung';
   c.spells = [...q.cantrips.map((name) => ({ name, level: 0, prepared: true })), ...(r.caster?.kind === 'halb' && ed === '2014' ? [] : q.spells).map((name) => ({ name, level: 1, prepared: true }))];
   for (const f of magicFeats(c)) c.featSpells[f] = suggestFeatSpells(f, c.spells.map((x) => x.name));
-  if (ed === '2024' && ['kleriker', 'druide'].includes(classId)) c.order = 'schutz';
+  if (ed === '2024' && ['kleriker', 'druide'].includes(kindOf(r)!)) c.order = 'schutz';
   c.languages = ['Gemeinsprache', ed === '2024' ? 'Elfisch' : 'Zwergisch', 'Drakonisch'];
   c.name = PLACE(s.names); c.traits = PLACE(PERSON);
   return c;

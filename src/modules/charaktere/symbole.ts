@@ -24,8 +24,13 @@ import type { IconType } from '@/core/registry';
 import { classRule } from './daten/klassen';
 
 const C: Record<string, any> = { barbar: Barbar, barde: Barde, kleriker: Kleriker, druide: Druide, kaempfer: Kaempfer, moench: Moench, paladin: Paladin, waldlaeufer: Waldlaeufer, schurke: Schurke, zauberer: Zauberer, hexenmeister: Hexenmeister, magier: Magier };
-export const classIcon = (id?: string): IconType => C[classRule(id)?.id ?? ''] ?? Held;
+const EXTRA: Record<string, any> = { drache: Drache, zwerg: Zwerg, elf: Elf, gnom: Gnom, goliath: Goliath, halbling: Halbling, mensch: Mensch, ork: Ork, tiefling: Tiefling };
+/** Symbols to choose from for own classes and species. */
+export const SYMBOLS: [string, IconType][] = [...Object.entries(C), ...Object.entries(EXTRA), ['eigen', Held]];
+const symbol = (key?: string) => (key ? C[key] ?? EXTRA[key] : undefined);
+export const classIcon = (id?: string): IconType => { const r = classRule(id); return C[r?.id ?? ''] ?? symbol(r?.icon) ?? Held; };
 /** One colour per class, used for portrait frames and party bars. */
 const FARBEN: Record<string, string> = { barbar: '#e2683c', barde: '#d98ad0', kleriker: '#f0d58a', druide: '#8fc06a', kaempfer: '#c9a27a', moench: '#6cc3c0', paladin: '#ffd36b', waldlaeufer: '#6fae7f', schurke: '#a9a3bd', zauberer: '#ff7a5c', hexenmeister: '#b48aff', magier: '#8fb6ff' };
-export const classColor = (id?: string) => FARBEN[classRule(id)?.id ?? ''] ?? '#e5bd68';
-export const speciesIcon = (id: string): IconType => { const k: [string, any][] = [['drache', Drache], ['zwerg', Zwerg], ['halbling', Halbling], ['halbelf', Elf], ['halbork', Ork], ['elf', Elf], ['gnom', Gnom], ['goliath', Goliath], ['mensch', Mensch], ['ork', Ork], ['tiefling', Tiefling]]; return (k.find(([x]) => id.includes(x))?.[1] ?? Held) as IconType; };
+export const COLORS = Object.values(FARBEN);
+export const classColor = (id?: string) => { const r = classRule(id); return FARBEN[r?.id ?? ''] ?? r?.color ?? '#e5bd68'; };
+export const speciesIcon = (id: string, icon?: string): IconType => { const own = icon && symbol(icon); if (own) return own; if (icon) id = icon; const k: [string, any][] = [['drache', Drache], ['zwerg', Zwerg], ['halbling', Halbling], ['halbelf', Elf], ['halbork', Ork], ['elf', Elf], ['gnom', Gnom], ['goliath', Goliath], ['mensch', Mensch], ['ork', Ork], ['tiefling', Tiefling]]; return (k.find(([x]) => id.includes(x))?.[1] ?? Held) as IconType; };

@@ -106,3 +106,6 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Eine Reling hält Füße auf, aber keine Blicke. | Sonst sähe man vom eigenen Schiff aus das Meer nicht. |
 | 28.12.2026 | Neu gezeichnet wird ein Schiff nur auf Knopfdruck. Figuren bleiben stehen, eigene Änderungen am Bild gehen verloren. | Ein Schiff, das sich mitten im Spiel von selbst umbaut, verwirrt alle. |
 | 28.12.2026 | Beim Entern steht eine Figur für mehrere Leute, ein Trefferpunkt ist eine Person. Verluste übernimmt das Gefecht erst nach Bestätigung. | 80 einzelne Figuren kann niemand führen, und dauerhafte Folgen bestätigt die Spielleitung. |
+| 28.12.2026 | Eigene Klassen, Völker, Hintergründe und Talente sind gewöhnliche Einträge. Eine Änderung zählt sofort auf jedem Bogen, Verbrauchtes bleibt verbraucht. | Hausregeln reifen im Spiel, und niemand soll dafür Bögen neu bauen. |
+| 28.12.2026 | Eine eigene Klasse kann rechnen wie eine aus dem SRD (etwa Hinterhältiger Angriff), bleibt aber eine eigene. | Die schwierigen Rechnungen sind schon geprüft und müssen nicht als Formel eingetippt werden. |
+| 28.12.2026 | Eigene Regeln im Papierkorb werden nicht mehr angeboten, bestehende Figuren behalten sie. | Aufräumen darf keine Spielfigur beschädigen. |

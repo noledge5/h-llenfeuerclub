@@ -1,3 +1,4 @@
+import { OWN } from './eigene';
 import { type ClassRule, type Edition, lines, type Mods, type Pack, steps } from './typen';
 
 /**
@@ -658,5 +659,5 @@ export const CLASSES: ClassRule[] = [
   },
 ];
 export const slug = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const classRule = (idOrName?: string): ClassRule | undefined => { if (!idOrName) return undefined; const s = slug(idOrName); return CLASSES.find((c) => c.id === s || c.en === s || slug(c.name) === s || s === `${c.id}in` || s === `klasse-${c.id}`); };
+export const classRule = (idOrName?: string): ClassRule | undefined => { if (!idOrName) return undefined; const mine = OWN.classes.find((c) => c.id === idOrName); if (mine) return mine; const s = slug(idOrName); return CLASSES.find((c) => c.id === s || c.en === s || slug(c.name) === s || s === `${c.id}in` || s === `klasse-${c.id}`) ?? OWN.classes.find((c) => c.name === idOrName); };
 export type { Edition, Mods };
