@@ -97,8 +97,8 @@ export function WidgetBoard({ boardId, where = 'zentrale', defaults, editing = f
 
   if (!campaign) return null;
   return <div className={`brett${editing ? ' bearbeiten' : ''}`}>
-    {editing && <div className="brett-leiste"><Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Hinzufügen</Button><Button icon={Tidy} onClick={() => write(pack(stored))}>Aufräumen</Button><ConfirmButton icon={Reset} ask="Alles auf Anfang?" onConfirm={() => save(null)}>Zurücksetzen</ConfirmButton><span className="leise">{narrow ? 'Mit den Pfeilen sortierst Du die Karten.' : 'Ziehen verschiebt, die Ecke ändert die Größe.'}</span>{onEditingChange && <Button className="rechts" icon={Check} onClick={() => onEditingChange(false)}>Fertig</Button>}</div>}
-    {!list.length ? <EmptyState icon={BoardIcon} title="Hier ist noch Platz" action={<Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Karte hinzufügen</Button>}>Leg Dir die Karten hin, die Du am Tisch wirklich brauchst.</EmptyState>
+    {editing && <div className="brett-leiste"><Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Hinzufügen</Button><Button icon={Tidy} onClick={() => write(pack(stored))}>Aufräumen</Button><ConfirmButton icon={Reset} ask="Alles auf Anfang?" onConfirm={() => save(null)}>Zurücksetzen</ConfirmButton><span className="leise">{narrow ? 'Mit den Pfeilen sortierst du die Karten.' : 'Ziehen verschiebt, die Ecke ändert die Größe.'}</span>{onEditingChange && <Button className="rechts" icon={Check} onClick={() => onEditingChange(false)}>Fertig</Button>}</div>}
+    {!list.length ? <EmptyState icon={BoardIcon} title="Hier ist noch Platz" action={<Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Karte hinzufügen</Button>}>Leg dir die Karten hin, die du am Tisch wirklich brauchst.</EmptyState>
       : <div ref={board} className="brett-raster" style={{ '--reihen': rowsOf(list) + (active ? 1 : 0) } as CSSProperties}>
         {list.map((b, i) => {
           const def = widgetById(b.widget)!, on = active === b.key;

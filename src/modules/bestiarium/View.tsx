@@ -89,7 +89,7 @@ export default function View({ id, query }: ModuleViewProps) {
       </header>
       {all?.length && !list.length ? <EmptyState icon={Dragon} title="Nichts gefunden" action={<Button onClick={() => set({ ...START, sort: f.sort })}>Filter zurücksetzen</Button>}>Kein Monster passt zu allen Filtern.</EmptyState> : <Rows list={list} id={id} />}
     </div>
-    {id ? <Detail key={id} id={id} edit={query.get('bearbeiten') === '1'} /> : <Welcome count={all?.length ?? 0} featured={list.length ? list[Math.floor(Date.now() / 86_400_000) % list.length] : undefined} onRandom={() => setDialog('zufall')} onNew={fresh} onText={() => setDialog('text')} />}
+    {id ? <Detail key={id} id={id} edit={query.get('bearbeiten') === '1'} /> : <Welcome all={all ?? []} onType={(type) => set({ ...START, type })} featured={list.length ? list[Math.floor(Date.now() / 86_400_000) % list.length] : undefined} onRandom={() => setDialog('zufall')} onNew={fresh} onText={() => setDialog('text')} />}
     {shown === 'zufall' && <RandomDialog onClose={close} />}
     {shown === 'text' && <ImportDialog onClose={close} />}
   </div>;
@@ -99,10 +99,20 @@ function Stage({ m, edit }: { m: Monster; edit?: boolean }) {
   const url = useAssetUrl(m.image), I = pictureOf(m);
   return <header className="best-auftritt" style={light(m)}>{url ? <img src={url} alt="" style={focusOf(m)} /> : <I className="gestalt" aria-hidden />}{edit && <PortraitButton entity={m} />}<div className="best-siegel" aria-label={`Herausforderungsgrad ${crLabel(m.data.cr)}`}><span>HG</span><b>{crLabel(m.data.cr)}</b></div><h2>{m.name}</h2><p>{typeLine(m.data)}{m.data.alignment && `, ${m.data.alignment}`}</p></header>;
 }
-function Welcome({ count, featured, onRandom, onNew, onText }: { count: number; featured?: Monster; onRandom: () => void; onNew: () => void; onText: () => void }) {
+function Shelf({ title, list }: { title: string; list: Monster[] }) {
+  return !list.length ? null : <section className="best-regal"><h3>{title}</h3><div>{list.map((m) => <Tile key={m.id} m={m} />)}</div></section>;
+}
+function Tile({ m }: { m: Monster }) {
+  const url = useAssetUrl(m.image), I = pictureOf(m);
+  return <a href={moduleHref('bestiarium', m.id)} style={light(m)}><i>{url ? <img src={url} alt="" style={focusOf(m)} /> : <I aria-hidden />}</i><b>{m.name}</b><small>HG {crLabel(m.data.cr)}, {m.data.type}</small></a>;
+}
+function Welcome({ all, onType, featured, onRandom, onNew, onText }: { all: Monster[]; onType: (type: string) => void; featured?: Monster; onRandom: () => void; onNew: () => void; onText: () => void }) {
   return <div className="best-detail">{featured && <a href={moduleHref('bestiarium', featured.id)} style={{ textDecoration: 'none' }} aria-label={`Monster des Tages: ${featured.name}`}><Stage m={featured} /></a>}
     <div className="best-leiste"><Button variant="haupt" icon={DiceIcon} onClick={onRandom}>Zufallsmonster</Button><Button icon={Plus} onClick={onNew}>Neues Monster</Button><Button icon={Text} onClick={onText}>Statblock einlesen</Button><LinkButton icon={Faces} href="#/m/medien/portraits">Porträts zuordnen</LinkButton></div>
-    <p className="best-quelle">{count} Monster stehen bereit. Oben siehst Du das Monster des Tages, links suchst Du gezielt.</p>
+    <Shelf title="Aus deiner Kampagne" list={all.filter((m) => m.campaignId !== null).sort((a, b) => b.data.cr - a.data.cr).slice(0, 12)} />
+    <Shelf title="Gemerkt" list={all.filter((m) => m.favorite && m.campaignId === null).slice(0, 12)} />
+    <section className="best-regal"><h3>Nach Art stöbern</h3><div className="best-arten">{TYPES.map((t) => ({ t, n: all.filter((m) => m.data.type === t.id).length })).filter((x) => x.n).map(({ t, n }) => <button key={t.id} type="button" onClick={() => onType(t.id)}><b>{t.plural}</b><small>{n}</small></button>)}</div></section>
+    <p className="best-quelle">{all.length} Monster stehen bereit. Oben siehst du das Monster des Tages, links suchst du gezielt.</p>
   </div>;
 }
 
@@ -149,5 +159,5 @@ function Detail({ id, edit }: { id: string; edit: boolean }) {
 function Knowledge({ m }: { m: Monster }) {
   const lore = m.data.lore ?? [];
   const suggest = () => { const d = m.data, dc = 10 + Math.floor(d.cr / 2), out = [{ text: `${typeLine(d)}${d.habitat?.length ? `, zu Hause: ${d.habitat.map((h) => HABITATS[h] ?? h).join(', ')}` : ''}.`, dc: 10 }]; if (d.vulnerabilities?.length) out.push({ text: `Anfällig für ${d.vulnerabilities.map(damageName).join(', ')}.`, dc: dc + 2 }); if (d.immunities?.length) out.push({ text: `Immun gegen ${d.immunities.map(damageName).join(', ')}.`, dc: dc + 2 }); const big = d.actions?.find((a) => a.recharge); if (big) out.push({ text: `Gefürchtet für: ${big.name}.`, dc }); if (d.traits?.[0]) out.push({ text: `Besonderheit: ${d.traits[0].name}.`, dc: dc + 4 }); void updateEntity<'monster'>(m.id, { data: { lore: out } }); };
-  return <Panel title="Was die Gruppe weiß">{lore.length ? <>{lore.map((l, i) => <div className="best-fakt" key={i}><span>{l.text}</span><b>SG {l.dc}</b><Toggle checked={!!l.known} onChange={(v) => void setFact(m, l.text, v)}><span className="sr">{l.text} freigeben</span></Toggle></div>)}<p style={{ marginTop: 8 }}><Toggle checked={m.visibility === 'players'} onChange={(v) => void setMonsterOpen(m, v)}>Eintrag für Spielende sichtbar, nur mit freigegebenem Wissen</Toggle></p></> : <EmptyState title="Noch kein Wissen notiert" action={<Button onClick={suggest}>Aus den Werten vorschlagen</Button>}>Fakten mit Schwierigkeit, die Du einzeln freigibst.</EmptyState>}</Panel>;
+  return <Panel title="Was die Gruppe weiß">{lore.length ? <>{lore.map((l, i) => <div className="best-fakt" key={i}><span>{l.text}</span><b>SG {l.dc}</b><Toggle checked={!!l.known} onChange={(v) => void setFact(m, l.text, v)}><span className="sr">{l.text} freigeben</span></Toggle></div>)}<p style={{ marginTop: 8 }}><Toggle checked={m.visibility === 'players'} onChange={(v) => void setMonsterOpen(m, v)}>Eintrag für Spielende sichtbar, nur mit freigegebenem Wissen</Toggle></p></> : <EmptyState title="Noch kein Wissen notiert" action={<Button onClick={suggest}>Aus den Werten vorschlagen</Button>}>Fakten mit Schwierigkeit, die du einzeln freigibst.</EmptyState>}</Panel>;
 }

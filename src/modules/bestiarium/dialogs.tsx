@@ -50,7 +50,7 @@ export function ToTable({ monster, onClose }: { monster: Monster; onClose: () =>
     <div className="stapel">
       <Field label="Karte" hint={map && stage.mapId === map.id ? 'Diese Karte sehen gerade alle.' : undefined}><EntityPicker kind="map" value={mapId} onChange={setChosen} allowCreate={false} placeholder="Karte wählen" /></Field>
       <Field label="Anzahl"><NumberInput label="Anzahl" value={count} min={1} max={30} onChange={setCount} /></Field>
-      <Toggle checked={hidden} onChange={setHidden}>Zuerst verdeckt aufstellen, nur Du siehst die Figur</Toggle>
+      <Toggle checked={hidden} onChange={setHidden}>Zuerst verdeckt aufstellen, nur du siehst die Figur</Toggle>
     </div>
   </Modal>;
 }
@@ -119,7 +119,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       <Field label="Text oder JSON einfügen" hint="Deutsch oder Englisch, Regeln 2014 oder 2024. Fuß werden in Meter umgerechnet."><textarea className="eingabe" rows={7} autoFocus value={text} onChange={(e) => { setText(e.target.value); setName(null); }} /></Field>
       <label className="knopf klein" style={{ alignSelf: 'flex-start' }}>Datei öffnen<input type="file" className="sr" accept=".json,.txt,application/json,text/plain" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setName(null); } }} /></label>
       {text.trim() && !r && <p role="alert">Das ist kein gültiges Monster-JSON. Prüfe, ob der Text vollständig kopiert ist.</p>}
-      {r && <><p>{r.found.length ? <>Erkannt: {r.found.join(', ')}.</> : 'Noch nichts erkannt.'}{!!r.missing.length && <> <b>Nicht gefunden: {r.missing.join(', ')}.</b> Diese Werte kannst Du danach ergänzen.</>}</p>{r.found.length > 0 && <><Field label="Name"><TextInput value={name ?? r.name} onChange={setName} /></Field><StatBlock monster={{ name: name || r.name, data: r.data }} /></>}</>}
+      {r && <><p>{r.found.length ? <>Erkannt: {r.found.join(', ')}.</> : 'Noch nichts erkannt.'}{!!r.missing.length && <> <b>Nicht gefunden: {r.missing.join(', ')}.</b> Diese Werte kannst du danach ergänzen.</>}</p>{r.found.length > 0 && <><Field label="Name"><TextInput value={name ?? r.name} onChange={setName} /></Field><StatBlock monster={{ name: name || r.name, data: r.data }} /></>}</>}
     </div>
   </Modal>;
 }

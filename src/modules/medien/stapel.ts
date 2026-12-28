@@ -97,7 +97,7 @@ export async function assign() {
       undo.push(...mine); done.push(b.id); people += ids.length; if (b.neu !== null) fresh++; mark(b.id, 'fertig');
     } catch (x) {
       for (const u of mine.reverse()) await u().catch(() => {}); mark(b.id, 'fehler'); // half a job is worse than none
-      if (/quota/i.test(`${(x as Error)?.name} ${(x as Error)?.message}`)) { set({ fehler: 'Der Speicher des Browsers ist voll. Unter Medien kannst Du Unbenutztes löschen und dann hier weitermachen.' }); break; }
+      if (/quota/i.test(`${(x as Error)?.name} ${(x as Error)?.message}`)) { set({ fehler: 'Der Speicher des Browsers ist voll. Unter Medien kannst du Unbenutztes löschen und dann hier weitermachen.' }); break; }
       set({ fehler: 'Einige Bilder ließen sich nicht speichern. Sie liegen noch hier.' });
     }
     set({ schreibt: [i + 1, todo.length] });

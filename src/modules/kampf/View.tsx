@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
-import { deleteEntity, restoreEntity } from '@/core/db';
+import { deleteEntity, getSetting, restoreEntity } from '@/core/db';
 import { roll } from '@/core/dice';
 import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
+import { setStage, STAGE_DEFAULT } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, IconButton, LinkButton, NumberInput, Page, PageHead, Panel, Toggle } from '@/ui';
@@ -41,7 +42,7 @@ function Vorbereitung({ kampf }: { kampf: Entity<'combat'> }) {
     {!s.combatants.length && <EmptyState icon={Swords} title="Noch niemand auf dem Feld" action={<Button variant="haupt" onClick={() => setDazu(true)}>Kämpfende hinzufügen</Button>} />}
     <ol className="kampf-vor">{[...s.combatants].sort((a, b) => Number(L.istHeld(b)) - Number(L.istHeld(a)) || a.name.localeCompare(b.name, 'de', { numeric: true })).map((c) => <li key={c.id} className={`ks-${c.side}`}><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={64} /><div><b>{c.name}</b><small>{c.hp} TP, RK {c.ac}</small></div><NumberInput label={`Initiative ${c.name}`} value={c.initiative} onChange={(v) => void tu(kampf.id, (x) => L.setzeInitiative(x, c.id, v), { undo: false })} plain /><IconButton size="klein" icon={Close} label={`${c.name} entfernen`} onClick={() => void tu(kampf.id, (x) => L.entferne(x, c.id), { undo: false })} /></li>)}</ol>
     {!!s.reserve?.length && <p className="leise">Später: {s.reserve.map((w) => `Welle ${w.wave}${w.round ? ` ab Runde ${w.round}` : ''} (${L.zusammengefasst(w.combatants)})`).join(', ')}</p>}
-    <div className="kampf-start"><Button variant="haupt" size="gross" icon={Flame} disabled={!s.combatants.length} onClick={() => void tu(kampf.id, (x) => L.starte(x), { undo: false }).then(() => navigate(`m/kampf/${kampf.id}`))}>Der Kampf beginnt</Button>
+    <div className="kampf-start"><Button variant="haupt" size="gross" icon={Flame} disabled={!s.combatants.length} onClick={() => void tu(kampf.id, (x) => L.starte(x), { undo: false }).then(async () => { navigate(`m/kampf/${kampf.id}`); const stage = await getSetting('stage', STAGE_DEFAULT); if (s.mapId && !(stage.mode === 'karte' && stage.mapId === s.mapId)) toast('Der Kampf läuft. Die Spielenden sehen die Karte noch nicht.', { action: { label: 'Karte zeigen', run: () => void setStage({ mode: 'karte', mapId: s.mapId!, title: undefined, text: undefined, entityId: null, assetId: null, camera: null }) } }); })}>Der Kampf beginnt</Button>
       <ConfirmButton variant="geist" onConfirm={() => { void deleteEntity(kampf.id); navigate('m/kampf?neu=1'); toast('Kampf verworfen.', { action: { label: 'Rückgängig', run: () => void restoreEntity(kampf.id) } }); }}>Verwerfen</ConfirmButton></div>
     {dazu && <Dazu kampf={kampf} onClose={() => setDazu(false)} />}</Rollen>;
 }

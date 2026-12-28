@@ -27,7 +27,7 @@ export interface Doc {
   gen?: { type: string; seed: number; opts: Record<string, any> };
 }
 export const LAYERS: { id: LayerId; label: string }[] = [
-  { id: 'gelaende', label: 'Gelände' }, { id: 'raeume', label: 'Räume und Wege' }, { id: 'waende', label: 'Wände und Türen' }, { id: 'objekte', label: 'Objekte' }, { id: 'licht', label: 'Lichter' }, { id: 'schrift', label: 'Beschriftung' }, { id: 'marken', label: 'Marken (nur für Dich)' },
+  { id: 'gelaende', label: 'Gelände' }, { id: 'raeume', label: 'Räume und Wege' }, { id: 'waende', label: 'Wände und Türen' }, { id: 'objekte', label: 'Objekte' }, { id: 'licht', label: 'Lichter' }, { id: 'schrift', label: 'Beschriftung' }, { id: 'marken', label: 'Marken (nur für dich)' },
 ];
 
 // ------------------------------------------------------------------ terrain

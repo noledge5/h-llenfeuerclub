@@ -15,7 +15,7 @@ export default function Siegel() {
   // inside the top bar it covers no button of any page; the front page has no bar, there it floats
   useEffect(() => { setKopf(document.querySelector('.kopf')); }, [path.join('/'), !!offen.length]);
   if (!cid || (!offen.length && !zettel.length && !auf)) return null;
-  const siegel = !!offen.length && <button key={offen[0].id} type="button" className={offen[0].data.gross ? 'au-siegel gross' : 'au-siegel'} aria-label={`${offen.length} ${offen.length === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'} auf Dich: ${offen[0].name}`} onClick={() => setAuf(true)}>
+  const siegel = !!offen.length && <button key={offen[0].id} type="button" className={offen[0].data.gross ? 'au-siegel gross' : 'au-siegel'} aria-label={`${offen.length} ${offen.length === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'} auf dich: ${offen[0].name}`} onClick={() => setAuf(true)}>
       <span className="au-band">{offen[0].name}</span>
       <svg viewBox="0 0 72 52" aria-hidden><path d="M3 5h66v42H3z" fill="#ecdcb9" stroke="#8a6a3a" strokeWidth="1.5" /><path d="M3 47l26-22M69 47L43 25" stroke="#b49762" strokeWidth="1.4" fill="none" /><path d="M3 5l33 27L69 5" fill="#f5e9cd" stroke="#8a6a3a" strokeWidth="1.5" /><path d="M36 17c4-3 8 0 9 3 4 1 5 6 3 9 1 4-3 8-7 7-3 3-8 2-10-1-4 0-7-4-6-8-2-3 0-8 4-8 1-3 5-4 7-2z" fill="#a51f29" stroke="#6d1017" strokeWidth="1.2" /></svg><b aria-hidden>{offen.length}</b></button>;
   return <>{siegel && kopf?.isConnected && createPortal(siegel, kopf)}<div className="au-post">

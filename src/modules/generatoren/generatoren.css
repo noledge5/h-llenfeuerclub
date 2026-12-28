@@ -1,5 +1,5 @@
 .zufall { gap: 14px; }
-.zufall-raum { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 20px; align-items: start; }
+.zufall-raum { overflow-x: clip; overflow-clip-margin: 22px; display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 20px; align-items: start; }
 .zufall-wahl { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--kopf-h) + 12px); max-height: calc(100dvh - var(--kopf-h) - 28px); overflow: auto; padding-right: 4px; }
 .zufall-gruppe h3 { font-family: var(--schrift-titel); font-size: 21px; font-weight: 540; color: var(--bereich); margin-bottom: 4px; }
 .zufall-gruppe > div { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }

@@ -57,7 +57,7 @@ den Schleifen nahtlos überblendet mit `tools/prep_sound.py`, dann Ogg Opus (`af
 | `hit.opus` | Treffer | [Sword Hit](https://freesound.org/s/442769/) | qubodup | `--fade-out 0.1` |
 | `door.opus` | Tür knarrt | [Heavy Door Creaking_05.wav](https://freesound.org/s/455324/) | rambler52 | `--fade-out 0.3` |
 | `bell.opus` | Glocke | [bec low bell solo.wav](https://freesound.org/s/554655/) | HMTSCCSound | `--start 0.25 --len 9.5 --fade-out 3` |
-| `thunder.opus` | Donner | [Thunder Clap OWB KY 441x16.wav by Dave Welsh](https://freesound.org/s/194364/) | undefined | `--start 12.5 --len 11 --fade-in 0.3 --fade-out 4` |
+| `thunder.opus` | Donner | [Thunder Clap OWB KY 441x16.wav](https://freesound.org/s/194364/) | Dave Welsh | `--start 12.5 --len 11 --fade-in 0.3 --fade-out 4` |
 | `sparkle.opus` | Funkeln | [GLEAM-GLOW-SFX-CHIME.wav](https://freesound.org/s/351408/) | newagesoup | `--start 1.2 --len 4.1 --fade-out 0.6` |
 | `crack.opus` | Knacken | [branch breaking forest twig snap crunch.wav](https://freesound.org/s/452570/) | kyles | `(ganz)` |
 | `hiss.opus` | Zischen | [Basic Fire Whoosh 2](https://freesound.org/s/260555/) | LookIMadeAThing | `--len 2.5 --fade-out 0.8` |

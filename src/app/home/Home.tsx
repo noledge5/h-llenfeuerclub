@@ -76,6 +76,8 @@ export function Home() {
   const [quality] = useSetting('leistung', 'hoch'), [bild, setBild] = useStartbild(), calm = useCalm(), [editing, setEditing] = useState(false), [busy, setBusy] = useState(false);
   const c = campaign?.data, now = useMemo(() => gameDate(c?.time ?? 1440 * 200 + 22 * 60, cal), [c?.time, cal]);
   const live = sessions?.find((s) => s.data.status === 'laeuft'), next = live ?? sessions?.find((s) => s.data.status === 'geplant' && (s.data.date ?? Infinity) > Date.now() - 864e5);
+  const fight = useEntities('combat', { scope: 'kampagne', filter: (e) => e.data.status === 'laeuft' || e.data.status === 'pause' })?.[0], scene = useEntity<'scene'>(c?.currentSceneId);
+  const play = fight ? moduleHref('kampf', fight.id) : scene && !scene.deletedAt ? `#/m/abenteuer/${scene.id}/spielen` : '#/m/spieltisch';
   const has = (id: string) => MODULES.some((m) => m.id === id);
   const example = async () => {
     setBusy(true);
@@ -95,7 +97,7 @@ export function Home() {
         {(c.subtitle || campaign.summary) && <p className="held-unter">{c.subtitle || campaign.summary}</p>}
         <p className="held-lage"><b>{formatTime(c.time, cal)} Uhr</b>, {formatDate(c.time, cal)}{place && <>, <a href={entityHref(place)}>{place.name}</a></>}, {WEATHER[c.weather?.kind ?? 'klar']}{c.weather?.temperature != null && ` bei ${c.weather.temperature} Grad`}</p>
         <div className="held-taten">
-          {has('spieltisch') && <LinkButton variant="haupt" size="gross" icon={Play} href="#/m/spieltisch">{live ? 'Weiterspielen' : 'Spielen'}</LinkButton>}
+          {has('spieltisch') && <LinkButton variant="haupt" size="gross" icon={Play} href={play}>{fight ? 'Zum Kampf' : live ? 'Weiterspielen' : 'Spielen'}</LinkButton>}
           {next && has('sitzungen') ? <LinkButton size="gross" icon={Quill} href={entityHref(next)}>{live ? 'Laufende Sitzung' : 'Sitzung vorbereiten'}</LinkButton> : has('abenteuer') && <LinkButton size="gross" icon={Quill} href="#/m/abenteuer">Abenteuer planen</LinkButton>}
         </div>
         {next?.data.date && !live && <p className="held-termin">Nächste Sitzung: {whenText(next.data.date)}</p>}

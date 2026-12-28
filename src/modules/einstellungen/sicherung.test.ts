@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { createExample } from '@/beispiel';
 import { createEntity, db, updateEntity } from '@/core/db';
-import { collect, importBackup, preview, readBackup, toJsonFile, toZip, unusedAssets } from './sicherung';
+import { collect, importBackup, preview, readBackup, toJsonFile, toZip, unusedAssets, wins } from './sicherung';
 import { strToU8 } from 'fflate';
 
 beforeEach(async () => { await Promise.all(db.tables.map((t) => t.clear())); });
@@ -51,4 +51,14 @@ test('Unbenutzte Dateien: benutzte und in Zeitpunkten gemerkte bleiben', async (
   await picture('bild-eins-01', [1]); await picture('bild-zwei-02', [2]);
   await updateEntity(id, { image: 'bild-eins-01' });
   expect((await unusedAssets()).map((a) => a.id)).toEqual(['bild-zwei-02']);
+});
+test('Neues Gerät: eigene Änderungen an Mitgebrachtem schlagen den frischen Werksstand', async () => {
+  const c = await createEntity('campaign', { name: 'K', campaignId: null }), mine = { name: 'Fallgrube', source: 'eigen', campaignId: null } as const;
+  await createEntity('trap', { ...mine, id: 'falle-1', createdAt: 100, updatedAt: 100 }); await createEntity('trap', { ...mine, id: 'falle-2', createdAt: 100, updatedAt: 100 });
+  await updateEntity('falle-1', { summary: 'mit Säure' });
+  const b = readBackup(toZip(await collect(null))); await wipe();
+  const later = Date.now() + 1e6; for (const id of ['falle-1', 'falle-2']) await createEntity('trap', { ...mine, id, summary: id === 'falle-2' ? 'neue Fassung' : undefined, createdAt: later, updatedAt: later });
+  expect((await preview(b)).conflicts.map((x) => [x.id, x.newer])).toEqual([['falle-1', 'datei'], ['falle-2', 'hier']]);
+  await importBackup(b, 'merge'); expect([(await db.entities.get('falle-1'))!.summary, (await db.entities.get('falle-2'))!.summary, !!(await db.entities.get(c.id))]).toEqual(['mit Säure', 'neue Fassung', true]);
+  const e = (await db.entities.get('falle-1'))!; expect(wins(e, undefined)).toBe(true);
 });

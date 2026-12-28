@@ -77,6 +77,6 @@ export function Probelauf({ a, cid, probe, setProbe }: { a: Automatik; cid: Id |
     {t?.umKinds && <div className="au-probe-mit"><EntityPicker kind={t.umKinds} value={mit} onChange={(id) => { setMit(id); setProbe(undefined); }} allowCreate={false} placeholder="Mit wem? Sonst wählt die App" /></div>}<Button icon={Play} disabled={!t} onClick={() => void los()}>Ausprobieren</Button></div>
     {probe && <div className="au-probe-ergebnis" role="status"><p><b>{geht ? 'Die Regel greift.' : 'Die Regel greift hier nicht.'}</b> Wenn {probe.ausloeser.text}</p>
       {!!probe.bedingungen.length && <ul>{probe.bedingungen.map((b, i) => <li key={i} className={b.ok ? 'ja' : 'nein'}>Falls {b.text}: {b.ok ? 'stimmt' : 'stimmt nicht'}, gerade {b.ist}</li>)}</ul>}
-      {geht && (probe.zeilen.length ? <ol>{probe.zeilen.map((z, i) => <li key={i}>{grossAnfang(z.text)} <span className="leise">{z.sofort ? 'sofort' : z.on ? 'wartet auf Dein Ja' : 'zur Wahl, nicht angehakt'}</span></li>)}</ol> : <p>Es gäbe nichts zu tun: Zu diesem Beispiel fehlen Verknüpfungen.</p>)}</div>}
+      {geht && (probe.zeilen.length ? <ol>{probe.zeilen.map((z, i) => <li key={i}>{grossAnfang(z.text)} <span className="leise">{z.sofort ? 'sofort' : z.on ? 'wartet auf dein Ja' : 'zur Wahl, nicht angehakt'}</span></li>)}</ol> : <p>Es gäbe nichts zu tun: Zu diesem Beispiel fehlen Verknüpfungen.</p>)}</div>}
   </section>;
 }

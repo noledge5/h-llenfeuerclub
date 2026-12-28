@@ -30,6 +30,7 @@ describe('countdown', () => {
   it('shows the rest', () => {
     expect(stand(t({ style: 'countdown', max: 4, unit: 'Runden' }))).toBe('noch 4 Runden');
     expect(stand(t({ style: 'countdown', max: 4, value: 3, unit: 'Runden' }))).toBe('noch 1 Runde');
+    expect(stand(t({ style: 'countdown', max: 2, value: 1, unit: 'Nächte' }))).toBe('noch 1 Nacht');
     expect(stand(t({ style: 'countdown', max: 4, value: 4 }))).toBe('abgelaufen');
     expect(stand(t({ style: 'prozent', max: 100, value: 45 }))).toBe('45 %');
   });

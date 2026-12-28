@@ -26,7 +26,9 @@ const S: Record<string, (p: any, names: Names) => string | null> = {
   'creature.condition': (p) => `${p.name} ist ${p.on ? 'jetzt' : 'nicht mehr'} ${conditionName(p.condition).toLowerCase()}.`,
   'spell.cast': (p, m) => (m?.get(p.casterId) ? `${m.get(p.casterId)} wirkt ${p.name}.` : `Der Zauber ${p.name} wird gewirkt.`),
   'fx.play': () => null, 'sfx.play': () => null, 'map.ping': () => null,
-  'time.advanced': (p) => (p.minutes < 0 ? 'Die Zeit wird zurückgestellt.' : `Es ${p.minutes === 1 ? 'vergeht' : 'vergehen'} ${formatDuration(p.minutes)}.`),
+  // the timeline logs a jump in time by its two ends
+  'time.advanced': (p) => { const m = Math.round(p.minutes ?? p.time - p.oldTime); return !Number.isFinite(m) || !m ? null : m < 0 ? 'Die Zeit wird zurückgestellt.' : `Es ${m === 1 || m === 60 || (m >= 1440 && m < 1500) ? 'vergeht' : 'vergehen'} ${formatDuration(m)}.`; },
+  automatik: (p) => (p.ergebnis === 'nichts' || !p.name ? null : p.ergebnis === 'brief' ? `Die Automatik „${p.name}“ macht einen Vorschlag.` : `Die Automatik „${p.name}“ läuft.`),
   'time.day': () => 'Ein neuer Tag bricht an.',
   'weather.changed': (p) => `${WEATHER[p.kind] ?? 'Das Wetter ändert sich'}, ${n(p.temperature).replace('-', '−')} °C.`,
   'party.moved': (p) => `Die Gruppe erreicht ${p.name}.`,

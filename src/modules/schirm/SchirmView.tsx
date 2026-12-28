@@ -77,18 +77,19 @@ function Board({ openId }: { openId?: string }) {
   const copy = async () => { const l = await createEntity('layout', { name: `${name} (eigene)`, summary: 'Anordnung des Spielleiterschirms', campaignId: campaign, data: { windows: windows.map((w) => ({ ...w })), order: Date.now() } }); choose(l.id); setPanel(true); };
   const blank = async () => { const l = await createEntity('layout', { name: 'Neuer Schirm', summary: 'Anordnung des Spielleiterschirms', campaignId: campaign, data: { windows: [], order: Date.now() } }); choose(l.id); setAdding(true); };
 
-  if (!campaign) return <EmptyState icon={Screen} title="Kein Schirm ohne Kampagne" action={<LinkButton href="#/m/kampagnen" variant="haupt">Kampagne wählen</LinkButton>}>Die Fenster zeigen, was in Deiner Kampagne gerade passiert.</EmptyState>;
+  if (!campaign) return <EmptyState icon={Screen} title="Kein Schirm ohne Kampagne" action={<LinkButton href="#/m/kampagnen" variant="haupt">Kampagne wählen</LinkButton>}>Die Fenster zeigen, was in deiner Kampagne gerade passiert.</EmptyState>;
   return <div className={`schirm schrift-${size}`}>
     <Fittings />
     <div className="schirm-kopf">
-      <div ref={tabs} className="schirm-reiter" role="tablist" aria-label="Anordnungen">
-        {PRESETS.map((p) => <button key={p.id} type="button" role="tab" aria-selected={active === p.id} onClick={() => choose(p.id)}><p.icon aria-hidden /><span>{p.name}</span></button>)}
-        {own.map((l) => <button key={l.id} type="button" role="tab" aria-selected={active === l.id} onClick={() => choose(l.id)}><OwnIcon aria-hidden /><span>{l.name}</span></button>)}
+      <div ref={tabs} className="schirm-reiter"><div role="tablist" aria-label="Anordnungen">
+        {PRESETS.map((p) => <button key={p.id} type="button" role="tab" aria-label={p.name} aria-selected={active === p.id} onClick={() => choose(p.id)}><p.icon aria-hidden /><span>{p.name}</span></button>)}
+        {own.map((l) => <button key={l.id} type="button" role="tab" aria-label={l.name} aria-selected={active === l.id} onClick={() => choose(l.id)}><OwnIcon aria-hidden /><span>{l.name}</span></button>)}
+        </div>
         <button type="button" className="schirm-neu" aria-label="Neue Anordnung" title="Neue Anordnung" onClick={() => void blank()}><Add aria-hidden /></button>
       </div>
       <div className="schirm-werkzeug"><Button size="klein" icon={Add} onClick={() => setAdding(true)}>Fenster</Button>{!phone && <IconButton size="klein" icon={Tidy} label="Fenster aufräumen" onClick={tidy} />}<IconButton size="klein" icon={Settings} label="Schirm einrichten" onClick={() => setPanel(true)} /></div>
     </div>
-    {!layouts ? <div className="laden" /> : !windows.length ? <div className="schirm-leder leer-schirm"><EmptyState icon={Screen} title="Der Schirm ist frei" action={<Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Fenster aufstellen</Button>}>Stell Dir hin, was Du heute im Blick brauchst.</EmptyState></div>
+    {!layouts ? <div className="laden" /> : !windows.length ? <div className="schirm-leder leer-schirm"><EmptyState icon={Screen} title="Der Schirm ist frei" action={<Button variant="haupt" icon={Add} onClick={() => setAdding(true)}>Fenster aufstellen</Button>}>Stell dir hin, was du heute im Blick brauchst.</EmptyState></div>
       : phone ? <Stack windows={windows} boardId={active} onClose={(key) => void save(windows.filter((w) => w.key !== key))} /> : <Surface key={active} windows={windows} boardId={active} snap={state.snap} onChange={(next) => void save(next)} />}
     {adding && <WidgetPicker where="schirm" used={windows.filter((w) => !REPEATABLE.has(w.widget)).map((w) => w.widget)} onPick={add} onClose={() => setAdding(false)} />}
     {panel && <Drawer title="Schirm einrichten" onClose={() => setPanel(false)} width={420}><div className="stapel" style={{ '--s': '18px' } as CSSProperties}>

@@ -35,6 +35,8 @@ export async function applyWeather(id: Id, force = false) {
   if (!c || (!force && c.data.weatherAuto === false)) return;
   const day = Math.floor(c.data.time / DAY), old = c.data.weather;
   if (!force && old?.day === day) return;
+  // weather with a text that came with a campaign has no day yet: it is told for today and stays until tomorrow
+  if (!force && old?.text && old.day === undefined) { await updateEntity<'campaign'>(id, { data: { weather: { ...old, day } } }, { version: false }); return; }
   const cal = await campaignCalendar(c), { climate } = await campaignClimate(c);
   await setWeather(id, weatherFor(day, gameDate(c.data.time, cal).season, climate, weatherSeed(c)));
 }
@@ -50,8 +52,16 @@ export async function passTime(id: Id, minutes: number, cal: CalendarData, what?
   toast(`${what ? `${what}: ` : ''}${formatDuration(Math.abs(minutes))} ${minutes < 0 ? 'zurück' : 'vergangen'}, es ist ${formatTime(c.data.time, cal)} Uhr`, { action: { label: 'Rückgängig', run: () => void advanceTime(id, -minutes) } });
 }
 export async function rest(c: Entity<'campaign'>, kind: 'kurz' | 'lang', cal: CalendarData) {
-  await passTime(c.id, kind === 'kurz' ? 60 : 480, cal, kind === 'kurz' ? 'Kurze Rast' : 'Lange Rast');
-  emit(kind === 'kurz' ? 'rest.short' : 'rest.long', { characterIds: c.data.party ?? [] }, c.id);
+  const since = Date.now(), { longRest, shortRest } = await import('../charaktere/regeln'), minutes = kind === 'kurz' ? 60 : 480;
+  const party = ((await db.entities.bulkGet(c.data.party ?? [])) as (Entity<'character'> | undefined)[]).filter((e): e is Entity<'character'> => !!e && !e.deletedAt), before = party.map((e) => structuredClone(e.data));
+  // nobody at 0 hit points gains anything from a rest: that is for the game master to solve first
+  const down = kind === 'lang' ? party.filter((e) => e.data.hp <= 0) : [], rested = party.filter((e) => !down.includes(e));
+  await advanceTime(c.id, minutes);
+  for (const e of rested) await updateEntity<'character'>(e.id, (x) => { x.data = kind === 'lang' ? longRest(x.data) : shortRest(x.data, 0, 0); });
+  emit(kind === 'kurz' ? 'rest.short' : 'rest.long', { characterIds: rested.map((e) => e.id) }, c.id);
+  const now = (await db.entities.get(c.id)) as Entity<'campaign'>, names = down.map((e) => e.name).join(' und ');
+  const text = !rested.length ? '' : kind === 'lang' ? ' Alle sind ausgeruht.' : ' Trefferwürfel gibt jeder auf dem Charakterbogen aus.';
+  toast(`${kind === 'kurz' ? 'Kurze' : 'Lange'} Rast, es ist ${formatTime(now.data.time, cal)} Uhr.${names ? ` ${names} ${down.length > 1 ? 'liegen' : 'liegt'} bei 0 TP und ${down.length > 1 ? 'erholen' : 'erholt'} sich nicht.` : text}`, { tone: 'gut', action: { label: 'Rückgängig', run: () => void (async () => { await advanceTime(c.id, -minutes); for (const [i, e] of party.entries()) if (rested.includes(e)) await updateEntity<'character'>(e.id, (x) => { x.data = before[i]; }); await db.log.where('campaignId').equals(c.id).filter((l) => l.at >= since && l.at < since + 5000 && /^(rest|time)\./.test(l.type)).delete(); })() } });
 }
 
 // ------------------------------------------------------------------ listeners

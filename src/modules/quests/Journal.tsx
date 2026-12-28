@@ -70,13 +70,13 @@ export function Journal({ quests, cal }: { quests: Quest[]; cal?: CalendarData }
           {found.map((c) => <article key={c.id}><h3>{c.name}</h3>{c.summary && <p>{c.summary}</p>}<Markdown text={c.body} />{clues.find((x) => x.id === c.id)?.data.foundAt != null && <time>gefunden am {formatDate((clues.find((x) => x.id === c.id) as Entity<any>).data.foundAt, cal)}</time>}</article>)}
           {!found.length && <p>Noch kein Hinweis gefunden.</p>}</section>
         <section><h2><Book aria-hidden />Gemeinsame Notizen</h2><NoteList by label="Was die Gruppe festhalten will" list={shared} onAdd={(text) => cid && void updateEntity<'campaign'>(cid, (c) => { c.data.journal = [...entries(c.data.journal), { id: newId(), at: Date.now(), text }]; })} onRemove={(id) => cid && void updateEntity<'campaign'>(cid, (c) => { c.data.journal = entries(c.data.journal).filter((x) => x.id !== id); })} /></section>
-        {hero && <section><h2><Diary aria-hidden />Privat: {hero.name}</h2><NoteList label={`Nur ${hero.name} und Du sehen das`} list={own} onAdd={(text) => void updateEntity<'character'>(hero.id, (c) => { c.data.journal = [...entries(c.data.journal), { id: newId(), at: Date.now(), text }]; })} onRemove={(id) => void updateEntity<'character'>(hero.id, (c) => { c.data.journal = entries(c.data.journal).filter((x) => x.id !== id); })} /></section>}
+        {hero && <section><h2><Diary aria-hidden />Privat: {hero.name}</h2><NoteList label={`Nur ${hero.name} und du sehen das`} list={own} onAdd={(text) => void updateEntity<'character'>(hero.id, (c) => { c.data.journal = [...entries(c.data.journal), { id: newId(), at: Date.now(), text }]; })} onRemove={(id) => void updateEntity<'character'>(hero.id, (c) => { c.data.journal = entries(c.data.journal).filter((x) => x.id !== id); })} /></section>}
       </div>
     </div>
     <Panel title="Hinweise, die noch versteckt sind" icon={Quill}><div className="stapel">
       <div className="reihe" style={{ flexWrap: 'nowrap' }}><input className="eingabe" aria-label="Neuer Hinweis" placeholder="Neuer Hinweis: zerrissener Vertrag, Kratzspuren, ein Name im Wirtshausbuch" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void clue(); }} /><Button icon={Plus} disabled={!title.trim()} onClick={() => void clue()}>Hinweis</Button></div>
       {hidden.map((c) => <Clue key={c.id} clue={c} onFound={() => void find(c)} label={hero ? `${hero.name} findet ihn` : 'Gefunden'} />)}
-      {!hidden.length && <p className="leise">Leg Hinweise vorab an. Sobald die Gruppe einen findet, tippst Du „Gefunden“, und er steht im Journal.</p>}
+      {!hidden.length && <p className="leise">Leg Hinweise vorab an. Sobald die Gruppe einen findet, tippst du „Gefunden“, und er steht im Journal.</p>}
     </div></Panel>
   </>;
 }

@@ -53,7 +53,7 @@ export function Visibility({ e, characters }: { e: Entity<any>; characters: Enti
   return <div className="stapel" style={{ '--s': '8px' } as any}>
     <Segmented label="Wer kennt das?" value={mode} onChange={set} options={[{ value: 'verborgen', label: 'Niemand' }, { value: 'einzelne', label: 'Einzelne' }, { value: 'alle', label: 'Alle' }]} />
     {mode === 'einzelne' && (characters.length ? <div className="reihe">{characters.map((c) => { const on = !!e.knownBy?.includes(c.id); return <Button key={c.id} size="klein" pressed={on} icon={on ? Check : undefined} onClick={() => updateEntity(e.id, (x: Entity<any>) => { x.knownBy = on ? (x.knownBy ?? []).filter((i) => i !== c.id) : [...(x.knownBy ?? []), c.id]; })}>{c.name}</Button>; })}</div>
-      : <p className="leise">Lege zuerst Charaktere an, dann kannst Du hier einzelne auswählen.</p>)}
+      : <p className="leise">Lege zuerst Charaktere an, dann kannst du hier einzelne auswählen.</p>)}
   </div>;
 }
 
@@ -121,14 +121,14 @@ export function Article({ e, all, fresh }: { e: Entity<any>; all: Entity<any>[];
           {isPlace && <div className="feld"><span>Karte für den Spieltisch</span><EntityPicker kind="map" value={e.data.mapId} allowCreate={false} onChange={(id) => patch(e.id, { mapId: id })} placeholder="Karte wählen" /></div>}
         </div>
         <div className="feld"><span>Beschreibung</span><MarkdownEditor key={e.id} value={e.body} rows={10} label="Beschreibung" onChange={(v) => updateEntity(e.id, { body: v })} /></div>
-        <div className="feld welt-geheimfeld"><span>Nur für Dich</span><MarkdownEditor key={`${e.id}s`} value={e.secret} rows={5} label="Geheimes" placeholder="Was die Gruppe nicht wissen darf." onChange={(v) => updateEntity(e.id, { secret: v })} /></div>
+        <div className="feld welt-geheimfeld"><span>Nur für dich</span><MarkdownEditor key={`${e.id}s`} value={e.secret} rows={5} label="Geheimes" placeholder="Was die Gruppe nicht wissen darf." onChange={(v) => updateEntity(e.id, { secret: v })} /></div>
         <div className="feld"><span>Schlagwörter</span><TagsInput value={e.tags} onChange={(tags) => updateEntity(e.id, { tags })} /></div>
         {e.kind === 'note' && <div className="feld"><span>Notiz umwandeln in</span><div className="reihe">{([['place', 'Ort', { type: 'dorf' }], ['lore', 'Wissen', { type: 'legende' }], ['npc', 'Person', { attitude: 0, status: 'lebt', relations: [], memories: [], schedule: [] }]] as const).map(([kind, label, data]) => <Button key={kind} size="klein" icon={kindInfo(kind).icon} onClick={async () => { await updateEntity(e.id, { kind, data: data as any }); void openEntity(e.id); }}>{label}</Button>)}</div></div>}
         <div className="reihe"><ConfirmButton icon={Trash} onConfirm={() => removeEntry(e, isPlace ? 'm/welt?ansicht=orte' : 'm/welt?ansicht=wissen')}>Löschen</ConfirmButton></div>
       </section> : <>
         {e.summary && <p className="welt-vorspann">{e.summary}</p>}
         {e.body?.trim() ? <Markdown className="welt-lesen" text={e.body} /> : <div className="welt-luecke"><p>Hier steht noch nichts. Zwei Sätze genügen: Was sieht man zuerst, was stimmt hier nicht?</p><Button icon={Pencil} onClick={() => setEdit(true)}>Beschreiben</Button></div>}
-        {e.secret?.trim() && <div className="geheim"><h4>Nur für Dich</h4><Markdown text={e.secret} /></div>}
+        {e.secret?.trim() && <div className="geheim"><h4>Nur für dich</h4><Markdown text={e.secret} /></div>}
       </>}
 
       {isPlace && <Section title="Untergeordnete Orte" icon={iconOf({ kind: 'place', data: { type: pt.child } } as any)} count={kids.length || undefined} action={<Button size="klein" icon={Plus} onClick={() => createPlace(pt.child, e.id)}>{placeType(pt.child).one}</Button>}>
@@ -144,7 +144,7 @@ export function Article({ e, all, fresh }: { e: Entity<any>; all: Entity<any>[];
 
     <aside className="welt-rand">
       {(edit || hasFacts) && !!fields.length && <section className="welt-steckbrief"><h4>{isPlace ? pt.one : lt.one}</h4>
-        {edit ? <div className="stapel">{fields.map((d) => <FieldEdit key={e.id + d.key} e={e} def={d} />)}{isLore && <small>Diese Angaben sehen Spielende, sobald sie den Eintrag kennen. Geheimes gehört in das Feld „Nur für Dich“.</small>}</div>
+        {edit ? <div className="stapel">{fields.map((d) => <FieldEdit key={e.id + d.key} e={e} def={d} />)}{isLore && <small>Diese Angaben sehen Spielende, sobald sie den Eintrag kennen. Geheimes gehört in das Feld „Nur für dich“.</small>}</div>
           : <dl>{fields.map((d) => <FieldValue key={d.key} e={e} def={d} />)}</dl>}</section>}
       {!edit && !hasFacts && !!fields.length && <button type="button" className="welt-luecke" onClick={() => setEdit(true)}>Steckbrief ausfüllen: {fields.slice(0, 3).map((d) => d.label).join(', ')} …</button>}
       {edit && <section className="welt-kasten"><h4>Titelbild</h4><ImagePicker value={e.image} onChange={(image) => updateEntity(e.id, { image })} height={150} /></section>}

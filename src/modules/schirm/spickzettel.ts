@@ -6,12 +6,12 @@ export interface CheatRow { name: string; text: string; value?: string; color?: 
 export interface CheatSection { id: string; title: string; rows: CheatRow[] }
 
 const ACTIONS_2024: CheatRow[] = [
-  { name: 'Angriff', text: 'Mit Waffe oder waffenlos. Je Angriff darfst Du eine Waffe ziehen oder wegstecken.' },
+  { name: 'Angriff', text: 'Mit Waffe oder waffenlos. Je Angriff darfst du eine Waffe ziehen oder wegstecken.' },
   { name: 'Spurt', text: 'Zusätzliche Bewegung in Höhe der Bewegungsrate.' },
   { name: 'Rückzug', text: 'Bis Zugende keine Gelegenheitsangriffe durch die eigene Bewegung.' },
-  { name: 'Ausweichen', text: 'Angriffe gegen Dich mit Nachteil, GES-Rettungswürfe mit Vorteil. Bis zum nächsten eigenen Zug.' },
+  { name: 'Ausweichen', text: 'Angriffe gegen dich mit Nachteil, GES-Rettungswürfe mit Vorteil. Bis zum nächsten eigenen Zug.' },
   { name: 'Helfen', text: 'Vorteil für die nächste Probe eines Verbündeten oder den nächsten Angriff auf ein Ziel in 1,5 m.' },
-  { name: 'Verstecken', text: 'Heimlichkeit gegen SG 15, außer Sicht und in Deckung. Das Ergebnis ist der SG, Dich zu finden.', value: 'SG 15' },
+  { name: 'Verstecken', text: 'Heimlichkeit gegen SG 15, außer Sicht und in Deckung. Das Ergebnis ist der SG, dich zu finden.', value: 'SG 15' },
   { name: 'Magie', text: 'Zauber wirken, magischen Gegenstand oder magisches Merkmal nutzen. Nur ein Zauberplatz pro Zug.' },
   { name: 'Bereithalten', text: 'Auslöser und Handlung festlegen, sie kostet dann die Reaktion. Zauber brauchen Konzentration.' },
   { name: 'Beeinflussen', text: 'CHA-Probe oder Mit Tieren umgehen. SG 15 oder INT-Wert des Gegenübers, das Höhere zählt.', value: 'SG 15+' },
@@ -24,7 +24,7 @@ const ACTIONS_2014: CheatRow[] = [
   { name: 'Zauber wirken', text: 'Mit Bonusaktionszauber im selben Zug nur noch ein Zaubertrick als Aktion.' },
   { name: 'Spurt', text: 'Zusätzliche Bewegung in Höhe der Bewegungsrate.' },
   { name: 'Rückzug', text: 'Bis Zugende keine Gelegenheitsangriffe durch die eigene Bewegung.' },
-  { name: 'Ausweichen', text: 'Angriffe gegen Dich mit Nachteil, GES-Rettungswürfe mit Vorteil. Bis zum nächsten eigenen Zug.' },
+  { name: 'Ausweichen', text: 'Angriffe gegen dich mit Nachteil, GES-Rettungswürfe mit Vorteil. Bis zum nächsten eigenen Zug.' },
   { name: 'Helfen', text: 'Vorteil für die nächste Probe eines Verbündeten oder den nächsten Angriff auf ein Ziel in 1,5 m.' },
   { name: 'Verstecken', text: 'Heimlichkeit gegen die passive Wahrnehmung der Gegner.' },
   { name: 'Bereithalten', text: 'Auslöser und Handlung festlegen, sie kostet dann die Reaktion. Zauber brauchen Konzentration.' },

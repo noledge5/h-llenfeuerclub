@@ -69,7 +69,7 @@ input[type='checkbox'] { accent-color: var(--bereich); width: 19px; height: 19px
 .marke { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 6px; corner-shape: bevel; background: color-mix(in srgb, var(--m, var(--nacht-4)) 26%, var(--nacht-2)); border: 1px solid color-mix(in srgb, var(--m, var(--linie-stark)) 55%, transparent); font-size: 14.5px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .marke svg { width: 15px; height: 15px; color: var(--m, var(--text-2)); }
 .marke button { border: 0; background: none; padding: 0 0 0 2px; color: var(--text-3); line-height: 1; }
-.verweis { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 1px 3px; color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--linie-stark); text-underline-offset: 3px; border-radius: 4px; text-align: left; }
+.verweis { min-height: 24px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 1px 3px; color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--linie-stark); text-underline-offset: 3px; border-radius: 4px; text-align: left; }
 .verweis:hover { text-decoration-color: var(--bereich); color: var(--bereich); }
 .verweis svg { width: 16px; height: 16px; color: var(--bereich); flex: none; }
 .verweis.fehlt { color: var(--text-3); text-decoration-style: dotted; }
@@ -91,6 +91,7 @@ input[type='checkbox'] { accent-color: var(--bereich); width: 19px; height: 19px
 .zweispaltig > .liste { position: sticky; top: calc(var(--kopf-h) + 12px); max-height: calc(100vh - var(--kopf-h) - 32px); max-height: calc(100dvh - var(--kopf-h) - 32px); overflow: auto; }
 .eintrag { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 11px; border: 1px solid transparent; border-radius: 8px; corner-shape: bevel; background: none; text-align: left; color: var(--text); text-decoration: none; min-height: 50px; }
 .eintrag:hover { background: var(--nacht-3); } .eintrag.an, .eintrag[aria-current='true'] { background: color-mix(in srgb, var(--bereich) 17%, var(--nacht-3)); border-color: color-mix(in srgb, var(--bereich) 60%, transparent); }
+[aria-current]:not([aria-current='false']) small, .eintrag.an small { color: var(--text-2); }
 .eintrag > div { flex: 1; } .eintrag b { display: block; font-weight: 600; line-height: 1.2; } .eintrag small { color: var(--text-3); font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .bild { background: var(--nacht-3) center/cover; border-radius: 8px; corner-shape: bevel; display: grid; place-items: center; overflow: hidden; flex: none; color: var(--text-3); } .bild img { width: 100%; height: 100%; object-fit: cover; } .bild svg { width: 60%; height: 60%; }
 /* ---- Dialog, Schublade, Meldung ---- */

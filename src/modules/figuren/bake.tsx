@@ -31,8 +31,15 @@ export async function renderFigure(design: Record<string, any>, view: View, w: n
 }
 
 const USERS = ['character', 'npc', 'monster'];
+const baking = new Map<Id, Promise<unknown>>();
+/** One after the other for each figure: two at once would both start from the old picture and leave the hero with the wrong one. */
+export function bakeFigure(id: Id): Promise<Entity<'figure'> | undefined> {
+  const next = (baking.get(id) ?? Promise.resolve()).catch(() => {}).then(() => bakeNow(id));
+  baking.set(id, next); const done = () => { if (baking.get(id) === next) baking.delete(id); }; next.then(done, done);
+  return next;
+}
 /** Paints token and portrait again and hands them to everybody who uses the figure, also to tokens on maps. */
-export async function bakeFigure(id: Id): Promise<Entity<'figure'> | undefined> {
+async function bakeNow(id: Id): Promise<Entity<'figure'> | undefined> {
   const e = (await db.entities.get(id)) as Entity<'figure'> | undefined;
   if (!e) return;
   const key = JSON.stringify(e.data.design ?? {});

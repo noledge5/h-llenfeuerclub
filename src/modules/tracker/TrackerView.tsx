@@ -58,7 +58,7 @@ function Haupt({ t, onEdit }: { t: Tracker; onEdit: () => void }) {
     <div className="tr-steuer"><Button size="gross" icon={Minus} aria-label="Verringern" disabled={d.value <= 0} onClick={() => void setTracker(t.id, (v) => v - step)}>{step > 1 ? step : 'Zurück'}</Button><Button size="gross" variant="haupt" icon={Plus} aria-label="Erhöhen" disabled={d.value >= d.max} onClick={() => void setTracker(t.id, (v) => v + step)}>{step > 1 ? step : 'Weiter'}</Button>
       {takt === 'echtzeit' && rest(d) > 0 && <Button size="gross" icon={d.ende ? Pause : Play} onClick={() => void echtzeit(t.id, !d.ende)}>{d.ende ? 'Anhalten' : 'Starten'}</Button>}<ConfirmButton size="gross" variant="geist" icon={Reset} ask="Auf Anfang?" onConfirm={() => void resetTracker(t.id)}>Zurücksetzen</ConfirmButton></div>
     <div className="tr-unten">
-      <div><h3>Was geschieht</h3>{th.length ? <ol className="tr-schwellen">{th.map((x, i) => <li key={i} className={x.done ? 'um' : ''}><b>{d.style === 'countdown' ? `noch ${d.max - x.at}` : x.at}</b>{x.text || 'Ohne Text'}</li>)}</ol> : <p className="leise">Noch keine Schwellen. Unter „Einrichten“ legst Du fest, was bei welchem Stand passiert.</p>}</div>
+      <div><h3>Was geschieht</h3>{th.length ? <ol className="tr-schwellen">{th.map((x, i) => <li key={i} className={x.done ? 'um' : ''}><b>{d.style === 'countdown' ? `noch ${d.max - x.at}` : x.at}</b>{x.text || 'Ohne Text'}</li>)}</ol> : <p className="leise">Noch keine Schwellen. Unter „Einrichten“ legst du fest, was bei welchem Stand passiert.</p>}</div>
       <div><h3>Verlauf</h3>{d.verlauf?.length ? <ul className="tr-verlauf">{d.verlauf.slice(0, 8).map((v) => <li key={v.at + ':' + v.to}><time>{new Date(v.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time><b>{v.from} → {v.to}</b><span>{v.grund ?? 'Von Hand'}</span></li>)}</ul> : <p className="leise">Noch hat sich nichts bewegt.</p>}</div>
     </div>
   </section>;
@@ -75,7 +75,7 @@ function Neu({ campaign, onClose }: { campaign: Entity<'campaign'>; onClose: () 
   return <Modal title="Neuer Tracker" onClose={onClose} width={720} footer={<Button variant="haupt" icon={Plus} onClick={() => void make()}>Anlegen</Button>}>
     <div className="stapel" style={{ '--s': '16px' } as any}>
       <div className="tr-vorlagen">{VORLAGEN.map((x) => <button key={x.name} type="button" aria-pressed={v.name === x.name} onClick={() => setV({ name: x.name, data: { ...x.data } })}><b>{x.name}</b><Anzeige name={x.name} data={{ thresholds: [], ...x.data, value: Math.round((x.data.max ?? 6) * .6) } as TrackerData} /></button>)}</div>
-      <Field label="Was verfolgst Du?"><input className="eingabe" autoFocus value={v.name} placeholder="Zum Beispiel: Die Brücke gibt nach" onChange={(e) => setV({ ...v, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void make(); }} /></Field>
+      <Field label="Was verfolgst du?"><input className="eingabe" autoFocus value={v.name} placeholder="Zum Beispiel: Die Brücke gibt nach" onChange={(e) => setV({ ...v, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void make(); }} /></Field>
       <Formular d={d} patch={(p) => setV((o) => ({ ...o, data: { ...o.data, ...p } }))} />
     </div>
   </Modal>;

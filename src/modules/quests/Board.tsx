@@ -44,7 +44,7 @@ export function BoardView({ quests, now, onNew }: { quests: Quest[]; now: number
     </div>
     <div className="quests-brett" data-testid="brett"><Lantern className="quests-laterne" aria-hidden />
       {shown.length ? <div className="quests-zettelwand">{shown.map((q) => <Note key={q.id} quest={q} now={now} href={moduleHref('quests', q.id)} />)}</div>
-        : <EmptyState icon={Board} title={quests.length ? 'Hier hängt gerade nichts' : 'Das Brett ist leer'} action={<Button variant="haupt" icon={Plus} onClick={onNew}>Quest aushängen</Button>}>{quests.length ? 'Alle Quests dieser Art sind abgeschlossen.' : 'Häng den ersten Auftrag aus: Titel, Ziele, Belohnung. Den Rest füllst Du später.'}</EmptyState>}
+        : <EmptyState icon={Board} title={quests.length ? 'Hier hängt gerade nichts' : 'Das Brett ist leer'} action={<Button variant="haupt" icon={Plus} onClick={onNew}>Quest aushängen</Button>}>{quests.length ? 'Alle Quests dieser Art sind abgeschlossen.' : 'Häng den ersten Auftrag aus: Titel, Ziele, Belohnung. Den Rest füllst du später.'}</EmptyState>}
     </div>
   </>;
 }

@@ -1,3 +1,4 @@
+import { knownKey, wornKey } from './garderobe';
 import { describe, expect, it } from 'vitest';
 import { complete, designFromEquipment, findClass, findOption, KLASSEN, OPTIONS, preset, randomDesign, randomPart, SPEZIES, TIERE, TYPEN, wildform, withState } from './design';
 import { ap, at, LAYERS, tf } from './geo';
@@ -45,4 +46,13 @@ describe('Ausrüstung und Zustand', () => {
   it('Zweihänder brauchen beide Hände, ohne Angelegtes bleibt alles', () => { expect(designFromEquipment(preset({ links: 'buch' }), [inv('Großschwert')])).toMatchObject({ rechts: 'grossschwert', links: 'nichts' }); const d = preset({ rechts: 'hammer' }); expect(designFromEquipment(d, [])).toEqual(d); });
   it('Wildgestalt behält Person und Haarfarbe', () => { const d = preset({ haar: '#3a2519', rechts: 'stab' }), w = wildform(d, 'wolf'); expect(w).toMatchObject({ spezies: 'wolf', haut: '#3a2519', rechts: 'stab' }); expect(wildform(d, 'einhorn')).toEqual(d); expect(randomDesign({ spezies: 'Roter Drache' }).spezies).toBe('drache'); for (const t of TIERE) expect(paths(preset({ ...t.w, pose: 'gefallen' })).length).toBeGreaterThan(30); });
   it('Zustände ändern Pose und Aussehen', () => { expect(withState({}, { hp: 0, maxHp: 10 })).toMatchObject({ pose: 'gefallen', bewusstlos: true }); expect(withState({}, { hp: 4, maxHp: 10, conditions: ['unsichtbar'], size: 2 })).toMatchObject({ pose: 'stand', verwundet: true, unsichtbar: true, vergroessert: true }); });
+});
+
+describe('Garderobe', () => {
+  const hero = (itemId?: string) => ({ inventory: [{ id: 'a', name: 'Streitaxt', qty: 1, equipped: true, slot: 'rechts', itemId }, { id: 'b', name: 'Seil', qty: 1, equipped: false }] }) as any;
+  it('merkt nur echtes An- und Ablegen, nicht den nachgereichten Bibliothekseintrag', () => {
+    expect(wornKey(hero())).toBe(wornKey(hero('srd-streitaxt')));
+    expect(wornKey({ inventory: [] } as any)).not.toBe(wornKey(hero()));
+  });
+  it('versteht den alten Merker', () => { expect(knownKey('srd-streitaxt/Streitaxt/rechts')).toBe(wornKey(hero())); expect(knownKey('')).toBe(wornKey({} as any)); expect(knownKey(undefined)).toBeUndefined(); });
 });

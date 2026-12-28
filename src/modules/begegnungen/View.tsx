@@ -29,8 +29,17 @@ export default function BegegnungenView({ id }: ModuleViewProps) {
   return <Page><ListDetail open={!!id} width={270} list={<div className="stapel"><Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>
     <div>{liste?.map((x) => <ListenZeile key={x.id} e={x} an={x.id === id} />)}</div>
     {!!vorlagen.length && <><h4>Vorlagen</h4><div>{vorlagen.map((v) => <div key={v.id} className="beg-vorlage"><b>{v.name}</b><Button size="klein" onClick={() => void ausVorlage(v)}>Nutzen</Button><ConfirmButton size="klein" variant="geist" icon={Trash} ask="Sicher?" aria-label={`Vorlage ${v.name} löschen`} onConfirm={() => void deleteEntity(v.id)} /></div>)}</div></>}</div>}>
-    {e && !e.deletedAt ? <Bau key={e.id} e={e} /> : <><PageHead icon={Icon} title="Begegnungen" lead="Stelle Gegner zusammen und sieh sofort, wie heiß es wird." /><EmptyState icon={Swords} title={liste?.length ? 'Wähle links eine Begegnung' : 'Noch keine Begegnung geplant'} action={<Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>}>Gegner, Wellen, Beute und Aufstellung bereitest du hier vor. Am Spielabend reicht ein Tipp auf „Kampf starten“.</EmptyState></>}
+    {e && !e.deletedAt ? <Bau key={e.id} e={e} /> : <><PageHead icon={Icon} title="Begegnungen" lead="Stelle Gegner zusammen und sieh sofort, wie heiß es wird." />{liste?.length ? <div className="beg-auslage">{liste.map((x) => <Karte key={x.id} e={x} />)}</div> : <EmptyState icon={Swords} title="Noch keine Begegnung geplant" action={<Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>}>Gegner, Wellen, Beute und Aufstellung bereitest du hier vor. Am Spielabend reicht ein Tipp auf „Kampf starten“.</EmptyState>}</>}
   </ListDetail></Page>;
+}
+/** One planned fight on the overview: who waits, how hot it gets and where. */
+function Karte({ e }: { e: Entity<'encounter'> }) {
+  const m = useMonster(e.data), g = useGruppe(), foes = e.data.foes.filter((f, i, l) => m.get(f.monsterId) && l.findIndex((x) => x.monsterId === f.monsterId) === i).map((f) => ({ ...f, count: e.data.foes.reduce((s, x) => s + (x.monsterId === f.monsterId ? x.count : 0), 0) })), map = useEntity<'map'>(e.data.mapId);
+  return <a className="beg-karte" href={moduleHref('begegnungen', e.id)} data-gespielt={!!e.data.playedAt || undefined}>
+    <span className="beg-reihe">{foes.slice(0, 4).map((f) => <Medaillon key={f.id} entityId={f.monsterId} name={m.get(f.monsterId)!.name} size={62} boss={!!m.get(f.monsterId)!.data.legendary} />)}</span>
+    <b>{e.name}</b><span>{foes.length ? foes.map((f) => `${f.count} × ${m.get(f.monsterId)!.name}`).join(', ') : 'Noch ohne Gegner'}</span>
+    {!!foes.length && <Glut klein u={beurteile(g.stufen, zeilen(e.data, m), g.regeln)} />}
+    <small>{[e.data.playedAt && 'Gespielt', map && !map.deletedAt && map.name, e.data.goal].filter(Boolean).join(', ')}</small></a>;
 }
 function ListenZeile({ e, an }: { e: Entity<'encounter'>; an: boolean }) {
   const m = useMonster(e.data), g = useGruppe(), u = beurteile(g.stufen, zeilen(e.data, m), g.regeln), n = e.data.foes.reduce((s, f) => s + f.count, 0);

@@ -100,11 +100,15 @@ function Ebene({ view, karte, moving, onMove }: { view: StageView; karte?: React
   }
 }
 export function Reihenfolge({ combat }: { combat: PublicCombat }) {
-  // seven at most, starting with the one who acts, so that the bar never overflows
-  const live = combat.order.filter((c) => c.state !== 'besiegt'), at = Math.max(0, live.findIndex((c) => c.active)), max = 7;
-  const list = live.length <= max ? live : Array.from({ length: max }, (_, i) => live[(at + i) % live.length]);
-  return <ol className="rd-reihe" aria-label="Reihenfolge im Kampf"><li className="ist-runde"><small>Runde</small><b>{combat.round}</b></li>
-    {list.map((c) => <li key={c.id} className={`ist-${c.side}${c.active ? ' ist-dran' : ''}`} aria-current={c.active || undefined}><b>{c.name}</b><small>{c.conditions.length ? c.conditions.slice(0, 2).map(conditionName).join(', ') : c.hero ? `${c.hp} von ${c.maxHp} TP` : c.state}</small>{c.hero && <i style={{ width: `${Math.max(0, Math.min(1, (c.hp ?? 0) / (c.maxHp || 1))) * 100}%` }} />}</li>)}
+  // eight at most, starting with the one who acts, so that the bar never overflows. The last card counts the others
+  const live = combat.order.filter((c) => c.state !== 'besiegt'), at = Math.max(0, live.findIndex((c) => c.active)), max = 8;
+  const list = live.length <= max ? live : Array.from({ length: max }, (_, i) => live[(at + i) % live.length]), more = live.length - list.length;
+  // the letters are as big as the row allows: full names are read from the last bench, cut ones are not
+  const line = (c: (typeof list)[number]) => (c.conditions.length ? c.conditions.slice(0, 2).map(conditionName).join(', ') : c.hero ? `${c.hp} von ${c.maxHp} TP` : c.state), wide = list.reduce((s, c) => s + Math.max(Math.min(c.name.length, 18) * (c.active ? 1.2 : 1), line(c).length * .8), 0);
+  const size = Math.max(1.15, Math.min(2.2, (91 - (list.length + 1) * 3.4) / (.56 * wide)));
+  return <ol className="rd-reihe" aria-label="Reihenfolge im Kampf" style={{ '--g': `${size.toFixed(2)}cqw` } as React.CSSProperties}><li className="ist-runde"><small>Runde</small><b>{combat.round}</b></li>
+    {list.map((c) => <li key={c.id} className={`ist-${c.side}${c.active ? ' ist-dran' : ''}`} aria-current={c.active || undefined}><b>{c.name}</b><small>{line(c)}</small>{c.hero && <i style={{ width: `${Math.max(0, Math.min(1, (c.hp ?? 0) / (c.maxHp || 1))) * 100}%` }} />}</li>)}
+    {more > 0 && <li className="ist-mehr"><small>danach</small><b>+{more}</b></li>}
   </ol>;
 }
 const w = (expr: string) => expr.replace(/d(?=\d|%)/g, 'W');

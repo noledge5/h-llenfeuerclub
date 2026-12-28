@@ -5,6 +5,7 @@
 .beschlag { position: absolute; width: 62px; height: 62px; z-index: 3; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); } .beschlag.ol { left: 0; top: 0; } .beschlag.or { right: 0; top: 0; transform: scaleX(-1); } .beschlag.ul { left: 0; bottom: 0; transform: scaleY(-1); } .beschlag.ur { right: 0; bottom: 0; transform: scale(-1); }
 .schirm-kopf { display: flex; align-items: flex-end; gap: 12px; padding: 8px 50px 0; flex: none; min-height: 54px; }
 .schirm-reiter { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; align-items: flex-end; }
+.schirm-reiter > div { display: flex; gap: 4px; align-items: flex-end; flex: none; }
 .schirm-reiter button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; border: 1px solid rgba(0, 0, 0, .6); border-bottom: 0; border-radius: 10px 10px 0 0; corner-shape: bevel; background: linear-gradient(180deg, #4a2a18, #2c170d); color: #e2cfae; font-family: var(--schrift-titel); font-size: 20px; font-weight: 540; white-space: nowrap; line-height: 1; }
 .schirm-reiter button svg { width: 21px; height: 21px; flex: none; } .schirm-reiter button:hover { color: #fff3dc; background: linear-gradient(180deg, #5d3620, #371d10); }
 .schirm-reiter button[aria-selected='true'] { min-height: 46px; background: linear-gradient(180deg, #f0cf8a, #b98544 55%, #93632d); color: #241206; border-color: #2a1708; box-shadow: inset 0 1px 0 #ffeec4; } .schirm-reiter .schirm-neu { padding: 6px 10px; }

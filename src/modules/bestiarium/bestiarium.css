@@ -62,3 +62,8 @@
 .best-vorschau summary { cursor: pointer; min-height: 32px; } .best-begruendung { margin: 6px 0 0; padding-left: 1.1em; } .best-begruendung li + li { margin-top: 5px; }
 @media (max-width: 1180px) { .best-editor { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 901px) { .best-zurueck { display: none; } }
+
+.best-regal { margin-top: 22px; } .best-regal h3 { font: 540 24px/1.1 var(--schrift-titel); margin-bottom: 10px; } .best-regal > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.best-regal a { display: grid; gap: 2px; padding: 10px 12px 12px; color: var(--text); text-decoration: none; border: 1px solid var(--linie); border-radius: 12px; corner-shape: bevel; background: linear-gradient(180deg, color-mix(in srgb, var(--licht) 16%, var(--nacht-2)), var(--nacht-1)); transition: border-color .15s; } .best-regal a:hover { border-color: var(--licht); }
+.best-regal i { height: 128px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; margin-bottom: 6px; } .best-regal i img { width: 100%; height: 100%; object-fit: cover; } .best-regal i svg { width: 92px; height: 92px; color: var(--licht); } .best-regal b { font-weight: 640; line-height: 1.2; } .best-regal small { color: var(--text-2); }
+.best-regal > .best-arten { display: flex; flex-wrap: wrap; gap: 8px; } .best-arten button { display: inline-flex; gap: 9px; align-items: baseline; min-height: 40px; padding: 8px 14px; color: var(--text); background: var(--nacht-2); border: 1px solid var(--linie); border-radius: 9px; corner-shape: bevel; } .best-arten button:hover { border-color: var(--bereich); }

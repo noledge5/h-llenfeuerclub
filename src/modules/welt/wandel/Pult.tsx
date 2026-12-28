@@ -64,12 +64,12 @@ export function useLand(assetId: Id | null | undefined, m?: Macht): Uint8Array |
 export function Zeitband({ map, m, now, cal, sel, onPick, running, onRun, shown, onShow, onNew }: { map: Entity<any>; m: Macht; now: number; cal: CalendarData; sel?: Stand; onPick: (s: Stand) => void; running: boolean; onRun: () => void; /** moment the group looks at */ shown: Id | null; onShow: () => void; onNew: () => void }) {
   const list = byTime(m.staende), cur = currentStand(m, now), bar = useRef<HTMLOListElement>(null), past = list.filter((s) => !s.geplant && s.at <= now), next = list.filter((s) => s.geplant || s.at > now), open = !!sel && isPublic(sel, now), other = shown && shown !== sel?.id ? list.find((s) => s.id === shown) : undefined;
   useEffect(() => { const b = bar.current, a = b?.querySelector<HTMLElement>('[aria-pressed=true]'); if (b && a) b.scrollTo({ left: a.offsetLeft - (b.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' }); }, [sel?.id, list.length]);
-  const one = (s: Stand) => { const due = s.geplant && s.at <= now; return <li key={s.id} className={`${s.geplant ? 'plan' : ''}${due ? ' faellig' : ''}`}><button type="button" aria-pressed={s.id === sel?.id} onClick={() => onPick(s)}><i aria-hidden /><small>{due ? 'Fällig' : s.id === cur?.id ? `Seit ${formatDate(s.at, cal)}` : formatDate(s.at, cal)}{s.geheim && !s.geplant && <EyeOff aria-label="nur für Dich" />}{shown === s.id && <Cast aria-label="Das sieht die Gruppe" />}</small><b>{s.name}</b></button></li>; };
+  const one = (s: Stand) => { const due = s.geplant && s.at <= now; return <li key={s.id} className={`${s.geplant ? 'plan' : ''}${due ? ' faellig' : ''}`}><button type="button" aria-pressed={s.id === sel?.id} onClick={() => onPick(s)}><i aria-hidden /><small>{due ? 'Fällig' : s.id === cur?.id ? `Seit ${formatDate(s.at, cal)}` : formatDate(s.at, cal)}{s.geheim && !s.geplant && <EyeOff aria-label="nur für dich" />}{shown === s.id && <Cast aria-label="Das sieht die Gruppe" />}</small><b>{s.name}</b></button></li>; };
   return <section className="wn-zeit" aria-label="Zeitstände der Weltkarte">
     <div className="wn-zeit-kopf"><IconButton icon={running ? Stop : Play} label={running ? 'Zeitraffer anhalten' : 'Zeitraffer vom Anfang bis heute'} disabled={past.length < 2 && !running} onClick={onRun} /></div>
     <ol ref={bar}>{past.map(one)}<li className="heute" aria-label="Heute"><span>Heute</span></li>{next.map(one)}</ol>
-    <div className="wn-zeit-taten"><Button size="klein" icon={Plus} onClick={onNew}>Neuer Stand</Button><Button size="klein" icon={Cast} pressed={!!shown} disabled={!open && !shown} title={open || shown ? undefined : 'Geplantes und Geheimes bleibt bei Dir'} onClick={onShow}>{shown ? 'Nicht mehr zeigen' : 'Der Gruppe zeigen'}</Button></div>
-    {other && <p className="wn-zeit-hinweis" role="status">Die Gruppe sieht weiter: {other.name}. {map.name && !open ? 'Dieser Stand bleibt bei Dir.' : ''}</p>}
+    <div className="wn-zeit-taten"><Button size="klein" icon={Plus} onClick={onNew}>Neuer Stand</Button><Button size="klein" icon={Cast} pressed={!!shown} disabled={!open && !shown} title={open || shown ? undefined : 'Geplantes und Geheimes bleibt bei dir'} onClick={onShow}>{shown ? 'Nicht mehr zeigen' : 'Der Gruppe zeigen'}</Button></div>
+    {other && <p className="wn-zeit-hinweis" role="status">Die Gruppe sieht weiter: {other.name}. {map.name && !open ? 'Dieser Stand bleibt bei dir.' : ''}</p>}
   </section>;
 }
 
@@ -86,10 +86,10 @@ export function NeuerStandDialog({ map, m, now, cal, events, onClose, onDone }: 
     {!!fits.length && <Field label="Aus der Zeitleiste"><Select value={ev} onChange={take} empty="Kein Ereignis" options={fits.slice(0, 80).map((e) => ({ value: e.id, label: `${e.name}, ${formatDate(e.data.time, cal)}` }))} /></Field>}
     {when !== 'heute' && <DateField label="Zeitpunkt" time={at} cal={cal} onChange={setAt} />}{wrong && <p className="leise">{when === 'geplant' ? 'Geplantes liegt nach dem heutigen Tag.' : 'Früher heißt: vor dem heutigen Tag.'}</p>}
     <Field label="Was ist geschehen?"><TextInput wait={0} value={name} onChange={setName} placeholder="Der Süden erhebt sich" /></Field>
-    <Field label="Ein Satz dazu" hint="Den liest die Gruppe, wenn Du ihr diesen Stand zeigst."><TextArea rows={2} value={text} onChange={setText} /></Field>
+    <Field label="Ein Satz dazu" hint="Den liest die Gruppe, wenn du ihr diesen Stand zeigst."><TextArea rows={2} value={text} onChange={setText} /></Field>
     {when !== 'geplant' && <Toggle checked={geheim} onChange={setGeheim}>Nur für mich</Toggle>}
     {!ev && <Toggle checked={log} onChange={setLog}>Auch in die Zeitleiste schreiben</Toggle>}
-    <p className="leise">{when === 'geplant' ? 'Der Stand bleibt bei Dir, bis die Spielzeit ihn erreicht und Du ihn bestätigst.' : 'Die Grenzen beginnen so, wie sie zu dieser Zeit lagen. Danach zeichnest Du, was sich ändert.'}</p>
+    <p className="leise">{when === 'geplant' ? 'Der Stand bleibt bei dir, bis die Spielzeit ihn erreicht und du ihn bestätigst.' : 'Die Grenzen beginnen so, wie sie zu dieser Zeit lagen. Danach zeichnest du, was sich ändert.'}</p>
   </div></Modal>;
 }
 
@@ -97,7 +97,7 @@ export function NeuerStandDialog({ map, m, now, cal, events, onClose, onDone }: 
 export function StandPanel({ map, s, now, cal, heute, onPaint, onGone }: { map: Entity<any>; s: Stand; now: number; cal: CalendarData; heute: boolean; onPaint: (neu: boolean) => void; onGone: () => void }) {
   const [edit, setEdit] = useState(false), set = (p: Partial<Stand>) => void setStand(map.id, s.id, p, true); useEffect(() => setEdit(false), [s.id]);
   return <Panel title={s.name} icon={Clock}><div className="stapel" key={s.id}>
-    <div className="reihe"><Chip color={s.geplant ? '#b9a1ff' : undefined}>{s.geplant ? (s.at <= now ? 'Fällig' : 'Geplant') : heute ? 'Gilt heute' : 'Vergangenheit'}</Chip>{s.geheim && !s.geplant && <Chip icon={EyeOff}>Nur für Dich</Chip>}{s.eventId && <LinkButton size="klein" variant="geist" href={moduleHref('zeitleiste', s.eventId)}>In der Zeitleiste</LinkButton>}</div>
+    <div className="reihe"><Chip color={s.geplant ? '#b9a1ff' : undefined}>{s.geplant ? (s.at <= now ? 'Fällig' : 'Geplant') : heute ? 'Gilt heute' : 'Vergangenheit'}</Chip>{s.geheim && !s.geplant && <Chip icon={EyeOff}>Nur für dich</Chip>}{s.eventId && <LinkButton size="klein" variant="geist" href={moduleHref('zeitleiste', s.eventId)}>In der Zeitleiste</LinkButton>}</div>
     {!edit && s.text && <p>{s.text}</p>}
     {s.geplant && s.at <= now && <Button variant="haupt" icon={Check} onClick={() => void comesTrue(map, s, now)}>Ist eingetreten</Button>}
     {heute && s.at < now - DAY ? <div className="reihe"><Button variant="haupt" icon={Brush} onClick={() => onPaint(true)}>Grenzen ab heute ändern</Button><Button size="klein" variant="geist" onClick={() => onPaint(false)}>Diesen Stand berichtigen</Button></div> : <Button variant={s.geplant && s.at <= now ? 'normal' : 'haupt'} icon={Brush} onClick={() => onPaint(false)}>Grenzen zeichnen</Button>}
@@ -119,7 +119,7 @@ export function MalPanel({ map, m, s, pinsel: p, set, land, coast, setCoast, all
     {!m.realms.length && <p>Leg zuerst unten ein Reich an, dann hat der Pinsel eine Farbe.</p>}
     <Segmented label="Werkzeug" value={p.tool} onChange={(tool) => set({ ...p, tool })} options={[{ value: 'pinsel', label: 'Pinsel', icon: Brush }, { value: 'fuellen', label: 'Füllen', icon: Bucket }, { value: 'radierer', label: 'Radierer', icon: Eraser }]} />
     {(p.tool === 'pinsel' || p.tool === 'radierer') && <Slider label="Breite" min={1} max={24} value={p.r} onChange={(r) => set({ ...p, r })} />}
-    <p className="leise">{p.tool === 'fuellen' ? `Tippe auf ein Gebiet, es geht ganz an ${who ? nameOf(who) : 'das gewählte Reich'}.` : p.tool === 'radierer' ? 'Male über Land, das niemandem gehören soll.' : p.tool === 'wasser' ? 'Tippe auf der Karte ins Wasser.' : 'Male mit einem Finger, verschiebe und zoome mit zweien. Am Rechner zoomst Du mit dem Mausrad.'}</p>
+    <p className="leise">{p.tool === 'fuellen' ? `Tippe auf ein Gebiet, es geht ganz an ${who ? nameOf(who) : 'das gewählte Reich'}.` : p.tool === 'radierer' ? 'Male über Land, das niemandem gehören soll.' : p.tool === 'wasser' ? 'Tippe auf der Karte ins Wasser.' : 'Male mit einem Finger, verschiebe und zoome mit zweien. Am Rechner zoomst du mit dem Mausrad.'}</p>
     {land ? <><Toggle checked={coast} onChange={setCoast}>An der Küste halten</Toggle><Button size="klein" variant="geist" icon={Drop} pressed={p.tool === 'wasser'} onClick={() => set({ ...p, tool: p.tool === 'wasser' ? 'pinsel' : 'wasser' })}>Das Meer ist woanders</Button></> : land === null && map.data.background?.assetId && <Button size="klein" variant="geist" icon={Drop} pressed={p.tool === 'wasser'} onClick={() => set({ ...p, tool: p.tool === 'wasser' ? 'pinsel' : 'wasser' })}>Zeig mir, wo Wasser ist</Button>}
     <div className="reihe"><IconButton icon={Undo} label="Rückgängig" disabled={!canUndo(map.id)} onClick={() => void step(map.id, 'back')} /><IconButton icon={Redo} label="Wiederholen" disabled={!canRedo(map.id)} onClick={() => void step(map.id, 'fwd')} /><Button className="rechts" variant="haupt" icon={Check} onClick={onDone}>Fertig</Button></div>
   </div></Panel>;
@@ -159,5 +159,5 @@ export function Anfang({ list, onStart }: { list: { key: string; name: string; s
   return <Panel title="Grenzen und Zeitstände" icon={Banner}><div className="stapel"><p>Wem gehört das Land, und wie war es früher? Zeichne Reiche auf die Karte, halte Kriege und Verträge als Zeitstände fest und lass die Grenzen vor der Gruppe wandern.</p>
     {!!list.length && <div className="stapel wn-wahl" style={{ '--s': '6px' } as CSSProperties}>{list.map((x) => <label key={x.key}><input type="checkbox" checked={chosen.includes(x)} onChange={(e) => setOff({ ...off, [x.key]: !e.target.checked })} />{x.e.kind === 'faction' ? <Shield arms={armsOf(x.e)} size={22} /> : <Banner aria-hidden />}<span><b>{x.name}</b><small>{x.sub}</small></span></label>)}</div>}
     <Button variant="haupt" icon={Brush} onClick={() => onStart(chosen.map((x) => x.key))}>{chosen.length ? 'Grenzen entwerfen' : 'Leer beginnen'}</Button>
-    <p className="leise">{chosen.length ? 'Die App zeichnet einen Entwurf rund um die Nadeln. Danach malst Du hinein, was nicht passt.' : 'Mit Nadeln auf Reichen oder Fraktionssitzen macht die App einen Entwurf für Dich.'}</p></div></Panel>;
+    <p className="leise">{chosen.length ? 'Die App zeichnet einen Entwurf rund um die Nadeln. Danach malst du hinein, was nicht passt.' : 'Mit Nadeln auf Reichen oder Fraktionssitzen macht die App einen Entwurf für dich.'}</p></div></Panel>;
 }

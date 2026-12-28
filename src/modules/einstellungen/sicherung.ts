@@ -86,6 +86,13 @@ export interface Preview {
   total: number; assets: number; bytes: number; fresh: number; same: number;
   conflicts: { id: Id; name: string; kind: Kind; newer: 'datei' | 'hier' }[];
 }
+const content = ({ createdAt: _c, updatedAt: _u, ...e }: Entity<any>) => JSON.stringify(e, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+/** Does the entry of the file win over the one that is here? What somebody changed by hand beats what the app brought along, however fresh that is. */
+export function wins(file: Entity<any>, here: Entity<any> | undefined): boolean {
+  if (!here) return true;
+  const own = file.updatedAt > file.createdAt, ownHere = here.updatedAt > here.createdAt;
+  return file.campaignId === null && here.campaignId === null && own !== ownHere ? own : file.updatedAt > here.updatedAt;
+}
 export async function preview(b: Backup): Promise<Preview> {
   const here = new Map((await db.entities.bulkGet(b.data.entities.map((e) => e.id))).filter((e): e is Entity<any> => !!e).map((e) => [e.id, e]));
   const kinds = new Map<Kind, number>();
@@ -93,7 +100,7 @@ export async function preview(b: Backup): Promise<Preview> {
   for (const e of b.data.entities) {
     kinds.set(e.kind, (kinds.get(e.kind) ?? 0) + 1);
     const h = here.get(e.id);
-    if (!h) p.fresh++; else if (h.updatedAt === e.updatedAt) p.same++; else p.conflicts.push({ id: e.id, name: e.name, kind: e.kind, newer: h.updatedAt > e.updatedAt ? 'hier' : 'datei' });
+    if (!h) p.fresh++; else if (h.updatedAt === e.updatedAt || content(h) === content(e)) p.same++; else p.conflicts.push({ id: e.id, name: e.name, kind: e.kind, newer: wins(e, h) ? 'datei' : 'hier' });
   }
   p.kinds = [...kinds].map(([kind, count]) => ({ kind, count })).sort((a, c) => c.count - a.count);
   return p;
@@ -128,7 +135,7 @@ export async function importBackup(b: Backup, mode: ImportMode): Promise<{ campa
       }
     }
     const here = new Map((await db.entities.bulkGet(entities.map((e) => e.id))).filter(Boolean).map((e) => [e!.id, e!]));
-    const put = entities.filter((e) => { const h = here.get(e.id); return !h || (h.updatedAt < e.updatedAt) || (mode === 'replace' && e.campaignId !== null); });
+    const put = entities.filter((e) => { const h = here.get(e.id); return wins(e, h) || (mode === 'replace' && e.campaignId !== null); });
     written = put.length;
     await db.entities.bulkPut(put);
     await db.assets.bulkPut(assets);

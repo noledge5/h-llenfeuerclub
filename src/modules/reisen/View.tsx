@@ -27,7 +27,7 @@ export default function ReisenView({ id }: ModuleViewProps) {
   const fresh = <Button variant="haupt" icon={Plus} onClick={() => void start()}>Neue Reise</Button>;
   if (all === undefined && t.campaign) return null;
   if (!t.campaign) return <Page><PageHead icon={Icon} title="Reisen" /><EmptyState icon={Icon} title="Wer reist denn?" action={<LinkButton variant="haupt" href="#/m/kampagnen">Kampagne wählen</LinkButton>}>Eine Reise gehört zu einer Kampagne. Wähle eine aus, dann ziehen Gruppe, Wetter und Vorräte mit.</EmptyState></Page>;
-  if (!j) return <Page><PageHead icon={Icon} title="Reisen" lead="Von Ort zu Ort, Tag für Tag." /><EmptyState icon={Go} title="Noch ist niemand unterwegs" action={fresh}>Lege eine Route an. Danach führt Dich die App durch jeden Reisetag: Wetter, Weg, Begegnungen, Vorräte und Nachtwache.</EmptyState></Page>;
+  if (!j) return <Page><PageHead icon={Icon} title="Reisen" lead="Von Ort zu Ort, Tag für Tag." /><EmptyState icon={Go} title="Noch ist niemand unterwegs" action={fresh}>Lege eine Route an. Danach führt dich die App durch jeden Reisetag: Wetter, Weg, Begegnungen, Vorräte und Nachtwache.</EmptyState></Page>;
   return <Detail key={j.id} j={full(j)} all={all!} fresh={fresh} t={t} />;
 }
 
@@ -56,6 +56,6 @@ function Detail({ j, all, fresh, t }: { j: Journey; all: Journey[]; fresh: React
     {tab === 'buch' && (d.log.length ? <div className="rei-buch">{d.log.map((l, i) => <article key={l.id}><h3>Tag {l.day}<span>{formatDate(l.time, cal)}, {km(l.km)}</span></h3><TextArea aria-label={`Tag ${l.day} im Tagebuch`} rows={Math.max(3, Math.ceil(l.text.length / 95))} value={l.text} onChange={(text) => void patch(j, { log: d.log.map((x, k) => (k === i ? { ...x, text } : x)) })} /></article>)}
       {d.status === 'angekommen' && goal?.placeId && t.campaign!.data.locationId !== goal.placeId && <Button onClick={() => void moveTo(t.campaign!, goal.placeId!, goal.name)}>Aufenthaltsort auf {goal.name} setzen</Button>}
       <Button className="rei-kopie" onClick={() => void navigator.clipboard?.writeText(d.log.map((l) => `Tag ${l.day}, ${formatDate(l.time, cal)}\n${l.text}`).join('\n\n')).then(() => toast('Tagebuch kopiert.', { tone: 'gut' }), () => toast('Kopieren hat nicht geklappt.', { tone: 'warnung' }))}>Tagebuch kopieren</Button></div>
-      : <EmptyState icon={Book} title="Das Tagebuch ist noch leer" action={d.status === 'unterwegs' ? <Button variant="haupt" onClick={() => setTab('tag')}>Zum Reisetag</Button> : undefined}>Es füllt sich mit jedem Reisetag, den Du abschließt.</EmptyState>)}
+      : <EmptyState icon={Book} title="Das Tagebuch ist noch leer" action={d.status === 'unterwegs' ? <Button variant="haupt" onClick={() => setTab('tag')}>Zum Reisetag</Button> : undefined}>Es füllt sich mit jedem Reisetag, den du abschließt.</EmptyState>)}
   </Page>;
 }

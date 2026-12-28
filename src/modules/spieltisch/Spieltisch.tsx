@@ -69,9 +69,16 @@ const along = (turn: number, dx: number, dy: number): Pt => { let [x, y] = [dx, 
 export default function Spieltisch({ id }: ModuleViewProps) {
   const campaign = useCampaignId();
   const maps = useEntities('map', { scope: 'kampagne' });
-  const last = useLiveQuery(async () => ({ v: (await db.kv.get(`spieltisch:letzte:${campaign}`))?.value as Id | undefined }), [campaign]);
+  /** A running fight wins, then the scene if it is new, then the map that was open last. */
+  const last = useLiveQuery(async () => {
+    const of = (kind: string, f: (e: any) => boolean) => db.entities.where('[campaignId+kind]').equals([campaign ?? '', kind]).filter((e) => !e.deletedAt && f(e)).first() as Promise<Entity<any> | undefined>;
+    const fight = campaign ? await of('combat', (c) => (c.data.status === 'laeuft' || c.data.status === 'pause') && !!c.data.mapId) : undefined; if (fight) return { v: fight.data.mapId as Id };
+    const c = campaign ? ((await db.entities.get(campaign)) as Entity<'campaign'> | undefined) : undefined, scene = c?.data.currentSceneId ? ((await db.entities.get(c.data.currentSceneId)) as Entity<'scene'> | undefined) : undefined;
+    const seen = (await db.kv.get(`spieltisch:szene:${campaign}`))?.value as Id | undefined;
+    return { v: scene?.data.mapId && scene.id !== seen ? scene.data.mapId : (await db.kv.get(`spieltisch:letzte:${campaign}`))?.value as Id | undefined };
+  }, [campaign]);
   const map = useEntity<'map'>(id);
-  useEffect(() => { if (id && map && !map.deletedAt) void setSetting(`spieltisch:letzte:${campaign}`, id); }, [id, !!map, campaign]);
+  useEffect(() => { if (id && map && !map.deletedAt) void setSetting(`spieltisch:letzte:${campaign}`, id).then(async () => { const c = campaign ? await db.entities.get(campaign) : undefined; if ((c as Entity<'campaign'> | undefined)?.data.currentSceneId) await setSetting(`spieltisch:szene:${campaign}`, (c as Entity<'campaign'>).data.currentSceneId); }); }, [id, !!map, campaign]);
   useEffect(() => { if (id || !maps?.length || !last) return; navigate(`m/spieltisch/${maps.find((m) => m.id === last.v)?.id ?? maps[0].id}`, true); }, [id, maps, last]);
   if (!id) return maps && !maps.length ? <Empty campaign={campaign} /> : null;
   if (!map || map.deletedAt) return maps ? <div className="st-leer"><EmptyState icon={BoardIcon} title="Diese Karte liegt nicht auf dem Tisch" action={<LinkButton href="#/m/spieltisch">Andere Karte öffnen</LinkButton>}>Sie wurde gelöscht oder gehört zu einem anderen Gerät.</EmptyState></div> : null;

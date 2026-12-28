@@ -19,7 +19,7 @@ const MAX = 80;
 export function LeftBar({ map, campaign, onPut, onClose }: { map: Entity<'map'>; campaign: Id | null; onPut: (e: Entity<any>) => void; onClose: () => void }) {
   const [kind, setKind] = useState<Kind>(map.data.tokens.length ? 'monster' : 'character'), [q, setQ] = useState('');
   const all = useEntities<Kind>(kind, { scope: kind === 'monster' ? 'alle' : 'kampagne', deps: [kind] });
-  const words = q.trim().toLowerCase(), hits = (all ?? []).filter((e) => !words || e.name.toLowerCase().includes(words) || e.tags.some((t) => t.toLowerCase().includes(words)));
+  const words = q.trim().toLowerCase(), hits = (all ?? []).filter((e) => !words || e.name.toLowerCase().includes(words) || e.tags.some((t) => t.toLowerCase().includes(words))).sort((a, b) => (kind === 'monster' ? Number(b.campaignId !== null) - Number(a.campaignId !== null) : 0));
   const here = new Set(map.data.tokens.map((t) => t.entityId));
   const start = async (s: Entity<any>) => { emit('scene.started', { sceneId: s.id, name: s.name }); if (s.data.mapId && (await db.entities.get(s.data.mapId))) navigate(`m/spieltisch/${s.data.mapId}`); };
   const sub = (e: Entity<any>) => (e.kind === 'monster' ? `HG ${crLabel(e.data.cr ?? 0)}, ${e.data.hp} TP, RK ${e.data.ac}` : e.kind === 'character' ? `${(e.data.classes ?? []).map((c: any) => `${c.name} ${c.level}`).join(', ') || 'Held'}${here.has(e.id) ? ', auf dem Tisch' : ''}` : e.kind === 'map' ? `${e.data.w} × ${e.data.h} Felder${e.id === map.id ? ', offen' : ''}` : e.kind === 'npc' ? e.data.job || e.summary || 'Person' : e.data.mapId ? 'Öffnet ihre Karte' : e.summary || 'Szene');

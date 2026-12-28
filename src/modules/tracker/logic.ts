@@ -26,7 +26,7 @@ export const taktOf = (d: TrackerData): Takt => d.takt ?? (d.dueTime != null ? '
 export const schrittOf = (d: TrackerData) => d.schritt ?? (taktOf(d) === 'echtzeit' ? 1 : 1440);
 export const anteil = (d: TrackerData) => (d.max > 0 ? Math.max(0, Math.min(1, d.value / d.max)) : 0);
 export const rest = (d: TrackerData) => Math.max(0, d.max - d.value);
-const SINGULAR: Record<string, string> = { Runden: 'Runde', Tage: 'Tag', Stunden: 'Stunde', Minuten: 'Minute', Wochen: 'Woche', Punkte: 'Punkt', Kerzen: 'Kerze' };
+const SINGULAR: Record<string, string> = { Runden: 'Runde', Tage: 'Tag', Nächte: 'Nacht', Monate: 'Monat', Jahre: 'Jahr', Züge: 'Zug', Schritte: 'Schritt', Stufen: 'Stufe', Sitzungen: 'Sitzung', Rasten: 'Rast', Stunden: 'Stunde', Minuten: 'Minute', Wochen: 'Woche', Punkte: 'Punkt', Kerzen: 'Kerze' };
 export const mitEinheit = (n: number, unit?: string) => (unit ? `${n} ${n === 1 ? SINGULAR[unit] ?? unit : unit}` : String(n));
 export function stand(d: TrackerData): string {
   if (d.style === 'countdown') return rest(d) ? `noch ${mitEinheit(rest(d), d.unit)}` : 'abgelaufen';

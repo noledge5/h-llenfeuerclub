@@ -16,3 +16,6 @@
 @media (max-width: 1240px) { .beg-spalten { grid-template-columns: minmax(0, 1fr); } .beg-rechts { order: -1; } .beg-rechts .gegnerwahl-liste { max-height: 300px; } }
 @media (max-width: 900px) { .beg-zurueck { display: block; } }
 @media (max-width: 760px) { .beg-glut { padding: 16px; } .glut-bett > span small { display: none; } .beg-gegner { flex-wrap: wrap; gap: 10px; } .beg-gegner > div { flex: 1 1 210px; } .eingabe.beg-name { font-size: 32px; } .orakel li { grid-template-columns: 1fr; gap: 3px; } }
+
+.beg-auslage { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; } .beg-karte { display: grid; gap: 8px; align-content: start; padding: 18px 20px 14px; color: var(--text); text-decoration: none; background: linear-gradient(180deg, var(--nacht-2), var(--nacht-1)); border: 1px solid var(--linie); border-radius: 14px; corner-shape: bevel; transition: border-color .15s, transform .15s; }
+.beg-karte:hover { border-color: var(--glut); transform: translateY(-2px); } .beg-karte[data-gespielt] { opacity: .75; } .beg-karte > b { font: 540 25px/1.1 var(--schrift-titel); } .beg-karte > span { color: var(--text-2); } .beg-karte > small { color: var(--text-2); font-size: 15px; } .beg-reihe { display: flex; min-height: 62px; } .beg-reihe > * + * { margin-left: -10px; }

@@ -135,7 +135,7 @@ async function starte(a: Automatik, c: Kontext, pfad: Id[], wenn: string) {
     const grossesEnde = a.data.actions.some((x) => x.type === 'kette') && !!c.wesen;
     proposalId = await legeVor(c.campaignId, { name: grossesEnde ? `${c.wesen!.name} ist gefallen` : a.name, automationId: a.id, zeilen: brief, reason: `Weil ${wenn}${c.payload.name && !wenn.includes(c.payload.name) ? ` (${c.payload.name})` : ''}`, pfad, subjectId: c.wesen?.id, gross: grossesEnde });
   }
-  await notiere(c.campaignId, [sofort.length && `${sofort.length} sofort ausgeführt`, proposalId && `${brief.length} zur Entscheidung vorgelegt`].filter(Boolean).join(', ') || 'Nichts zu tun', { automationId: a.id, name: a.name, ergebnis: proposalId ? 'brief' : sofort.length ? 'sofort' : 'nichts', anzahl: zeilen.length, proposalId, wenn });
+  await notiere(c.campaignId, [sofort.length && `${sofort.length} sofort ausgeführt`, proposalId && `${brief.length} ${brief.length === 1 ? 'Vorschlag' : 'Vorschläge'} an dich`].filter(Boolean).join(', ') || 'Nichts zu tun', { automationId: a.id, name: a.name, ergebnis: proposalId ? 'brief' : sofort.length ? 'sofort' : 'nichts', anzahl: zeilen.length, proposalId, wenn });
 }
 const offene = async (campaignId: Id | null) => ((await db.entities.where('kind').equals('proposal').toArray()) as Vorschlag[]).filter((e) => !e.deletedAt && e.campaignId === campaignId);
 async function legeVor(campaignId: Id | null, v: { name: string; automationId: Id; zeilen: (Aktionszeile & { delay?: number })[]; reason: string; pfad: Id[]; subjectId?: Id | null; gross?: boolean }): Promise<Id> {

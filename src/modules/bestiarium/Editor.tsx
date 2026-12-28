@@ -103,7 +103,7 @@ export default function Editor({ monster: m }: { monster: Monster }) {
         {tab === 'wesen' && <>
           <Field label="Bild"><PortraitField entity={m} height={210} /></Field>
           <div className="feld"><span>Beschreibung</span><MarkdownEditor value={m.body} onChange={(body) => void updateEntity(m.id, { body })} /></div>
-          <div className="feld"><span>Nur für Dich</span><MarkdownEditor value={m.secret} onChange={(secret) => void updateEntity(m.id, { secret })} /></div>
+          <div className="feld"><span>Nur für dich</span><MarkdownEditor value={m.secret} onChange={(secret) => void updateEntity(m.id, { secret })} /></div>
           <Grid min={180}><Field label="Verhalten" hint={d.behaviour && BEHAVIOURS[d.behaviour].text}><Select label="Verhalten" value={d.behaviour} empty="nicht festgelegt" options={Object.entries(BEHAVIOURS).map(([value, b]) => ({ value: value as NonNullable<MonsterData['behaviour']>, label: b.name }))} onChange={(v) => put({ behaviour: v || undefined })} /></Field><Field label="Moral" hint="0 flieht sofort, 100 nie"><NumberInput label="Moral" min={0} max={100} step={5} value={d.morale ?? 50} onChange={(morale) => put({ morale })} /></Field><Field label="Familie"><TextInput value={d.family} onChange={(family) => put({ family: family || undefined })} /></Field></Grid>
           <Choices label="Lebensraum" value={d.habitat} options={Object.entries(HABITATS).map(([id, name]) => ({ id, name }))} onChange={(habitat) => put({ habitat })} />
           <Field label="Beutetabelle"><EntityPicker kind="table" value={d.lootTableId} allowCreate={false} placeholder="Zufallstabelle suchen" onChange={(id) => put({ lootTableId: id })} /></Field>

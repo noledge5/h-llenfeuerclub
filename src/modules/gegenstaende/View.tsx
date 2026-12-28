@@ -58,7 +58,7 @@ function Kammer({ id, edit }: { id?: string; edit: boolean }) {
         <Select label="Preis" value={f.price} empty="Jeder Preis" options={Object.entries(PRICES).map(([value, p]) => ({ value, label: p[2] }))} onChange={(price) => set({ price })} /><Select label="Magie" value={f.magic} empty="Alle Arten" options={[{ value: 'ja', label: 'Nur Magisches' }, { value: 'nein', label: 'Nur Alltägliches' }]} onChange={(magic) => set({ magic })} /></div>
       <LinkButton icon={Pack} href={moduleHref('gegenstaende', undefined, { ansicht: 'gruppe' })}>Inventar der Gruppe</LinkButton>
       <div className="gg-kopfzeile"><span role="status">{all?.length ? `${list.length} Gegenstände` : 'Lädt …'}</span>{filtered && <Button variant="geist" size="klein" onClick={() => set({ ...START, from: f.from })}>Filter löschen</Button>}</div></header>
-      {all?.length && !list.length ? <EmptyState icon={Chest} title="Nichts gefunden" action={f.from === 'eigene' && !filtered ? <Button icon={Plus} onClick={() => void fresh()}>Gegenstand schmieden</Button> : <Button onClick={() => set(START)}>Alle zeigen</Button>}>{f.from === 'eigene' && !filtered ? 'Du hast noch nichts Eigenes geschmiedet.' : f.from === 'merk' && !filtered ? 'Merke Dir Dinge mit dem Stern, dann liegen sie hier.' : 'Kein Gegenstand passt zu allen Filtern.'}</EmptyState> : <Rows list={list} id={id} />}</div>
+      {all?.length && !list.length ? <EmptyState icon={Chest} title="Nichts gefunden" action={f.from === 'eigene' && !filtered ? <Button icon={Plus} onClick={() => void fresh()}>Gegenstand schmieden</Button> : <Button onClick={() => set(START)}>Alle zeigen</Button>}>{f.from === 'eigene' && !filtered ? 'Du hast noch nichts Eigenes geschmiedet.' : f.from === 'merk' && !filtered ? 'Merke dir Dinge mit dem Stern, dann liegen sie hier.' : 'Kein Gegenstand passt zu allen Filtern.'}</EmptyState> : <Rows list={list} id={id} />}</div>
     {id ? <Detail key={id} id={id} edit={edit} /> : <Fund all={all ?? []} cat={f.cat} onCat={(cat) => set({ ...START, cat: f.cat === cat ? '' : cat })} onNew={() => void fresh()} />}
   </div>;
 }
@@ -93,7 +93,7 @@ function Geben({ item, stash, onClose }: { item: Item; stash: boolean; onClose: 
   const to = async (b: Bearer) => { await give(item, b, qty, hidden, items); onClose(); };
   return <Modal title={stash ? 'In die Gruppenkasse' : 'An Charakter geben'} onClose={onClose} width={480}><div className="stapel">
     <Field label="Anzahl"><NumberInput label="Anzahl" min={1} max={9999} value={qty} onChange={setQty} /></Field>
-    <div><Toggle checked={hidden} onChange={setHidden}>Unerkannt übergeben</Toggle>{hidden && <p className="leise">Die Runde liest „{veiledName(item.data)}“, bis Du es im Inventar der Gruppe aufdeckst.</p>}</div>
+    <div><Toggle checked={hidden} onChange={setHidden}>Unerkannt übergeben</Toggle>{hidden && <p className="leise">Die Runde liest „{veiledName(item.data)}“, bis du es im Inventar der Gruppe aufdeckst.</p>}</div>
     {stash ? <Button variant="haupt" icon={Chest} onClick={() => void to(campaign)}>In die Truhe legen</Button> : heroes.length ? <div className="gg-helden">{heroes.map((h) => <Button key={h.id} icon={Hand} onClick={() => void to(h)}>{h.name}</Button>)}</div>
       : <EmptyState icon={Pack} title="Noch keine Helden" action={<LinkButton href={moduleHref('charaktere')}>Zu den Charakterbögen</LinkButton>}>Leg erst einen Charakter an oder gib den Gegenstand in die Gruppenkasse.</EmptyState>}</div></Modal>;
 }

@@ -96,7 +96,7 @@ export function QuestDetail({ quest: q, quests, now, cal }: { quest: Quest; ques
           <Panel title="Danach" icon={Trail} className="quests-breit"><div className="stapel">{(d.nextQuestIds ?? []).map((id) => <EntityPicker key={id} kind="quest" value={id} onChange={(n) => set({ nextQuestIds: (d.nextQuestIds ?? []).flatMap((x) => (x === id ? (n ? [n] : []) : [x])) })} />)}
             <EntityPicker key={(d.nextQuestIds ?? []).length} kind="quest" placeholder="Folge-Quest suchen oder neu anlegen" exclude={[q.id, ...(d.nextQuestIds ?? [])]} onChange={(n, e) => { if (!n) return; set({ nextQuestIds: [...(d.nextQuestIds ?? []), n] }); if (e && Date.now() - e.createdAt < 5000) void updateEntity<'quest'>(n, { data: { status: 'geruecht' } }); }} /><p className="leise">Folge-Quests im Status „Gerücht“ öffnen sich beim Abschluss von selbst.</p><Chain quests={quests} focus={q.id} /></div></Panel>
           <Panel title="Beschreibung" className="quests-breit"><MarkdownEditor value={q.body} onChange={(body) => void updateEntity(q.id, { body })} rows={6} label="Beschreibung" /></Panel>
-          <Panel title="Nur für Dich" icon={Mask} className="quests-breit"><MarkdownEditor value={q.secret} onChange={(secret) => void updateEntity(q.id, { secret })} rows={5} label="Geheimnis" placeholder="Wer lügt? Was steckt wirklich dahinter?" /></Panel>
+          <Panel title="Nur für dich" icon={Mask} className="quests-breit"><MarkdownEditor value={q.secret} onChange={(secret) => void updateEntity(q.id, { secret })} rows={5} label="Geheimnis" placeholder="Wer lügt? Was steckt wirklich dahinter?" /></Panel>
         </div>
       </div>
     </div>

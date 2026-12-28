@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { createEntity } from '@/core/db';
 import { isDice } from '@/core/dice';
 import { useCampaignId, useEntities } from '@/core/hooks';
@@ -21,7 +21,7 @@ export function GegnerWahl({ onAdd }: { onAdd: (m: Entity<'monster'>) => void })
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase(), r = STUFEN[cr];
     return (alle ?? []).filter((m) => (!s || m.name.toLowerCase().includes(s) || m.data.family?.toLowerCase().includes(s)) && (!r || (m.data.cr >= r[0] && m.data.cr <= r[1])) && (!typ || m.data.type === typ) && (!ort || m.data.habitat?.includes(ort)))
-      .sort((a, b) => a.data.cr - b.data.cr || a.name.localeCompare(b.name, 'de'));
+      .sort((a, b) => Number(b.campaignId !== null) - Number(a.campaignId !== null) || a.data.cr - b.data.cr || a.name.localeCompare(b.name, 'de'));
   }, [alle, q, cr, typ, ort]);
   return <div className="stapel gegnerwahl">
     <SearchInput value={q} onChange={setQ} placeholder="Monster suchen" />
@@ -31,8 +31,8 @@ export function GegnerWahl({ onAdd }: { onAdd: (m: Entity<'monster'>) => void })
       <Select label="Lebensraum" empty="Überall" value={ort} onChange={setOrt} options={orte.map((t) => ({ value: t, label: LEBENSRAUM[t] ?? t }))} />
     </div>
     {frei ? <FreierGegner name={q} onDone={(m) => { setFrei(false); if (m) onAdd(m); }} /> : <Button icon={Plus} onClick={() => setFrei(true)}>Freier Gegner</Button>}
-    <div className="gegnerwahl-liste">{hits.slice(0, MAX).map((m) => <button type="button" key={m.id} className="eintrag" onClick={() => onAdd(m)} aria-label={`${m.name} hinzufügen`}>
-      <Medaillon entityId={m.id} name={m.name} size={46} /><div><b>{m.name}</b><small>HG {crLabel(m.data.cr)}, RK {m.data.ac}, {m.data.hp} TP</small></div><Plus aria-hidden width={20} /></button>)}
+    <div className="gegnerwahl-liste">{hits.slice(0, MAX).map((m, i, l) => <Fragment key={m.id}>{l[0].campaignId !== null && (i === 0 || (l[i - 1].campaignId !== null && m.campaignId === null)) && <h4>{m.campaignId !== null ? 'Aus deiner Kampagne' : 'Aus dem Bestiarium'}</h4>}<button type="button" className="eintrag" onClick={() => onAdd(m)} aria-label={`${m.name} hinzufügen`}>
+      <Medaillon entityId={m.id} name={m.name} size={46} /><div><b>{m.name}</b><small>HG {crLabel(m.data.cr)}, RK {m.data.ac}, {m.data.hp} TP</small></div><Plus aria-hidden width={20} /></button></Fragment>)}
       {hits.length > MAX && <p className="leise">{hits.length - MAX} weitere. Suche oder filtere genauer.</p>}
       {alle && !hits.length && <p className="leise">Kein Monster passt. Lege oben einen freien Gegner an.</p>}</div>
   </div>;

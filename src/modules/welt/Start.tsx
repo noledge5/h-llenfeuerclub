@@ -55,16 +55,16 @@ export function Start({ all }: { all: Entity<any>[] }) {
     <div className="welt-drei">
       <Panel title="Zuletzt geschrieben" icon={Clock} actions={<><Button size="klein" icon={Plus} onClick={() => createPlace(places.length ? 'dorf' : 'kontinent')}>Ort</Button><Button size="klein" icon={Plus} onClick={() => createLore('legende')}>Wissen</Button></>}>
         {newest.map((e) => { const I = iconOf(e); return <a key={e.id} className="welt-zeile" href={entityHref(e)}><span className="welt-siegel"><I aria-hidden /></span><span><b>{e.name}</b><small>{e.kind === 'place' ? placeType(e.data.type).one : e.kind === 'lore' ? loreType(e.data.type).one : kindInfo(e.kind).one}, {ago(e.updatedAt)}</small></span></a>; })}
-        {!newest.length && <p className="leise">Fang mit dem Ort an, an dem die erste Szene spielt. Den Rest der Welt baust Du darum herum.</p>}
+        {!newest.length && <p className="leise">Fang mit dem Ort an, an dem die erste Szene spielt. Den Rest der Welt baust du darum herum.</p>}
       </Panel>
       <Panel title="Offene Stellen" icon={Quill}>
         {gaps.map((g) => <div key={g.id}><button type="button" className="welt-luecke-zeile" aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)}><b>{g.rows.length}</b>{g.rows.length === 1 ? g.one : g.many}</button>
           {open === g.id && <div className="welt-unter">{g.rows.slice(0, 30).map((e) => <a key={e.id} href={entityHref(e)}>{e.name}</a>)}</div>}</div>)}
-        {!gaps.length && <p className="leise">{all.length > 1 ? 'Keine Lücken: Jeder Ort hat Text, Bild und Platz in der Welt.' : 'Sobald Du Orte und Personen anlegst, siehst Du hier, was noch fehlt.'}</p>}
+        {!gaps.length && <p className="leise">{all.length > 1 ? 'Keine Lücken: Jeder Ort hat Text, Bild und Platz in der Welt.' : 'Sobald du Orte und Personen anlegst, siehst du hier, was noch fehlt.'}</p>}
       </Panel>
       <Panel title="Erwähnt, aber noch leer" icon={Thread}>
         {missing.slice(0, 8).map((m) => <div key={m.name} className="welt-rot"><div><b>{m.name}</b><small>in {m.from.slice(0, 2).map((e) => e.name).join(', ')}{m.from.length > 2 ? ` und ${m.from.length - 2} weiteren` : ''}</small></div><div className="reihe">{(['place', 'npc', 'lore', 'note'] as const).map((k) => { const I = kindInfo(k).icon; return <Button key={k} size="klein" icon={I} onClick={() => make(m.name, k)} title={`„${m.name}“ als ${kindInfo(k).one} anlegen`}>{kindInfo(k).one}</Button>; })}</div></div>)}
-        {!missing.length && <p className="leise">Schreibe in einem Text <code>[[Name]]</code>. Gibt es den Eintrag noch nicht, wartet er hier auf Dich.</p>}
+        {!missing.length && <p className="leise">Schreibe in einem Text <code>[[Name]]</code>. Gibt es den Eintrag noch nicht, wartet er hier auf dich.</p>}
       </Panel>
     </div>
   </div>;

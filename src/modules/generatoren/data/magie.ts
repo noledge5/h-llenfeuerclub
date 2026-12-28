@@ -41,7 +41,7 @@ export const magie: Pack = {
       Eine riesige Hand aus Licht hebt dich auf, betrachtet dich und stellt dich vorsichtig zurück.
       Für eine Minute kannst du nur flüstern. Das Flüstern ist einen Kilometer weit zu hören.
       Alle Waffen in 9 Metern Umkreis sind für eine Runde weich wie Wolle.
-      Ein zweites Du erscheint, sagt „Nicht die linke Tür“ und löst sich auf.
+      Ein zweites du erscheint, sagt „Nicht die linke Tür“ und löst sich auf.
       Es wird Nacht, nur hier, für zehn Minuten.
       Dein Rucksack enthält jetzt genau einen Gegenstand mehr als vorher.
       Eine Taube landet auf deinem Kopf. Sie bringt Post von gestern.

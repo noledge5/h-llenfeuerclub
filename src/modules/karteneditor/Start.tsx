@@ -25,7 +25,7 @@ export function Start() {
     const m = await createEntity('map', { name: f.name.replace(/\.\w+$/, ''), campaignId: campaign, image: a.id, data: { w, h, cell: Math.round((a.w ?? 2100) / w), background: { assetId: a.id }, editor: storeDoc(d) } }); toast(found ? `Bild übernommen, Raster erkannt: ${w} × ${h} Felder.` : 'Bild übernommen. Stelle rechts unter „Karte“ die Größe in Feldern ein.', { tone: 'gut' }); navigate(`m/karteneditor/${m.id}`);
   };
   return <div className="ke-start">
-    <header><div><h1>Welche Karte brauchst Du?</h1><p>Tippe auf ein Bild. Größe, Art und Einzelheiten stellst Du danach ein.</p></div>
+    <header><div><h1>Welche Karte brauchst du?</h1><p>Tippe auf ein Bild. Größe, Art und Einzelheiten stellst du danach ein.</p></div>
       <div className="reihe"><Button icon={DiceIcon} onClick={() => { for (const g of GENERATORS) seeds[g.id] = freshSeed(); setRound(round + 1); }}>Alle neu würfeln</Button><Button icon={BlankIcon} onClick={blank}>Leere Karte</Button><Button icon={ImageIcon} onClick={() => file.current?.click()}>Eigenes Bild</Button><input ref={file} type="file" accept="image/*" className="sr" aria-label="Eigenes Kartenbild" tabIndex={-1} onChange={(e) => void picture(e.target.files?.[0])} /></div></header>
     <div className="ke-tafeln">{GENERATORS.map((g, i) => <Preview key={g.id} g={g} seed={(seeds[g.id] ??= freshSeed())} delay={i} />)}</div>
     {!!maps?.length && <section className="ke-vorhanden"><h2>Deine Karten</h2><div className="gitter">{maps.slice(0, 60).map((m) => <EntityRow key={m.id} entity={m} href={moduleHref('karteneditor', m.id)} sub={`${m.data.w} × ${m.data.h} Felder`} />)}</div></section>}

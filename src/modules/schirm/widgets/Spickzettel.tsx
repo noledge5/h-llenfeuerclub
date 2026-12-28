@@ -11,7 +11,7 @@ export default function Spickzettel() {
   return <div className="spick">
     <input type="search" className="eingabe" placeholder="Regel suchen, zum Beispiel liegend" aria-label="Regel suchen" value={q} onChange={(e) => setQ(e.target.value)} />
     {!q.trim() && <div className="spick-reiter" role="tablist">{sheet.map((s) => <button key={s.id} type="button" role="tab" aria-selected={s.id === tab} onClick={() => setTab(s.id)}>{s.title}</button>)}</div>}
-    <div className="spick-liste">{shown.map((s) => <section key={s.id}>{q.trim() && <h4>{s.title}</h4>}<dl>{s.rows.map((r) => <div key={r.name} style={r.color ? ({ '--m': r.color } as CSSProperties) : undefined}><dt>{r.name}{r.value && <b>{r.value}</b>}</dt><dd>{r.text}</dd></div>)}</dl></section>)}
+    <div className="spick-liste" tabIndex={0} role="region" aria-label="Spickzettel">{shown.map((s) => <section key={s.id}>{q.trim() && <h4>{s.title}</h4>}<dl>{s.rows.map((r) => <div key={r.name} style={r.color ? ({ '--m': r.color } as CSSProperties) : undefined}><dt>{r.name}{r.value && <b>{r.value}</b>}</dt><dd>{r.text}</dd></div>)}</dl></section>)}
       {!shown.length && <p className="leise">Dazu steht nichts auf dem Spickzettel.</p>}</div>
   </div>;
 }

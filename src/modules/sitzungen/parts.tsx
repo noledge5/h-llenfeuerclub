@@ -60,6 +60,6 @@ export function Protocol({ session, compact }: { session: Session; compact?: boo
   const rows = (log ?? []).filter((e) => !off.includes(groupOf(e.type))).map((e) => ({ e, text: sentence(e, names) })).filter((r) => r.text);
   return <div className="sitz-protokoll">{!compact && <div className="reihe">{GROUPS.map((g) => <Button key={g.id} size="klein" pressed={!off.includes(g.id)} onClick={() => setOff(off.includes(g.id) ? off.filter((x) => x !== g.id) : [...off, g.id])}>{g.label}</Button>)}</div>}
     <ol>{rows.slice(compact ? -8 : -200).reverse().map(({ e, text }) => <li key={e.id} className={`${groupOf(e.type)}${e.marked ? ' wichtig' : ''}`}><time>{new Date(e.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time><span>{e.marked && <Star aria-label="Wichtig" />}{text}</span></li>)}</ol>
-    {!rows.length && <p className="leise">Noch nichts passiert. Szenen, Kämpfe, Beute und Deine Notizen erscheinen hier von selbst.</p>}
+    {!rows.length && <p className="leise">Noch nichts passiert. Szenen, Kämpfe, Beute und deine Notizen erscheinen hier von selbst.</p>}
     {!compact && rows.length > 200 && <p className="leise">Gezeigt werden die letzten 200 von {rows.length} Einträgen.</p>}</div>;
 }
