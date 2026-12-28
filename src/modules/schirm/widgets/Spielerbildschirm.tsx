@@ -12,7 +12,7 @@ import Open from '~icons/lucide/external-link';
 import Pause from '~icons/lucide/pause';
 import TitleIcon from '~icons/lucide/image';
 
-const MODE: Record<string, string> = { titel: 'Titelbild', karte: 'Karte', bild: 'Bild', handout: 'Handout', dialog: 'Gespräch', raetsel: 'Rätsel', laden: 'Laden', festung: 'Festung', pause: 'Pause', schwarz: 'Schwarz' };
+const MODE: Record<string, string> = { titel: 'Titelbild', karte: 'Karte', bild: 'Bild', handout: 'Handout', dialog: 'Gespräch', raetsel: 'Rätsel', laden: 'Laden', festung: 'Festung', schiff: 'Schiff', pause: 'Pause', schwarz: 'Schwarz' };
 /** What the players see right now, and the four most used switches. */
 export default function Spielerbildschirm({ campaignId }: WidgetProps) {
   const stage = useStage(), campaign = useCampaign(), entity = useEntity(stage.entityId), maps = useEntities('map', { scope: 'kampagne' }) ?? [];

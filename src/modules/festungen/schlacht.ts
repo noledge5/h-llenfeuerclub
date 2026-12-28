@@ -4,7 +4,7 @@ import { mightOf, type StrongholdData, type Troop, unitOf } from './bau';
 /** Mass combat in rounds of an hour. House rule: strength, luck of the day and tactics. Heroes tip the scales with deeds. */
 export interface Regiment { id: Id; unit: string; name: string; count: number; start: number; skill: number; troopId?: Id }
 export interface Side { name: string; morale: number; regiments: Regiment[]; tactic: Tactic; /** bonus of leader and heroes for the coming round */ bonus: number; /** somebody who knows what to do: counts every round */ leader?: number; roll?: number; lost?: number }
-export interface Battle { kind: 'feld' | 'belagerung'; round: number; ours: Side; theirs: Side; /** who sits behind the walls */ inside: 'ours' | 'theirs' | null; walls: number; wallsStart: number; log: string[]; /** heroes who already did their deed this round */ deeds?: Id[]; over?: 'sieg' | 'niederlage' | 'patt' | null }
+export interface Battle { kind: 'feld' | 'belagerung'; round: number; ours: Side; theirs: Side; /** who sits behind the walls */ inside: 'ours' | 'theirs' | null; walls: number; wallsStart: number; log: string[]; /** heroes who already did their deed this round */ deeds?: Id[]; over?: 'sieg' | 'niederlage' | 'patt' | null; /** the same battle as figures on the table */ mapId?: Id | null }
 export type Tactic = 'angriff' | 'halten' | 'zange' | 'beschuss' | 'rueckzug';
 export const TACTICS: { value: Tactic; label: string; text: string; deal: number; take: number }[] = [
   { value: 'angriff', label: 'Angreifen', text: 'Mehr Schaden, mehr Verluste', deal: 1.3, take: 1.2 }, { value: 'halten', label: 'Stellung halten', text: 'Weniger Verluste, weniger Schaden', deal: 0.75, take: 0.65 },

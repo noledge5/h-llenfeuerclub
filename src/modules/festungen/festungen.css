@@ -46,3 +46,4 @@
 @media (max-width: 1000px) { .fe-werk { grid-template-columns: minmax(0, 1fr); } .fe-plan { position: static; order: -1; } }
 @media (max-width: 760px) { .fe-buehne { aspect-ratio: auto; min-height: 0; } .fe-rolle { height: 330px; overflow-x: auto; } .fe-rolle .fe-burg { width: 660px; } .fe-buehne > header { position: static; flex-direction: column; padding: 16px 18px; background: #171538; } .fe-baustellen li { grid-template-columns: minmax(0, 1fr); } .fe-schatz { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fe-ereignis { padding: 20px 18px 12px; } }
 @media (prefers-reduced-motion: reduce) { .fe-mann > *, .fe-hieb { animation: none; } .fe-hieb { opacity: 0; } }
+.fe-stellung { display: grid; gap: 6px; padding: 14px 20px; border: 1px solid var(--linie-stark); border-radius: 12px; corner-shape: bevel; background: var(--nacht-1); } .fe-stellung p { margin: 0; }

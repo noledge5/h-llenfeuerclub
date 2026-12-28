@@ -15,7 +15,7 @@ export type Kind =
   // planen
   | 'adventure' | 'scene' | 'encounter' | 'quest' | 'handout' | 'dialogue' | 'puzzle' | 'trap'
   // welt
-  | 'place' | 'faction' | 'lore' | 'event' | 'npc' | 'calendar' | 'journey' | 'shop' | 'recipe' | 'stronghold'
+  | 'place' | 'faction' | 'lore' | 'event' | 'npc' | 'calendar' | 'journey' | 'shop' | 'recipe' | 'stronghold' | 'ship' | 'warrant'
   // regeln und inhalte
   | 'character' | 'monster' | 'item' | 'spell' | 'feature' | 'class' | 'species' | 'background' | 'feat' | 'condition' | 'rule'
   // spielen
@@ -465,6 +465,8 @@ export interface MapData {
   /** true = players see only what their tokens see */
   vision?: boolean;
   weather?: WeatherKind | null;
+  /** where this map belongs to, e.g. a battle: a link in the head of the table */
+  back?: { href: string; label: string };
   /** true = hit points and conditions do not change the pictures of the figures */
   plainLook?: boolean;
   music?: string | null;

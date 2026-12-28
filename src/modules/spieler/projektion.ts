@@ -6,6 +6,7 @@ import { combatForPlayers, forPlayers, mapForDevice, type PublicRoll } from '@/c
 import { knows, sealText } from '@/modules/handouts/cipher';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { publicStronghold } from '@/modules/festungen/public';
+import { publicShip } from '@/modules/schiffe/public';
 import { publicShop } from '@/modules/handel/public';
 import { publicPuzzle } from '@/modules/raetsel/moves';
 import { reichweite } from './bewegung';
@@ -41,9 +42,9 @@ function handoutFuer(e: Entity<any>, sprachen?: string[]): Entity<any> {
   return { ...e, body: undefined, summary: undefined, data: { ...d, translated: undefined, text: sealText(ohneLinks(d.text ?? '')) } };
 }
 /** Shop or stronghold on the stage, with today's prices and the light of the hour. */
-export function ortFuer(e: Entity<any> | undefined, campaign: Entity<any> | undefined, find: (id: Id) => Entity<any> | undefined): Pick<Parameters<typeof stageForPlayers>[1], 'shop' | 'stronghold' | 'night'> {
+export function ortFuer(e: Entity<any> | undefined, campaign: Entity<any> | undefined, find: (id: Id) => Entity<any> | undefined): Pick<Parameters<typeof stageForPlayers>[1], 'shop' | 'stronghold' | 'ship' | 'night'> {
   const time = campaign?.data?.time ?? 0;
-  return { shop: publicShop(e, (id) => (id ? find(id) : undefined), Math.floor(time / DAY)), stronghold: publicStronghold(e), night: gameDate(time).night };
+  return { shop: publicShop(e, (id) => (id ? find(id) : undefined), Math.floor(time / DAY)), stronghold: publicStronghold(e), ship: publicShip(e), night: gameDate(time).night };
 }
 /** The projection of one player. Pure. Everything that leaves the game master's browser is built here. */
 export function teileFuer(id: string, q: Quelle): Teile {

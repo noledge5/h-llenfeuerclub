@@ -64,6 +64,22 @@ export const strongholds = () => {
   ];
 };
 
+/** A river boat with a past and an airship nobody can afford yet. */
+export const ships = () => {
+  const day = Math.floor(NOW / 1440);
+  return [
+    make('ship', 'bsp-schiff-nonne', { name: 'Die Nasse Nonne', visibility: 'players', tags: ['Kielboot'], summary: 'Kielboot der Gruppe, fast dicht', body: 'Gewonnen beim Kartenspiel im [[Zum müden Grubenpony]]. Der Verlierer hat auffallend laut gelacht.', secret: 'Unter den Bodenplanken liegt ein Fass, auf dem der Name der Gruppe steht. Es war schon vor dem Kartenspiel dort.', data: { type: 'kielboot', state: 'besitz', placeId: 'bsp-ort-rabengrund', color: '#2f7f86', motto: 'Beten und schöpfen', hull: 72, sail: 85, crew: 6, skill: 1, mood: 58, captainId: 'bsp-npc-wanda', guns: [{ id: 'balliste', count: 1 }], refits: ['galion'], cargo: [{ id: 'f1', name: 'Kupfererz', tons: 0.3, value: 45 }], settled: day - 12, voyage: { to: 'Hohenfalk', placeId: 'bsp-ort-hohenfalk', km: 180, done: 62, aboard: false, event: null }, past: [], log: [{ id: 'l3', day: day - 1, text: 'Der Koch hat das Ruder gesalzen. Aus Versehen, sagt er.' }, { id: 'l2', day: day - 2, text: 'Aufbruch nach Hohenfalk, 180 km.' }, { id: 'l1', day: day - 12, text: 'Beim Kartenspiel gewonnen. Mit drei Raben.' }] } }),
+    make('ship', 'bsp-schiff-graefin', { name: 'Fallende Gräfin', visibility: 'players', tags: ['Zu verkaufen'], summary: 'Luftschiff mit irreführendem Namen, sagt die Verkäuferin', body: 'Liegt vertäut am Turm der [[Die Rabenwacht]] und zieht nachts an den Leinen.', data: { type: 'luftschiff', state: 'angebot', price: 36000, placeId: 'bsp-ort-rabenhoehen', color: '#7a4a9a', motto: 'Bisher erst einmal', hull: 240, sail: 70, crew: 0, skill: 0, mood: 50, guns: [], refits: [], cargo: [], settled: null, voyage: null, past: [], log: [] } }),
+  ];
+};
+export const warrants = () => {
+  const day = Math.floor(NOW / 1440);
+  return [
+    make('warrant', 'bsp-steckbrief-fuechsin', { name: 'Mirella Sand', visibility: 'players', tags: ['Einbruch'], summary: 'Die Füchsin, gesucht von der Wache', secret: 'Hauptfrau Gerlind hängt den Steckbrief jede Woche neu auf und jede Nacht selbst wieder ab.', data: { crime: 'einbruch', side: 'fremd', whoId: 'bsp-npc-mirella', fine: 150, days: 30, reward: 180, alive: true, state: 'offen', placeId: 'bsp-ort-rabengrund', line: 'kam durch das Fenster, ging mit dem Fenster', day: day - 20 } }),
+    make('warrant', 'bsp-steckbrief-mirabel', { name: 'Mirabel Flinkfuß', tags: ['Beleidigung der Obrigkeit'], summary: 'Es ging um eine Rübe', data: { crime: 'beleidigung', side: 'gruppe', whoId: 'bsp-held-mirabel', fine: 15, days: 3, reward: 10, alive: true, state: 'offen', placeId: 'bsp-ort-rabengrund', line: 'nannte den Bürgermeister eine Rübe', day: day - 3 } }),
+  ];
+};
+
 type Gear = [name: string, qty?: number, equipped?: boolean, weight?: number, slot?: string];
 const gear = (...g: Gear[]): InventoryEntry[] => g.map(([name, qty = 1, equipped = false, weight = 0, slot], i) => ({ id: `i${i + 1}`, itemId: ITEM_IDS[name] ?? null, name, qty, equipped, weight, slot }));
 const spells = (...s: [string, number, boolean?][]): CharacterData['spells'] => s.map(([name, level, prepared = true]) => ({ spellId: SPELL_IDS[name], name, level, prepared }));

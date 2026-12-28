@@ -37,6 +37,8 @@ import Token from '~icons/game-icons/meeple-king';
 import Trap from '~icons/game-icons/wolf-trap';
 import Potion from '~icons/game-icons/potion-ball';
 import Tome from '~icons/game-icons/spell-book';
+import Sail from '~icons/game-icons/galleon';
+import Wanted from '~icons/game-icons/wanted-reward';
 import type { IconType } from '@/core/registry';
 import type { Kind } from '@/core/types';
 
@@ -44,7 +46,7 @@ export interface KindInfo { one: string; many: string; icon: IconType }
 const K: Record<Kind, [string, string, any]> = {
   campaign: ['Kampagne', 'Kampagnen', Castle], session: ['Sitzung', 'Sitzungen', Hourglass], todo: ['Aufgabe', 'Aufgaben', Todo], note: ['Notiz', 'Notizen', Note], tracker: ['Tracker', 'Tracker', Clock], layout: ['Layout', 'Layouts', Gears],
   adventure: ['Abenteuer', 'Abenteuer', Lore], scene: ['Szene', 'Szenen', Scene], encounter: ['Begegnung', 'Begegnungen', Encounter], quest: ['Quest', 'Quests', Quest], handout: ['Handout', 'Handouts', Handout], dialogue: ['Dialog', 'Dialoge', Dialogue], puzzle: ['Rätsel', 'Rätsel', Puzzle], trap: ['Falle', 'Fallen', Trap],
-  place: ['Ort', 'Orte', Place], faction: ['Fraktion', 'Fraktionen', Faction], lore: ['Wissen', 'Wissen', Book], event: ['Ereignis', 'Ereignisse', Fire], npc: ['Person', 'Personen', Npc], calendar: ['Kalender', 'Kalender', Calendar], journey: ['Reise', 'Reisen', Compass], shop: ['Geschäft', 'Geschäfte', Shop], recipe: ['Rezept', 'Rezepte', Potion], stronghold: ['Festung', 'Festungen', Castle],
+  place: ['Ort', 'Orte', Place], faction: ['Fraktion', 'Fraktionen', Faction], lore: ['Wissen', 'Wissen', Book], event: ['Ereignis', 'Ereignisse', Fire], npc: ['Person', 'Personen', Npc], calendar: ['Kalender', 'Kalender', Calendar], journey: ['Reise', 'Reisen', Compass], shop: ['Geschäft', 'Geschäfte', Shop], recipe: ['Rezept', 'Rezepte', Potion], stronghold: ['Festung', 'Festungen', Castle], ship: ['Schiff oder Wagen', 'Schiffe und Wagen', Sail], warrant: ['Steckbrief', 'Steckbriefe', Wanted],
   character: ['Charakter', 'Charaktere', Hero], monster: ['Monster', 'Monster', Dragon], item: ['Gegenstand', 'Gegenstände', Sword], spell: ['Zauber', 'Zauber', Spell], feature: ['Fähigkeit', 'Fähigkeiten', Feat], class: ['Klasse', 'Klassen', Hero], species: ['Spezies', 'Spezies', Species], background: ['Hintergrund', 'Hintergründe', Note], feat: ['Talent', 'Talente', Feat], condition: ['Zustand', 'Zustände', Skull], rule: ['Regel', 'Regeln', Rule],
   map: ['Karte', 'Karten', MapIcon], combat: ['Kampf', 'Kämpfe', Encounter], figure: ['Figur', 'Figuren', Token], effect: ['Effekt', 'Effekte', Fire], playlist: ['Playlist', 'Playlists', Music], sound: ['Klang', 'Klänge', Music], table: ['Zufallstabelle', 'Zufallstabellen', Dice], dicepreset: ['Würfelmakro', 'Würfelmakros', Dice],
   automation: ['Automatik', 'Automatiken', Gears], proposal: ['Vorschlag', 'Vorschläge', Cards], template: ['Vorlage', 'Vorlagen', Tome],

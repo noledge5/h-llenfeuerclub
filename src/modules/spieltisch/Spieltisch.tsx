@@ -1,3 +1,4 @@
+import BackIcon from '~icons/lucide/arrow-left';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit } from '@/core/bus';
@@ -189,6 +190,7 @@ function Table({ map }: { map: Entity<'map'> }) {
         <div className="st-bedienung st-unten">
           {tokens.length > 0 && <ActionBar map={map} tokens={tokens} entity={entity} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} onArea={(a) => { patch({ shape: a.shape, size: a.size / (m.grid.unit || 1.5), width: (a.width ?? 1.5) / (m.grid.unit || 1.5) }); setTool('flaeche'); }} />}
           <div className="st-schnell">
+            {m.back && <LinkButton icon={BackIcon} href={m.back.href}>{m.back.label}</LinkButton>}
             <IconButton icon={UndoIcon} label={hist.undo ? `Rückgängig: ${hist.undo}` : 'Rückgängig'} disabled={!hist.undo} onClick={() => step(true)} /><IconButton icon={RedoIcon} label={hist.redo ? `Wiederholen: ${hist.redo}` : 'Wiederholen'} disabled={!hist.redo} onClick={() => step(false)} />
             <Button icon={EyeIcon} onClick={() => { table?.cancel(); setTable(null); setPreview(true); }}>Spielersicht</Button>
             <Button icon={ScreenIcon} pressed={live} onClick={show}>{live ? 'Auf Beamer' : 'Auf Beamer zeigen'}</Button>{live && <Button onClick={crop}>Ausschnitt zeigen</Button>}

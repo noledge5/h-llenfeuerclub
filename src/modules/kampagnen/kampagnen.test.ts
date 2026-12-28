@@ -20,7 +20,7 @@ test('Beispiel: jede Referenz und jeder [[Name]] existiert, die Mengen stimmen',
   expect([...new Set(text.match(/bsp-[\w-]+/g))].filter((x) => !ids.has(x))).toEqual([]);
   expect([...new Set([...text.matchAll(/\[\[([^\]|]+)/g)].map((m) => m[1].toLowerCase()))].filter((n) => !names.has(n))).toEqual([]);
   expect(text).not.toMatch(/[—–]/);
-  expect(Object.fromEntries(['scene', 'npc', 'place', 'faction', 'lore', 'event', 'quest', 'tracker', 'character', 'encounter', 'handout', 'session', 'todo', 'shop', 'stronghold'].map((k) => [k, count(rows, k)]))).toEqual({ scene: 12, npc: 10, place: 12, faction: 4, lore: 8, event: 8, quest: 6, tracker: 7, character: 5, encounter: 3, handout: 2, session: 4, todo: 6, shop: 3, stronghold: 2 });
+  expect(Object.fromEntries(['scene', 'npc', 'place', 'faction', 'lore', 'event', 'quest', 'tracker', 'character', 'encounter', 'handout', 'session', 'todo', 'shop', 'stronghold', 'ship', 'warrant'].map((k) => [k, count(rows, k)]))).toEqual({ scene: 12, npc: 10, place: 12, faction: 4, lore: 8, event: 8, quest: 6, tracker: 7, character: 5, encounter: 3, handout: 2, session: 4, todo: 6, shop: 3, stronghold: 2, ship: 2, warrant: 2 });
 });
 test('Beispiel: Verweise in die Bibliothek gibt es dort', () => {
   const lib = new Set([...items, ...spells].map((e: any) => e.id));

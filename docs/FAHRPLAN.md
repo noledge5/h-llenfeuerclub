@@ -42,7 +42,7 @@ Die empfohlene Reihenfolge ist im Kern richtig: erst Daten, dann Inhalte, dann T
 | 8 | Karteneditor, Zufall, Rätsel | `karteneditor`, `generatoren`, `raetsel` | 4, 24, 25 |
 | 9 | Klang und Effekte | `klang`, `effekte` | 7, 22 |
 | 10 | Automatik, Kettenreaktionen | `automatik` | 29 |
-| 11 | Weltsimulation, Wirtschaft | `reisen`, `handel`, `festungen` | 17, 21, 28 |
+| 11 | Weltsimulation, Wirtschaft | `reisen`, `handel`, `festungen`, `schiffe`, `zwischenzeit` | 17, 21, 28 |
 | 12 | KI-Assistent, Kampagnengedächtnis | `assistent` | 26, 33 |
 | 13 | 3D-Tisch und Miniaturen | `tisch3d` | 4, 5, 6, 33 |
 | 14 | Gemeinschaft und Erweiterungen | `gemeinschaft` | 32, 33 |
@@ -51,17 +51,12 @@ Die Phasen 1 bis 11 laufen parallel, weil alle Module denselben Vertrag nutzen (
 
 ## Stand am 27.12.2026
 
-35 Module sind gebaut: alle aus den Phasen 1 bis 11. Versiegelt bleiben `assistent`, `tisch3d` und `gemeinschaft`.
+37 Module sind gebaut: alle aus den Phasen 1 bis 11. Versiegelt bleiben `assistent`, `tisch3d` und `gemeinschaft`.
 
-Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
+Bekannte Lücken in den fertigen Modulen:
 
-1. Freigegebenes Monsterwissen und Favoriten an mitgelieferten Einträgen gelten für alle Kampagnen gemeinsam.
-2. Zustände und Schaden verändern das Aussehen einer Figur noch nicht von selbst, und Ausrüstung wird per Knopf übernommen.
-3. Spieltisch: Trefferpunkte sind nicht im Rückgängig-Verlauf.
-4. Eigene Ressourcen und Schadensarten (Homebrew) fehlen in der Automatik.
-5. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft.
-6. Aus den Abschnitten 17, 21 und 28 fehlen noch: Schiffe und Kämpfe auf See oder in der Luft, Tätigkeiten zwischen den Abenteuern, Training, Kopfgelder und Strafen.
-7. Schlachten laufen als eigene Rechnung mit Bild, nicht als Figuren auf dem Spieltisch.
+1. Musik und Klang wurden gemessen, aber noch nicht von Menschen angehört. Handys und Beamer sind nur simuliert geprüft. Das kann nur ihr am Tisch.
+2. Schiffsgefechte laufen als eigene Rechnung mit Bild. Für das Entern an Deck gibt es noch keine erzeugte Schiffskarte, eine eigene lässt sich als Deckplan verknüpfen.
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
@@ -89,3 +84,11 @@ Bekannte Lücken in den fertigen Modulen, wichtigste zuerst:
 | 27.12.2026 | Magisches Handwerk, Festungen und Massenschlachten folgen Hausregeln der App. | Das SRD regelt sie nicht oder nur knapp, offizielle Bücher sind geschützt. |
 | 27.12.2026 | Festungen rechnen monatlich ab, und zwar erst auf Knopfdruck. Bauzeit läuft mit der Spielzeit, abschaltbar. | Geld, Stimmung und Treue sind dauerhafte Folgen. Bauzeit ist nur Kalender. |
 | 27.12.2026 | Die Festung ist ein Bild aus denselben Daten wie die Liste. Jede Ausbaustufe hat eine eigene Zeichnung. | Die Gruppe soll sehen, wofür sie ihr Gold ausgibt. |
+| 28.12.2026 | Favoriten und freigegebenes Monsterwissen an Bibliothekseinträgen gehören zur Kampagne, nicht zum Eintrag (`src/core/library.ts`). | Zwei Gruppen kennen nicht dieselben Monster. |
+| 28.12.2026 | Wunden und Zustände einer Figur entstehen beim Zeichnen und werden nicht als neues Bild gespeichert. | Heilung macht sie sofort rückgängig, und nichts bläht den Speicher auf. |
+| 28.12.2026 | Eigene Schadensarten und Kräfte stehen an der Kampagne und erscheinen in der Automatik wie die mitgelieferten. | Hausregeln sollen nicht in jeder Automatik neu eingetippt werden. |
+| 28.12.2026 | Schiffe, Luftschiffe und Wagen sind ein Modul mit denselben Regeln. Rumpf, Rüstung und Preise kommen aus dem SRD, Manöver und Fahrtereignisse sind Hausregeln. | Wer ein Gefecht zu Wasser kann, kann es auch in der Luft und auf der Straße. |
+| 28.12.2026 | Von einem Schiff sehen Spielende Rumpf und Segel nur in Vierteln, vom Gegner nicht einmal den Namen. | So viel sieht man auch vom Ufer aus. |
+| 28.12.2026 | Tage vergehen sofort, ihre Ergebnisse warten auf das Ja der Spielleitung. Erst dann ändern sich Gold, Gesundheit, Kontakte und Steckbriefe. | Dauerhafte Folgen bestätigt die Spielleitung, und bei Zwischenfällen entscheidet die Gruppe. |
+| 28.12.2026 | Beim Nachforschen zählt die App nur, wie viele Hinweise es gibt. Den Inhalt schreibt die Spielleitung. | Niemand sonst weiß, was in dieser Welt wahr ist. |
+| 28.12.2026 | Auf dem Spieltisch steht eine Figur für ein ganzes Regiment, ihre Trefferpunkte sind die Köpfe. Die Stellung gibt Vorteile, abschaltbar. | Hunderte Einzelfiguren kann niemand führen, eine Zange aber schon. |

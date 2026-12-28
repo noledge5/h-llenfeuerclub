@@ -1,12 +1,16 @@
 import { type CSSProperties, useMemo, useState } from 'react';
-import { useCampaign, useEntities, useSetting } from '@/core/hooks';
+import { useCampaign, useEntities, useEntity, useSetting } from '@/core/hooks';
+import { navigate } from '@/core/router';
 import type { Entity, Id } from '@/core/types';
-import { Button, Chip, ConfirmButton, Field, NumberInput, Panel, Segmented, Select, TextInput, Toggle } from '@/ui';
+import { Button, Chip, ConfirmButton, Field, LinkButton, NumberInput, Panel, Segmented, Select, TextInput, Toggle } from '@/ui';
 import Clash from '~icons/game-icons/sword-clash';
 import Star from '~icons/game-icons/laurel-crown';
-import { battleRound, cancelBattle, deed, DEEDS, endBattle, type Fort, setBonus, setCount, setTactic, startBattle } from './aktionen';
+import { AUTO_PLACE, battleRound, cancelBattle, deed, DEEDS, endBattle, type Fort, setBonus, setCount, setTactic, startBattle } from './aktionen';
 import { defenceOf, type StrongholdData } from './bau';
-import { Soldat } from './Burgseite';
+import { toTable } from './feldtisch';
+import { type Advice, advise, readHeads } from './stellung';
+import Table from '~icons/game-icons/chess-pawn';
+import { Soldat } from './Soldat';
 import { alive, type Battle, FOES, regimentsOf, type Side, strength, tactic, TACTICS } from './schlacht';
 
 const n0 = (n: number) => Math.round(n).toLocaleString('de-DE');
@@ -20,6 +24,7 @@ function Feld({ b, color }: { b: Battle; color: string }) {
 }
 export function Schlacht({ f, d }: { f: Fort; d: StrongholdData }) { const b = d.battle as Battle | undefined; return b ? <Kampf f={f} b={b} color={d.color ?? '#a83a3a'} /> : <Aufstellung f={f} d={d} />; }
 
+const Lage = ({ name, a }: { name: string; a: Advice }) => <p><b>{name}: {a.bonus > 0 ? '+' : a.bonus < 0 ? '−' : ''}{Math.abs(a.bonus)}</b> {a.why.length ? a.why.join(', ') : 'kein Vorteil durch die Stellung'}</p>;
 function Aufstellung({ f, d }: { f: Fort; d: StrongholdData }) {
   const own = useMemo(() => strength({ regiments: regimentsOf(d.troops.filter((t) => !t.away), () => 'x') } as Side), [d.troops]), [kind, setKind] = useState<'verteidigen' | 'feld' | 'stuermen'>('verteidigen'), [foe, setFoe] = useState(FOES[0].name), [name, setName] = useState(''), [might, setMight] = useState<number | null>(null), [walls, setWalls] = useState(8), m = might ?? Math.max(20, Math.round(own)), r = own ? m / own : 9;
   if (!own) return <div className="fe-leer"><Clash aria-hidden /><h2>Ohne Truppen keine Schlacht</h2><p>Unter Truppen wirbst du welche an. Schon zwanzig Leute mit Mistgabeln ändern einiges.</p></div>;
@@ -29,7 +34,8 @@ function Aufstellung({ f, d }: { f: Fort; d: StrongholdData }) {
     {kind === 'verteidigen' && <p className="leise">Eure Mauern zählen {defenceOf(d)}. Fallen sie, sind Mauer, Tor und Türme danach beschädigt.</p>}
     <Button variant="haupt" size="gross" icon={Clash} onClick={() => void startBattle(f, { kind: kind === 'feld' ? 'feld' : 'belagerung', inside: kind === 'verteidigen' ? 'ours' : kind === 'stuermen' ? 'theirs' : null, foe, might: m, name: name.trim(), walls })}>In die Schlacht</Button></div></Panel>;
 }
-function Kampf({ f, b, color }: { f: Fort; b: Battle; color: string }) {
+function Kampf({ f, b: kept, color }: { f: Fort; b: Battle; color: string }) {
+  const map = useEntity(kept.mapId) as Entity<'map'> | undefined, tokens = map && !map.deletedAt && !kept.over ? map.data.tokens : null, b = useMemo(() => (tokens ? readHeads(kept, tokens) : kept), [kept, tokens]), place = useMemo(() => (tokens ? advise(b, tokens) : null), [b, tokens]), [counts, setCounts] = useSetting(AUTO_PLACE, true), table = async () => { setBusy(true); try { navigate(`m/spieltisch/${await toTable(f, b, color, c?.data.weather.kind === 'schnee')}`); } finally { setBusy(false); } };
   const c = useCampaign(), chars = useEntities('character', { scope: 'kampagne' }) as Entity<'character'>[] | undefined, things = useEntities('item'), items = useMemo(() => new Map((things ?? []).map((e) => [e.id, e])), [things]), [auto, setAuto] = useSetting('festungen:gegner', true), [hero, setHero] = useState<Id>(''), [skill, setSkill] = useState('athletik'), [busy, setBusy] = useState(false);
   const party = (chars ?? []).filter((x) => c?.data.party?.includes(x.id)), heroes = party.length ? party : chars ?? [], free = heroes.filter((h) => !b.deeds?.includes(h.id)), who = free.find((h) => h.id === hero) ?? free[0];
   const go = async () => { setBusy(true); await battleRound(f, auto); setBusy(false); };
@@ -37,7 +43,8 @@ function Kampf({ f, b, color }: { f: Fort; b: Battle; color: string }) {
     <ul>{s.regiments.map((r) => <li key={r.id} className={r.count ? '' : 'weg'}><span>{r.name}</span><NumberInput plain label={`${r.name}, ${s.name}`} min={0} value={r.count} onChange={(v) => void setCount(f, k, r.id, v)} /><small>von {r.start}</small></li>)}</ul>
     {!b.over && <><Select label={`Taktik: ${s.name}`} value={s.tactic} onChange={(t) => void setTactic(f, k, t)} options={TACTICS.map((t) => ({ value: t.value, label: t.label }))} /><small>{tactic(s.tactic).text}</small></>}{s.roll !== undefined && <p className="leise">Letzter Wurf: {s.roll}{!!s.lost && `, ${n0(s.lost)} verloren`}</p>}{!b.over && <label className="fe-bonus">Bonus auf den nächsten Schlag<NumberInput label={`Bonus: ${s.name}`} min={-10} max={20} value={s.bonus} onChange={(v) => void setBonus(f, k, Math.round(v))} /></label>}</section>;
   return <div className="fe-kampf"><div className="fe-schlachtfeld"><Feld b={b} color={color} /><div className="fe-stand"><b>{b.over ? { sieg: 'Sieg', niederlage: 'Niederlage', patt: 'Unentschieden' }[b.over] : b.round ? `Runde ${b.round}` : 'Die Hörner blasen'}</b>{!!b.wallsStart && <Chip>{b.walls > 0 ? `Mauern ${Math.round((b.walls / b.wallsStart) * 100)} %` : 'Mauern gebrochen'}</Chip>}</div></div>
-    <div className="fe-befehl">{b.over ? <Button variant="haupt" size="gross" onClick={() => void endBattle(f)}>Verluste eintragen und beenden</Button> : <Button variant="haupt" size="gross" icon={Clash} disabled={busy} onClick={() => void go()}>Runde austragen</Button>}{!b.over && <Toggle checked={auto} onChange={setAuto}>Der Feind entscheidet selbst</Toggle>}<ConfirmButton onConfirm={() => void cancelBattle(f)}>Abbrechen</ConfirmButton></div>
+    <div className="fe-befehl">{b.over ? <Button variant="haupt" size="gross" onClick={() => void endBattle(f)}>Verluste eintragen und beenden</Button> : <Button variant="haupt" size="gross" icon={Clash} disabled={busy} onClick={() => void go()}>Runde austragen</Button>}{!b.over && <Toggle checked={auto} onChange={setAuto}>Der Feind entscheidet selbst</Toggle>}{!b.over && (tokens ? <LinkButton icon={Table} href={`#/m/spieltisch/${map!.id}`}>Zum Spieltisch</LinkButton> : <Button icon={Table} disabled={busy} onClick={() => void table()}>Als Figuren auf den Spieltisch</Button>)}<ConfirmButton onConfirm={() => void cancelBattle(f)}>Abbrechen</ConfirmButton></div>
+    {place && <div className="fe-stellung"><Toggle checked={counts} onChange={setCounts}>Die Stellung auf dem Tisch zählt mit</Toggle>{counts && <><Lage name={b.ours.name} a={place.ours} /><Lage name={b.theirs.name} a={place.theirs} />{place.apart && <p className="leise">Die Heere stehen noch weit auseinander.</p>}</>}</div>}
     <div className="fe-lager">{side(b.ours, 'ours')}{side(b.theirs, 'theirs')}</div>
     <div className="fe-spalten">{!b.over && <Panel title="Heldentat" icon={Star}>{who ? <><p className="leise">Eine je Held und Runde, Schwierigkeit 15.</p><div className="fe-zwei"><Select label="Wer?" value={who.id} onChange={setHero} options={free.map((h) => ({ value: h.id, label: h.name }))} /><Select label="Was?" value={skill} onChange={setSkill} options={DEEDS} /></div><Button icon={Star} onClick={() => void deed(f, who, skill, items)}>Wagen</Button></> : <p className="leise">{heroes.length ? 'Alle haben diese Runde schon ihr Bestes gegeben.' : 'In dieser Kampagne gibt es noch keine Helden.'}</p>}</Panel>}
       <Panel title="Verlauf"><ol className="fe-verlauf">{b.log.length ? b.log.map((l, i) => <li key={b.log.length - i}>{l}</li>) : <li>Noch ist es still. Ein Pferd schnaubt.</li>}</ol></Panel></div></div>;

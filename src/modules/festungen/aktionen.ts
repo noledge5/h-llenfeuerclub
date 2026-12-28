@@ -11,6 +11,7 @@ import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { applyFx, applySettlement, buildingType, buildOn, cannotBuild, costOf, defenceOf, fortOf, freshFort, levelOf, missingFor, monthsDue, priceOfMissing, repairOf, RES, settle, type Site, type StrongholdData, type Troop, unitOf, wordOf } from './bau';
 import { type Choice, drawEvent, type FortEvent } from './ereignisse';
 import { afterBattle, type Battle, fight, foeTactic, makeFoe, regimentsOf, type Tactic } from './schlacht';
+import { advise, readHeads } from './stellung';
 
 export type Fort = Entity<'stronghold'>;
 /** Both can be switched off on the page. */
@@ -99,14 +100,23 @@ export async function startBattle(f: Fort, o: { kind: Battle['kind']; inside: Ba
   const day = await today(f);
   await change(f.id, (d) => { const troops = d.troops.filter((t) => !t.away), w = o.inside === 'ours' ? defenceOf(d) : o.inside === 'theirs' ? o.walls : 0, b: Battle = { kind: o.kind, round: 0, inside: o.inside, walls: w, wallsStart: w, log: [], deeds: [], ours: { name: f.name, morale: Math.round(45 + d.mood * 0.4), regiments: regimentsOf(troops, newId), tactic: o.inside === 'ours' ? 'halten' : 'angriff', bonus: 0, leader: Math.min(3, troops.filter((t) => t.commanderId).length) }, theirs: { name: o.name || o.foe, morale: 65, regiments: makeFoe(o.foe, o.might, newId), tactic: 'angriff', bonus: 0 } }; b.theirs.tactic = foeTactic(b); return write({ ...d, battle: b, siege: o.inside === 'ours' }, day, `${o.name || o.foe} ${o.inside === 'ours' ? 'steht vor den Mauern' : 'stellt sich zur Schlacht'}.`); }); sound.sfx('schwert');
 }
+export const AUTO_PLACE = 'festungen:stellung';
+/** With figures on the table the heads come from there, and where they stand helps or hurts. */
 export async function battleRound(f: Fort, auto: boolean) {
-  const ours = randomInt(1, 20), theirs = randomInt(1, 20); sound.sfx('treffer');
-  await change(f.id, (d) => { if (!d.battle) return d; let b = d.battle as Battle; b = fight(b, { ours, theirs }); if (auto && !b.over) b = { ...b, theirs: { ...b.theirs, tactic: foeTactic(b) } }; return { ...d, battle: b }; }, undefined, { version: false });
-  const b = (await load<Fort>(f.id))?.data.battle as Battle | undefined; if (b?.over) sound.sfx(b.over === 'sieg' ? 'fanfare' : 'donner');
+  const ours = randomInt(1, 20), theirs = randomInt(1, 20), now = (await load<Fort>(f.id))?.data.battle as Battle | undefined, table = await load<Entity<'map'>>(now?.mapId), tokens = table && !table.deletedAt ? table.data.tokens : null, count = await getSetting(AUTO_PLACE, true); sound.sfx('treffer');
+  await change(f.id, (d) => {
+    if (!d.battle) return d; let b = d.battle as Battle; const own = { ours: b.ours.bonus, theirs: b.theirs.bonus };
+    if (tokens) { b = readHeads(b, tokens); if (count) { const a = advise(b, tokens); b = { ...b, ours: { ...b.ours, bonus: own.ours + a.ours.bonus }, theirs: { ...b.theirs, bonus: own.theirs + a.theirs.bonus } }; } }
+    b = fight(b, { ours, theirs }); if (auto && !b.over) b = { ...b, theirs: { ...b.theirs, tactic: foeTactic(b) } }; return { ...d, battle: b };
+  }, undefined, { version: false });
+  const b = (await load<Fort>(f.id))?.data.battle as Battle | undefined; if (b && tokens && table) await (await import('./feldtisch')).pushHeads(table.id, b); if (b?.over) sound.sfx(b.over === 'sieg' ? 'fanfare' : 'donner');
 }
 export const setTactic = (f: Fort, side: 'ours' | 'theirs', tactic: Tactic) => change(f.id, (d) => ({ ...d, battle: { ...d.battle, [side]: { ...d.battle[side], tactic } } }), undefined, { version: false });
 export const setBonus = (f: Fort, side: 'ours' | 'theirs', bonus: number) => change(f.id, (d) => ({ ...d, battle: { ...d.battle, [side]: { ...d.battle[side], bonus } } }), undefined, { version: false });
-export const setCount = (f: Fort, side: 'ours' | 'theirs', regiment: Id, count: number) => change(f.id, (d) => ({ ...d, battle: { ...d.battle, [side]: { ...d.battle[side], regiments: d.battle[side].regiments.map((r: any) => (r.id === regiment ? { ...r, count: Math.max(0, Math.round(count)), start: Math.max(r.start, Math.round(count)) } : r)) } } }), undefined, { version: false });
+export async function setCount(f: Fort, side: 'ours' | 'theirs', regiment: Id, count: number) {
+  await change(f.id, (d) => ({ ...d, battle: { ...d.battle, [side]: { ...d.battle[side], regiments: d.battle[side].regiments.map((r: any) => (r.id === regiment ? { ...r, count: Math.max(0, Math.round(count)), start: Math.max(r.start, Math.round(count)) } : r)) } } }), undefined, { version: false });
+  const b = (await load<Fort>(f.id))?.data.battle as Battle | undefined; if (b?.mapId) await (await import('./feldtisch')).pushHeads(b.mapId, b);
+}
 export const DEEDS = [{ value: 'athletik', label: 'Bresche schlagen (Athletik)' }, { value: 'ueberzeugen', label: 'Mut machen (Überzeugen)' }, { value: 'einschuechtern', label: 'Feinde erschrecken (Einschüchtern)' }, { value: 'arkane-kunde', label: 'Magie lenken (Arkane Kunde)' }, { value: 'heimlichkeit', label: 'Hinter die Linien (Heimlichkeit)' }, { value: 'heilkunde', label: 'Verwundete retten (Heilkunde)' }];
 /** One deed per hero and round against 15. */
 export async function deed(f: Fort, hero: Entity<'character'>, skill: string, items: Map<Id, any>) {

@@ -19,6 +19,7 @@ import Projector from '~icons/lucide/projector';
 import Puzzle from '~icons/lucide/puzzle';
 import Shop from '~icons/lucide/store';
 import Castle from '~icons/lucide/castle';
+import Galleon from '~icons/game-icons/galleon';
 import Scroll from '~icons/lucide/scroll-text';
 import Send from '~icons/lucide/send';
 import Settings from '~icons/lucide/settings';
@@ -46,7 +47,7 @@ export default function SpielerView() {
 }
 
 // ------------------------------------------------------------------ what the group sees
-type Art = 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung';
+type Art = 'bild' | 'handout' | 'dialog' | 'raetsel' | 'laden' | 'festung' | 'schiff';
 function Regie() {
   const campaignId = useApp((s) => s.campaignId), view = useBuehne(campaignId), stage = useStage(), maps = useEntities('map', { scope: 'kampagne' }) ?? [];
   const [wahl, setWahl] = useState<Art | null>(null), mapId = stage.mapId && maps.some((m) => m.id === stage.mapId) ? stage.mapId : maps[0]?.id, m = stage.mode;
@@ -61,6 +62,7 @@ function Regie() {
       <Button icon={Puzzle} pressed={m === 'raetsel'} onClick={() => setWahl('raetsel')}>Rätsel</Button>
       <Button icon={Shop} pressed={m === 'laden'} onClick={() => setWahl('laden')}>Laden</Button>
       <Button icon={Castle} pressed={m === 'festung'} onClick={() => setWahl('festung')}>Festung</Button>
+      <Button icon={Galleon} pressed={m === 'schiff'} onClick={() => setWahl('schiff')}>Schiff</Button>
       <Button icon={Pause} pressed={m === 'pause'} onClick={() => void zeige({ mode: 'pause' })}>Pause</Button>
       <Button icon={Black} pressed={m === 'schwarz'} onClick={() => void zeige({ mode: 'schwarz' })}>Schwarz</Button>
     </div>
@@ -74,12 +76,12 @@ function Regie() {
 }
 const LEER: Record<Exclude<Art, 'bild'>, { kind: Kind; title: string; make: string; to: string }> = {
   handout: { kind: 'handout', title: 'Noch kein Handout', make: 'Handout anlegen', to: 'handouts' }, dialog: { kind: 'npc', title: 'Noch keine Person', make: 'Person anlegen', to: 'personen' }, raetsel: { kind: 'puzzle', title: 'Noch kein Rätsel', make: 'Rätsel bauen', to: 'raetsel' },
-  laden: { kind: 'shop', title: 'Noch kein Laden', make: 'Laden eröffnen', to: 'handel' }, festung: { kind: 'stronghold', title: 'Noch keine Festung', make: 'Festung gründen', to: 'festungen' },
+  laden: { kind: 'shop', title: 'Noch kein Laden', make: 'Laden eröffnen', to: 'handel' }, festung: { kind: 'stronghold', title: 'Noch keine Festung', make: 'Festung gründen', to: 'festungen' }, schiff: { kind: 'ship', title: 'Noch kein Schiff', make: 'Schiff anschaffen', to: 'schiffe' },
 };
 function Zeigen({ art, onClose }: { art: Art; onClose: () => void }) {
   const [id, setId] = useState<Id | null>(null), [text, setText] = useState(''), [title, setTitle] = useState(''), leer = art === 'bild' ? null : LEER[art], gibt = useEntities(leer?.kind ?? 'handout'), textlos = art !== 'bild' && art !== 'dialog';
   const go = () => { if (art === 'raetsel') void showPuzzle(id!); else if (art === 'laden') void showShop(id!); else void zeige({ mode: art, ...(art === 'bild' ? { assetId: id } : { entityId: id }), title: title || undefined, text: text || undefined }); onClose(); };
-  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : { raetsel: 'Rätsel vorlegen', laden: 'Einen Laden betreten', festung: 'Festung zeigen', dialog: 'Jemand spricht' }[art]} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
+  return <Modal title={art === 'bild' ? 'Bild zeigen' : art === 'handout' ? 'Handout zeigen' : { raetsel: 'Rätsel vorlegen', laden: 'Einen Laden betreten', festung: 'Festung zeigen', schiff: 'Schiff oder Wagen zeigen', dialog: 'Jemand spricht' }[art]} onClose={onClose} footer={<Button variant="haupt" disabled={!id} onClick={go}>Der Gruppe zeigen</Button>}>
     <div className="stapel" style={{ minHeight: art === 'bild' ? undefined : 330 }}>
       {!leer ? <ImagePicker value={id} onChange={(x) => setId(x ?? null)} height={240} /> : gibt?.length === 0 ? <EmptyState title={leer.title} action={<Button onClick={() => { onClose(); navigate(`m/${leer.to}`); }}>{leer.make}</Button>}>Leg zuerst etwas an, dann kannst du es hier zeigen.</EmptyState> : <EntityPicker kind={leer.kind} value={id} onChange={setId} allowCreate={false} />}
       {art === 'raetsel' && <p className="leise">Alle sehen das Gerät auf dem Beamer und auf dem Handy und bedienen es gemeinsam. Die Lösung bleibt bei dir. Hinweise gibst du unter „Rätsel & Fallen“ frei.</p>}

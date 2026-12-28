@@ -83,6 +83,8 @@ export function forPlayers(e: Entity<any>, characterId?: Id | null, itemOf?: (id
     case 'monster': return shell(e, { ...pick(d, ['size', 'type']), lore: (d.lore ?? []).filter((l: any) => l.known).map((l: any) => ({ text: l.text, known: true })) });
     case 'shop': return shell(e, pick(d, ['type', 'open', 'placeId']));
     case 'stronghold': return shell(e, pick(d, ['type', 'motto', 'placeId']));
+    case 'ship': return shell(e, pick(d, ['type', 'motto', 'placeId']));
+    case 'warrant': return shell(e, pick(d, ['crime', 'reward', 'alive', 'state', 'placeId']));
     case 'calendar': return shell(e, pick(d, ['months', 'weekdays', 'moons', 'holidays', 'yearName', 'sun']));
     case 'rule': case 'condition': return shell(e, pick(d, ['category', 'chapter']));
     default: return shell(e, {});
@@ -253,6 +255,10 @@ export interface PublicShop {
 }
 /** A stronghold as everybody sees it from the road. */
 export interface PublicStronghold { id: Id; name: string; type: string; motto?: string; color?: string; buildings: { type: string; level: number; damage?: number }[]; besieged?: boolean }
+
+/** A craft from outside, in a duel together with the one it fights. Hull and drive in quarters: the group sees holes, not numbers. */
+export interface PublicCraft { name?: string; type: string; color: string; hull: number; sail: number; fire?: number; ram?: boolean; figure?: boolean }
+export interface PublicShip extends PublicCraft { id: Id; name: string; motto?: string; place: 'hafen' | 'fahrt' | 'gefecht'; foe?: PublicCraft; range?: number; round?: number; flash?: { ours?: boolean; theirs?: boolean; crash?: boolean }; over?: string | null }
 
 // ------------------------------------------------------------------ dice
 
