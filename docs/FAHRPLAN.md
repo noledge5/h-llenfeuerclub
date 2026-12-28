@@ -126,3 +126,11 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Rückgängig nimmt den Schritt auch aus der Aufzeichnung. | Gezeigt wird, was gegolten hat, nicht der Vertipper. |
 | 28.12.2026 | Auf dem Beamer läuft das Replay ohne Namen des Kampfes, ohne Verstecktes und ohne geheime Würfe. | Ein Rückblick darf nichts verraten, was am Abend geheim war. |
 | 28.12.2026 | Im Replay klingt und blitzt es nur beim Abspielen, nie beim Springen auf der Zeitleiste. | Sonst kämen zwanzig Treffer auf einmal. |
+| 28.12.2026 | Eulenbach ist jetzt auch eine Kampagne in der App. Der Ordner `eulenbach/` bleibt unverändert. | Die Gruppe spielt es noch. So geht es am Abend mit beidem, und nichts Laufendes geht kaputt. |
+| 28.12.2026 | Texte und Spielwerte von Eulenbach sind wörtlich übernommen, Tests vergleichen sie mit dem Original. Angepasst sind nur fünf Hinweise auf Knöpfe des alten Helfers. | Es ist dein Abenteuer. Umschreiben wäre keine Übernahme. |
+| 28.12.2026 | Die Karten von Eulenbach sind im Karteneditor nachgebaut, Feld für Feld gleich, statt die alten Pläne als Bild zu benutzen. | Nur so gibt es Wände, Licht, Sicht und den 3D-Tisch. Zwei Zweiglinge stehen im Finale ein Feld weiter innen, sonst säßen sie in der Mauer. |
+| 28.12.2026 | Der Keller ist eine eigene Szene. | Er hat eine eigene Karte und einen eigenen Kampf, eine Szene kann je nur eins davon haben. |
+| 28.12.2026 | Der Spielstand aus dem DM-Helfer kommt erst nach einer Vorschau und immer als neue Kampagne. Die Vorschau sagt auch, was zurückbleibt. | Nichts wird überschrieben, und niemand sucht am Spielabend etwas, das nicht mitgekommen ist. |
+| 28.12.2026 | Szenen können mehrere Vorlesetexte haben, und Texte kennen Kästen wie „Kampf“ oder „Tipp“ (`> [!danger] Titel`). | In einer Szene passiert oft mehr als eine Sache. Die Schreibweise ist die von Obsidian, andere Notizen passen also auch. |
+| 28.12.2026 | Begegnungen haben einen Startplatz für die Gruppe. Ohne ihn steht sie wie bisher am unteren Rand. | Im Finale von Eulenbach stünde sie sonst draußen, hinter den Gegnern. |
+| 28.12.2026 | Ob im Finale ein Gegner neben der Laterne steht, fragt die Automatik ab Runde 2. Sie zählt nie von selbst. | Wer neben der Trägerin steht, weiß nur die Spielleitung. |

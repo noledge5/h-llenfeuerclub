@@ -32,4 +32,4 @@ Die Daten liegen im Browser. Wer den Browserspeicher löscht, löscht auch die K
 
 ## Aufbau
 
-[Fahrplan](docs/FAHRPLAN.md), [Architektur](docs/ARCHITEKTUR.md), [die ursprüngliche Anleitung](docs/ANLEITUNG.md). Das Abenteuer Eulenbach liegt unverändert in [eulenbach/](eulenbach/README.md).
+[Fahrplan](docs/FAHRPLAN.md), [Architektur](docs/ARCHITEKTUR.md), [die ursprüngliche Anleitung](docs/ANLEITUNG.md). Das Abenteuer Eulenbach liegt unverändert in [eulenbach/](eulenbach/README.md) und als Kampagne in der App: Halle der Kampagnen, „Die Laterne von Eulenbach“.

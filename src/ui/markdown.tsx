@@ -23,6 +23,8 @@ function withLinks(text: string): ReactNode {
 const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const safe = (href: string) => (/^(https?:|mailto:|#)/i.test(href) ? href : undefined);
 const kids = (t?: Token[]): ReactNode => t?.map((x, i) => <Fragment key={i}>{node(x)}</Fragment>);
+/** Boxes as in Obsidian and GitHub: "> [!danger] Title" on the first line of a quotation. */
+const CALLOUT = /^> ?\[!(\w+)\][ \t]*([^\n]*)(?:\n|$)/, BOX_NAMES: Record<string, string> = { danger: 'Gefahr', warning: 'Achtung', tip: 'Tipp', info: 'Gut zu wissen', example: 'Beispiel' };
 /** Builds React elements from the token list: no innerHTML, raw HTML stays text. */
 function node(t: Token): ReactNode {
   switch (t.type) {
@@ -37,7 +39,7 @@ function node(t: Token): ReactNode {
     case 'code': return <pre className="rollt"><code>{t.text}</code></pre>;
     case 'br': return <br />;
     case 'hr': return <hr />;
-    case 'blockquote': return <blockquote>{kids(t.tokens)}</blockquote>;
+    case 'blockquote': { const box = CALLOUT.exec(t.raw); if (!box) return <blockquote>{kids(t.tokens)}</blockquote>; const art = box[1].toLowerCase(), inner = kids(lexer(t.raw.slice(box[0].length).replace(/^> ?/gm, ''), { breaks: true })); return art === 'quote' ? <blockquote>{inner}</blockquote> : <aside className="kasten" data-art={art}><b>{box[2].trim() || BOX_NAMES[art] || 'Hinweis'}</b>{inner}</aside>; }
     case 'list': { const l = t as Tokens.List; const items = l.items.map((it, i) => <li key={i}>{it.task && <input type="checkbox" checked={!!it.checked} readOnly />} {kids(it.tokens)}</li>); return l.ordered ? <ol>{items}</ol> : <ul>{items}</ul>; }
     case 'table': { const b = t as Tokens.Table; return <div className="rollt"><table><thead><tr>{b.header.map((c, i) => <th key={i}>{kids(c.tokens)}</th>)}</tr></thead><tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{kids(c.tokens)}</td>)}</tr>)}</tbody></table></div>; }
     case 'link': { const href = safe((t as Tokens.Link).href); return href ? <a href={href} target={href.startsWith('#') ? undefined : '_blank'} rel="noreferrer">{kids(t.tokens)}</a> : kids(t.tokens); }

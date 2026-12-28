@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     define: { __SINGLE_FILE__: JSON.stringify(single) },
     build: { outDir: single ? 'dist-datei' : 'dist', target: 'es2022', chunkSizeWarningLimit: 2000, assetsInlineLimit: single ? 100_000_000 : 4096 },
-    server: { watch: { ignored: ['**/eulenbach/**', '**/dist/**', '**/dist-datei/**', '**/tests/**', '**/docs/**'] } },
+    server: { watch: { ignored: [`${import.meta.dirname}/eulenbach/**`, '**/dist/**', '**/dist-datei/**', '**/tests/**', '**/docs/**'] } },
     test: { include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.mjs'], setupFiles: ['tests/setup.ts'], environment: 'node' },
   };
 });

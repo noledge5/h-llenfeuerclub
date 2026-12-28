@@ -1,0 +1,26 @@
+{
+ "app": "eulenbach-dm-helfer",
+ "v": 2,
+ "saved": "2026-12-28T14:47:07.067Z",
+ "ls": {
+  "eulenbach3-players": "{\"Magierin 1\":{\"hero\":\"Funkel\",\"player\":\"Kim\"},\"Paladinin\":{\"hero\":\"Ronja\",\"player\":\"Alex\"}}",
+  "eulenbach3-maps": "{\"region\":{\"key\":\"region\",\"name\":\"Die Gegend\",\"img\":null,\"cols\":0,\"rows\":0,\"ox\":0,\"oy\":0,\"grid\":true,\"fog\":[{\"k\":\"all\",\"v\":1}],\"tokens\":[],\"fogOn\":true,\"builtin\":true,\"calibrated\":true},\"village\":{\"key\":\"village\",\"name\":\"Dorfplatz\",\"img\":null,\"cols\":16,\"rows\":12,\"ox\":0,\"oy\":0,\"grid\":true,\"fog\":[{\"k\":\"all\",\"v\":1}],\"tokens\":[],\"fogOn\":true,\"builtin\":true,\"calibrated\":true},\"hall\":{\"key\":\"hall\",\"name\":\"Halle\",\"img\":null,\"cols\":10,\"rows\":10,\"ox\":0,\"oy\":0,\"grid\":true,\"fog\":[{\"k\":\"all\",\"v\":1}],\"tokens\":[],\"fogOn\":true,\"builtin\":true,\"calibrated\":true},\"cellar\":{\"key\":\"cellar\",\"name\":\"Keller\",\"img\":null,\"cols\":6,\"rows\":6,\"ox\":0,\"oy\":0,\"grid\":true,\"fog\":[{\"k\":\"all\",\"v\":1}],\"tokens\":[],\"fogOn\":true,\"builtin\":true,\"calibrated\":true},\"tower\":{\"key\":\"tower\",\"name\":\"Turmstube\",\"img\":null,\"cols\":6,\"rows\":6,\"ox\":0,\"oy\":0,\"grid\":true,\"fog\":[{\"k\":\"all\",\"v\":1}],\"tokens\":[],\"fogOn\":true,\"builtin\":true,\"calibrated\":true}}",
+  "eulenbach3-roster": "{\"on\":true,\"list\":[{\"cls\":\"magierin\",\"sp\":\"gnomin\",\"pack\":\"A\"},{\"cls\":\"magierin\",\"sp\":\"elfin\",\"pack\":\"B\"},{\"cls\":\"paladinin\",\"sp\":\"mensch\",\"pack\":\"A\"},{\"cls\":\"schurkin\",\"sp\":\"halbling\",\"pack\":\"B\"}]}",
+  "eulenbach3-check": "{\"0\":true}",
+  "eulenbach3-pv": "false",
+  "eulenbach3-twin": "true",
+  "eulenbach3-checkOpen": "true",
+  "eulenbach3-dock": "\"notizen\"",
+  "eulenbach3-combat": "{\"active\":true,\"name\":\"Finale\",\"round\":1,\"turn\":7,\"list\":[{\"id\":\"cmy7e52sk5\",\"name\":\"Zweigling 1\",\"mon\":\"zweigling\",\"ini\":12,\"hp\":4,\"max\":4,\"ac\":13,\"cond\":[],\"ds\":[0,0],\"tag\":\"\"},{\"id\":\"cmy7e52sk6\",\"name\":\"Zweigling 2\",\"mon\":\"zweigling\",\"ini\":12,\"hp\":4,\"max\":4,\"ac\":13,\"cond\":[],\"ds\":[0,0],\"tag\":\"\"},{\"id\":\"cmy7e52sk7\",\"name\":\"Zweigling 3\",\"mon\":\"zweigling\",\"ini\":12,\"hp\":4,\"max\":4,\"ac\":13,\"cond\":[],\"ds\":[0,0],\"tag\":\"\"},{\"id\":\"cmy7e52sk4\",\"name\":\"Rankenhirte\",\"mon\":\"rankenhirte\",\"ini\":8,\"hp\":45,\"max\":45,\"ac\":12,\"cond\":[],\"ds\":[0,0],\"tag\":\"\"},{\"id\":\"cmy7e52sk3\",\"name\":\"Schurkin\",\"hero\":\"Schurkin\",\"ini\":null,\"hp\":10,\"max\":10,\"ac\":14,\"cond\":[],\"ds\":[0,0]},{\"id\":\"cmy7e52sk2\",\"name\":\"Paladinin\",\"hero\":\"Paladinin\",\"ini\":null,\"hp\":13,\"max\":13,\"ac\":18,\"cond\":[],\"ds\":[0,0]},{\"id\":\"cmy7e52sk1\",\"name\":\"Magierin 2\",\"hero\":\"Magierin 2\",\"ini\":null,\"hp\":8,\"max\":8,\"ac\":11,\"cond\":[],\"ds\":[0,0]},{\"id\":\"cmy7e52sk0\",\"name\":\"Magierin 1\",\"hero\":\"Magierin 1\",\"ini\":null,\"hp\":8,\"max\":8,\"ac\":11,\"cond\":[],\"ds\":[0,0]}],\"lantern\":{\"max\":4,\"out\":0},\"waveDone\":true,\"enc\":\"finale\",\"prompt\":null,\"seq\":{\"rankenhirte\":1,\"zweigling\":3}}",
+  "eulenbach3-pane": "\"scene\"",
+  "eulenbach3-introOpen": "true",
+  "eulenbach3-notes": "{\"1\":{\"sum\":\"Zweiglinge haben das Fest überfallen. Die Gruppe hat das Feuer genutzt.\",\"loot\":\"Eine Fackel für jede.\",\"open\":\"Wem gehört der kleine Schuh?\",\"fb\":\"Mehr Zeit mit Pip!\",\"next\":\"Karte vom Turm bereitlegen.\"}}",
+  "eulenbach3-inv": "{\"Magierin 1\":{\"gold\":5,\"items\":[\"2 Dolche\",\"Kampfstab (Arkaner Fokus)\",\"Robe\",\"Zauberbuch\",\"Rucksack\",\"Buch\",\"Tinte und Feder\",\"Pergament\",\"Lampe\",\"Schulabzeichen (Lehrling)\"]},\"Magierin 2\":{\"gold\":5,\"items\":[\"Leichte Armbrust\",\"20 Bolzen\",\"Dolch\",\"Arkaner Fokus (Kristall)\",\"Robe\",\"Zauberbuch\",\"Rucksack\",\"Buch\",\"Tinte und Feder\",\"Pergament\",\"Lampe\",\"Schulabzeichen (Lehrling)\"]},\"Paladinin\":{\"gold\":31,\"items\":[\"Kettenpanzer\",\"Schild\",\"Langschwert\",\"6 Wurfspeere\",\"Heiliges Symbol\",\"Rucksack\",\"Decke\",\"Weihwasser\",\"Lampe\",\"Rationen (5 Tage)\",\"Schulabzeichen (Lehrling)\"]},\"Schurkin\":{\"gold\":8,\"items\":[\"Lederrüstung\",\"Rapier\",\"Handarmbrust\",\"20 Bolzen\",\"Dolch\",\"Diebeswerkzeug\",\"Rucksack\",\"Brecheisen\",\"Kerzen\",\"Rationen (5 Tage)\",\"Schulabzeichen (Lehrling)\"]}}",
+  "eulenbach3-view": "\"vorbereitung\"",
+  "eulenbach3-log": "[{\"t\":1798469224293,\"s\":\"1\",\"x\":\"Kampf beginnt: Finale\"}]",
+  "eulenbach3-scene": "5",
+  "eulenbach3-v2": "{\"vol\":80,\"mute\":false,\"theme\":\"tome\",\"scenes\":{},\"send\":\"auto\",\"stage\":\"map\",\"diceShow\":false,\"avol\":{},\"evsnd\":{},\"initShow\":true,\"moodMusic\":{},\"vtMap\":\"region\"}",
+  "eulenbach3-clues": "{\"spuren\":true,\"pip\":true,\"inschrift\":true}"
+ },
+ "blobs": []
+}

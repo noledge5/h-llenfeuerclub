@@ -14,6 +14,7 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 | `src/modules/<id>/` | ein Modul, gehört genau einem Zuständigen |
 | `server/` | Relay für Spielergeräte |
 | `eulenbach/` | eingefrorenes Mini-Abenteuer, wird noch gespielt. **Nicht anfassen.** |
+| `src/eulenbach/` | dasselbe Abenteuer als Kampagne. `inhalt.json` und `klassen.json` sind wörtlich übernommen, `eulenbachEntities()` baut daraus alle Einträge, `spielstand.ts` liest den Projekt-Export des DM-Helfers. Tests vergleichen Texte und Werte mit dem Original, solange es im Repo liegt. |
 
 ## Ein Modul
 

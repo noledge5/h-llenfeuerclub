@@ -9,6 +9,7 @@ import { navigate } from '@/core/router';
 import { toast, useApp } from '@/core/store';
 import type { Entity, Id, RuleProfile } from '@/core/types';
 import { Button, Chip, ConfirmButton, EntityImage, IconButton, LinkButton, Meter, Modal, NumberInput, Page, PageHead, Segmented } from '@/ui';
+import Lantern from '~icons/game-icons/old-lantern';
 import Castle from '~icons/game-icons/castle';
 import Archive from '~icons/lucide/archive';
 import Unarchive from '~icons/lucide/archive-restore';
@@ -19,6 +20,7 @@ import Shield from '~icons/lucide/shield-check';
 import Sparkles from '~icons/lucide/sparkles';
 import Trash from '~icons/lucide/trash-2';
 import { CampaignCover } from './Cover';
+import { Eulenbach } from './Eulenbach';
 import { CampaignPage } from './CampaignPage';
 import { copyCampaign, restoreCampaign, trashCampaign } from './kopie';
 import { landscape, SCENERIES, type Scenery } from './landschaft';
@@ -109,16 +111,17 @@ function BackupHint() {
 }
 
 export default function CampaignsView({ id, sub }: ModuleViewProps) {
-  const active = useApp((s) => s.campaignId), [archive, setArchive] = useState(false), [loading, setLoading] = useState(false);
+  const active = useApp((s) => s.campaignId), [archive, setArchive] = useState(false), [loading, setLoading] = useState(false), [lantern, setLantern] = useState(false);
   const all = useEntities('campaign', { scope: 'ueberall', sort: (a, b) => b.updatedAt - a.updatedAt });
   if (id && id !== 'neu') return <CampaignPage id={id} tab={sub[0]} />;
   if (!all) return null;
   const main = all.find((c) => c.id === active), rest = all.filter((c) => c !== main && !c.data.archived), old = all.filter((c) => c !== main && c.data.archived);
-  const example = <Button icon={Sparkles} disabled={loading} onClick={() => { setLoading(true); void loadExample().finally(() => setLoading(false)); }}>Beispielkampagne laden</Button>;
+  const example = <Button icon={Sparkles} disabled={loading} onClick={() => { setLoading(true); void loadExample().finally(() => setLoading(false)); }}>Beispielkampagne laden</Button>, own = <Button icon={Lantern} onClick={() => setLantern(true)}>Die Laterne von Eulenbach</Button>;
   return <Page className="kampagnen">
-    <PageHead icon={Castle} title="Halle der Kampagnen" lead={all.length ? 'Jede Welt hat hier ihr Tor. Tritt ein, wo ihr zuletzt gespielt habt.' : undefined} actions={!!all.length && <>{example}<LinkButton variant="haupt" icon={Plus} href="#/m/kampagnen/neu">Neue Kampagne</LinkButton></>} />
-    {!all.length && <section className="kampagnen-held leerer"><div className="kampagnen-bild"><img src={landscape('schatten', 'halle')} alt="" /></div><div className="kampagnen-held-text"><h2>Die Halle ist noch leer</h2><p className="kampagnen-unter">Beginne deine eigene Geschichte, oder schau dir erst eine fertige an: „Die Mine von Rabengrund“ zeigt mit zwölf Szenen, zehn Personen und einem Drachen, wie alles zusammenhängt.</p><div className="reihe"><LinkButton size="gross" variant="haupt" icon={Plus} href="#/m/kampagnen/neu">Neue Kampagne</LinkButton>{example}</div></div></section>}
+    <PageHead icon={Castle} title="Halle der Kampagnen" lead={all.length ? 'Jede Welt hat hier ihr Tor. Tritt ein, wo ihr zuletzt gespielt habt.' : undefined} actions={!!all.length && <>{own}{example}<LinkButton variant="haupt" icon={Plus} href="#/m/kampagnen/neu">Neue Kampagne</LinkButton></>} />
+    {!all.length && <section className="kampagnen-held leerer"><div className="kampagnen-bild"><img src={landscape('schatten', 'halle')} alt="" /></div><div className="kampagnen-held-text"><h2>Die Halle ist noch leer</h2><p className="kampagnen-unter">Beginne deine eigene Geschichte, oder schau dir erst eine fertige an: „Die Mine von Rabengrund“ zeigt mit zwölf Szenen, zehn Personen und einem Drachen, wie alles zusammenhängt.</p><div className="reihe"><LinkButton size="gross" variant="haupt" icon={Plus} href="#/m/kampagnen/neu">Neue Kampagne</LinkButton>{own}{example}</div></div></section>}
     <BackupHint />
+    {lantern && <Eulenbach onClose={() => setLantern(false)} />}
     {main && <Hero c={main} />}
     {!!rest.length && <div className="gitter kampagnen-regal">{rest.map((c) => <Card key={c.id} c={c} />)}</div>}
     {!!old.length && <><Button variant="geist" icon={Archive} style={{ alignSelf: 'flex-start' }} aria-expanded={archive} onClick={() => setArchive(!archive)}>{archive ? 'Archiv schließen' : `Archiv öffnen (${old.length})`}</Button>{archive && <div className="gitter kampagnen-regal alt">{old.map((c) => <Card key={c.id} c={c} />)}</div>}</>}

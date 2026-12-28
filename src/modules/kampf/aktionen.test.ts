@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { on } from '@/core/bus';
 import { createEntity, db, updateEntity } from '@/core/db';
 import type { Entity } from '@/core/types';
-import { bereiteKampf, gleicheAb, rueckgaengig, tu, UNDO_MAX, verteile } from './aktionen';
+import { bereiteKampf, gleicheAb, rueckgaengig, tu, UNDO_MAX, verteile, plaetzeUm } from './aktionen';
 import { nachRettung } from './aktionswerte';
 import * as L from './logik';
 
@@ -22,6 +22,11 @@ describe('Kampf in der Datenbank', () => {
     const { k, map } = await bau();
     expect(k.data.combatants.map((c) => c.name).sort()).toEqual(['Goblin 1', 'Goblin 2', 'Mira']); expect(k.data.reserve).toMatchObject([{ wave: 2, round: 3 }]); expect(k.data.reserve![0].combatants[0].name).toBe('Goblin 3');
     const t = (await get(map.id)).data.tokens; expect(t).toHaveLength(3); expect(t.find((x: any) => x.name === 'Goblin 2')).toMatchObject({ x: 4.5, y: 6.5, hidden: true, side: 'gegner' });
+  });
+  it('gathers the party around its place, on free cells only', async () => {
+    const pl = plaetzeUm({ x: 0.5, y: 0.5 }, 4, [{ x: 1.5, y: 0.5 }], 10, 10); expect(pl).toHaveLength(4); expect(pl[0]).toEqual([0.5, 0.5]); expect(pl).not.toContainEqual([1.5, 0.5]); expect(pl.every(([x, y]) => x > 0 && y > 0)).toBe(true);
+    const { map, held } = await bau(); await updateEntity<'map'>(map.id, { data: { tokens: [] } }); const m = await createEntity('encounter', { name: 'Tor', campaignId: 'c1', data: { mapId: map.id, foes: [], heroStart: { x: 7.5, y: 3.5 } } });
+    await bereiteKampf({ campaignId: 'c1', encounter: m, gegner: [], party: [held.id], mapId: map.id }); expect((await get(map.id)).data.tokens).toMatchObject([{ name: 'Mira', x: 7.5, y: 3.5 }]);
   });
   it('writes through to character and token, undo takes it back', async () => {
     const { k, held, map } = await bau();

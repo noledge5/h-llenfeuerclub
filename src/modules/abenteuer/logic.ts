@@ -304,3 +304,11 @@ export function toMarkdown(adventure: Adventure, scenes: Scene[], name: (id: Id)
   }
   return `${out.join('\n').trim()}\n`;
 }
+
+/** Notes of a scene, cut at every "> [!quote]" box: those are read aloud too. */
+export function passages(body: string): { aloud: boolean; text: string }[] {
+  const out: { aloud: boolean; text: string }[] = []; let last = 0;
+  const push = (text: string) => { if (text.trim()) out.push({ aloud: false, text: text.trim() }); };
+  for (const m of body.matchAll(/^> ?\[!quote\][^\n]*\n((?:>[^\n]*(?:\n|$))+)/gim)) { push(body.slice(last, m.index)); out.push({ aloud: true, text: m[1].replace(/^> ?/gm, '').trim() }); last = m.index + m[0].length; }
+  push(body.slice(last)); return out;
+}

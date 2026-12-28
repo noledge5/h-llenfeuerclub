@@ -188,7 +188,13 @@ export async function bereiteKampf(o: StartOptionen): Promise<Entity<'combat'>> 
 }
 const plus = (n: number) => (n < 0 ? String(n) : `+${n}`);
 
-/** Links figures that stand on the map already and adds the missing ones: foes at their planned place, heroes at the lower edge. */
+/** Free cells around a point, the nearest first. */
+export function plaetzeUm(start: { x: number; y: number }, n: number, belegt: { x: number; y: number }[], w: number, h: number): [number, number][] {
+  const out: [number, number, number][] = [];
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = start.x + dx, y = start.y + dy; if (x < 0 || y < 0 || x > w || y > h || belegt.some((b) => Math.abs(b.x - x) < 0.9 && Math.abs(b.y - y) < 0.9)) continue; out.push([x, y, Math.hypot(dx, dy * 1.2)]); }
+  return out.sort((a, b) => a[2] - b[2]).slice(0, n).map(([x, y]) => [x, y]);
+}
+/** Links figures that stand on the map already and adds the missing ones: foes at their planned place, heroes at theirs or at the lower edge. */
 async function setzeFiguren(mapId: Id, list: Combatant[], encounter: Entity<'encounter'> | undefined, neu: boolean): Promise<Combatant[]> {
   const ents = new Map((await db.entities.bulkGet([...new Set(list.map((c) => c.entityId).filter(Boolean) as Id[])])).filter(Boolean).map((e) => [e!.id, e!]));
   const lauf = new Map<string, number>();
@@ -196,7 +202,7 @@ async function setzeFiguren(mapId: Id, list: Combatant[], encounter: Entity<'enc
   await updateEntity<'map'>(mapId, (m) => {
     m.data.tokens ??= [];
     const used = new Set<Id>();
-    let held = 0, frei = 0;
+    let held = 0, frei = 0; const start = encounter?.data.heroStart, gruppe = start ? plaetzeUm(start, list.length, [...m.data.tokens.filter((t) => !t.dead), ...(encounter?.data.placements ?? [])], m.data.w, m.data.h) : [];
     out = list.map((c) => {
       const da = c.kind === 'character' || c.begleiterVon ? m.data.tokens.find((t) => !used.has(t.id) && t.entityId === c.entityId) : m.data.tokens.find((t) => !used.has(t.id) && !t.dead && t.side === 'gegner' && t.entityId === c.entityId);
       if (da) { used.add(da.id); figurMit(da, c.gestalt); Object.assign(da, { hp: c.hp, maxHp: c.maxHp, dead: false }); return { ...c, tokenId: da.id }; }
@@ -205,7 +211,7 @@ async function setzeFiguren(mapId: Id, list: Combatant[], encounter: Entity<'enc
       lauf.set(c.foeId ?? '', n + 1);
       const p = c.foeId ? encounter?.data.placements?.find((x) => x.foeId === c.foeId && x.n === n) : undefined;
       const size = cells((e?.data as any)?.begleiter?.size ?? (e?.data as any)?.size);
-      const [x, y] = p ? [p.x, p.y] : c.side === 'held' || c.begleiterVon ? [m.data.w / 2 - 2.5 + (held % 6), m.data.h - 1.5 - Math.floor(held++ / 6)] : [Math.max(1, m.data.w / 2 - 4) + (frei % 8), 1.5 + Math.floor(frei++ / 8)];
+      const [x, y] = p ? [p.x, p.y] : (c.side === 'held' || c.begleiterVon) && gruppe[held] ? gruppe[held++] : c.side === 'held' || c.begleiterVon ? [m.data.w / 2 - 2.5 + (held % 6), m.data.h - 1.5 - Math.floor(held++ / 6)] : [Math.max(1, m.data.w / 2 - 4) + (frei % 8), 1.5 + Math.floor(frei++ / 8)];
       const t: Token = { id: nanoid(10), x, y, size, name: c.name, entityId: c.entityId, image: (e?.data as any)?.figureId ? null : e?.image ?? null, figureId: (e?.data as any)?.figureId ?? null, side: c.side, hidden: c.hidden, hp: c.hp, maxHp: c.maxHp, conditions: c.conditions.map((z) => z.id), ...(c.begleiterVon ? { begleiterVon: c.begleiterVon } : {}) };
       figurMit(t, c.gestalt); m.data.tokens.push(t); used.add(t.id);
       return { ...c, tokenId: t.id };

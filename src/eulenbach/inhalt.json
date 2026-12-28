@@ -1,0 +1,533 @@
+{
+ "scenes": [
+  {
+   "name": "Die Freundesgruppe",
+   "session": 1,
+   "minutes": 10,
+   "md": "> [!quote] Vorlesen\n> Ihr seid Schülerinnen der Abenteuerschule in Weidenfurt, einen halben Tagesmarsch südlich vom Nebelwald. Heute beginnen die Herbstferien, und Meisterin Kranich hat euch mit einem Auftrag losgeschickt, der eher nach Ausflug klingt: „Bringt diesen Brief und dieses Päckchen zu meinem alten Freund Bror Eisenfaust in Eulenbach. Und dann genießt das Herbstfest. Ihr habt es euch verdient.“ Am späten Nachmittag seht ihr die Dächer von Eulenbach vor euch.\n\n## So geht’s\n\n1. Verteile die fünf Bögen (Bereich **Heldinnen**). Jede Spielerin gibt ihrer Heldin einen Namen.\n2. Jede sagt zwei Sätze: *„Ich bin …, und ich bin an der Abenteuerschule, weil …“* und *„Mit … aus der Gruppe bin ich am längsten befreundet, weil …“*\n3. Erkläre nur drei Dinge: W20 plus Bonus gegen einen Schwierigkeitsgrad, Trefferpunkte, Initiative. Den Rest beim Spielen.\n4. Tischregeln und Stopp-Karte kurz zeigen (Bereich **Vorbereiten**).\n\n> [!info] Tipp\n> Starte die Sitzungszeit oben rechts. Sie färbt sich nach 60 Minuten orange."
+  },
+  {
+   "name": "Das Herbstfest",
+   "session": 1,
+   "minutes": 25,
+   "md": "> [!quote] Vorlesen\n> Der Dorfplatz duftet nach Zwiebelkuchen und Rauch. Auf der Bühne singen die Kinder das alte Herbstlied: „Ein Licht im Turm, ein Licht im Tal, wer’s teilt, hat’s doppelt, jedes Mal.“ Bror, ein breiter Zwerg mit rußigen Händen, hat Meisterin Kranichs Brief gelesen und dröhnend gelacht. Als Dank will er euch als Ehrengäste die berühmte Eulenlaterne zeigen. Doch als ihr mit ihm oben im Laternenturm ankommt, hängt am Haken nur noch ein Stück Kette.\n\n**Lass die Gruppe 2–3 Minuten reagieren.** Dann:\n\n> [!quote] Vorlesen\n> Unten verstummt das Lied. Vom Waldpfad im Norden quillt grauer Nebel über den Platz, kalt wie nasse Tücher. Im Nebel knackt und raschelt es. Kleine Gestalten aus schwarzem, tropfendem Holz staksen auf das Festfeuer zu, und die Kinder auf der Bühne schreien.\n\n> [!danger] Kampf\n> 3 Zweiglinge vom Waldpfad. In Runde 3 kommen 3 weitere aus der Ostgasse.\n\n## Was passiert\n\n- **Was sie wollen:** Wärme. Sie laufen zum Festfeuer und zu den Kindern auf der Bühne und greifen an, wer im Weg steht.\n- **Lernmoment:** Erreicht ein Zweigling das Festfeuer, verbrennt er sofort (verwundbar gegen Feuer). Lass die Gruppe das sehen.\n- **Bror** kämpft nicht, er bringt die Kinder in die Schmiede. Wer hilft (Aktion, kein Wurf), schützt sie sofort.\n\n## Nach dem Kampf\n\n- Holzreste untersuchen: riecht nach Moor, eiskalt. *Ohne Nebel können sie sich wohl nicht bewegen.* · **Naturkunde / Arkane Kunde SG 12**\n- Ohne Erfolg erklärt Bror: „Zweiglinge. Meine Oma hat davon erzählt. Die kamen mit dem Moornebel, bevor Hedda die Laterne baute.“ · *kein Wurf*\n\n**Spotlight:** Magierin: Brennende Hände · Kämpferin: vor der Bühne · Bardin: Inspiration"
+  },
+  {
+   "name": "Spuren im Dorf",
+   "session": 1,
+   "minutes": 20,
+   "md": "> [!quote] Vorlesen\n> Der Nebel hängt dünn und kalt zwischen den Häusern. Bror und die Dorfleute schleppen Holz an den Dorfrand und entzünden Feuer um Feuer, bis ein flackernder Ring das ganze Dorf umgibt. Bürgermeisterin Mirelle steht blass vor dem leeren Laternenturm. „Ohne die Laterne kommt der Nebel jede Nacht weiter“, sagt sie leise. „Wer tut so etwas?“\n\n## Auftrag\n\n- Mirelle: „Ihr seid doch Odalie Kranichs Schülerinnen? Bror sagt, ihr seid fast schon Abenteurerinnen. Bitte, holt uns die Laterne zurück.“ 50 GM für die Gruppe, und sie schreibt Meisterin Kranich einen Brief über eure Hilfe.\n- Bror gibt jeder eine **Fackel**, Mirelle der Gruppe einen **Trank der Heilung**. (Im Inventar eintragen.)\n- **Die Uhr:** „Das Holz reicht für heute Nacht und morgen Nacht.“ Aufbruch im Morgengrauen.\n\n**Spotlight:** Waldläuferin: Spuren · Bardin: Pip · Schurkin: Turm · Magierin: Holzreste\n\n> [!tip] Cliffhanger · Ende Sitzung 1\n> Nachts am Feuerring sieht die Wache im Nebel etwas Großes, Langsames zwischen den Bäumen stehen. Es scheint das Dorf zu betrachten. Dann wendet es sich ab und zieht nach Norden, zum Hügel.",
+   "clueTitle": "Hinweise · abhaken, was die Gruppe findet (3 reichen)",
+   "clues": [
+    {
+     "id": "spuren",
+     "text": "Fußspuren unter dem Turm: viele kleine, nackte Füße Richtung Waldpfad. (Überlebenskunst SG 10) oder automatisch bei gezielter Suche."
+    },
+    {
+     "id": "pip",
+     "text": "Pip hinter der Bühne: „Kleine Leute mit einer Lampe! Zum Wald! Die haben gezittert.“ (Überzeugen SG 10) oder ein Lied der Bardin."
+    },
+    {
+     "id": "schuh",
+     "text": "Rindenschuh auf der Turmtreppe, kindergroß, riecht nach nasser Höhle. (Nachforschungen SG 10); Moos vom Bachufer am Moor: (Naturkunde SG 12)"
+    },
+    {
+     "id": "licht",
+     "text": "Licht auf dem Hügel, von der Turmspitze über dem Nebel. Bror: „Heddas alter Wachturm. Da wohnt seit hundert Jahren keiner.“ (Wahrnehmung SG 10)"
+    },
+    {
+     "id": "inschrift",
+     "text": "Inschrift über der Turmtür: „Geteiltes Licht wird nie weniger. – H. E.“ Mirelle: „Licht ist das Einzige, das mehr wird, wenn man es teilt.“ (automatisch)"
+    },
+    {
+     "id": "schule",
+     "text": "Hedda Eulenfeder? Den Namen kennt die Magierin aus der Schulchronik: Hedda hat vor hundert Jahren an der Abenteuerschule unterrichtet. (Geschichte SG 12)"
+    },
+    {
+     "id": "bach",
+     "text": "Trockener Eulenbach. Bror: „So wenig Wasser im Herbst? Noch nie.“ (automatisch)"
+    }
+   ]
+  },
+  {
+   "name": "Der Weg durch den Wald",
+   "session": 2,
+   "minutes": 20,
+   "md": "> [!info] Zu Beginn\n> Lange Rast vorbei: volle TP, Zauberplätze, Fähigkeiten. Eine Spielerin fasst Sitzung 1 in zwei Sätzen zusammen.\n\n> [!quote] Vorlesen\n> Im Morgengrauen ist der Wald still und tropfnass. Der Nebel hat sich in Senken und Gräben zurückgezogen und liegt dort wie Milch. Der Pfad folgt dem Eulenbach, nur dass kaum noch Bach da ist: ein schmales Rinnsal zwischen glitschigen Steinen.\n\n## Drei Stationen, beliebige Reihenfolge\n\n- **Erstarrte Zweiglinge** stehen aufrecht im Sonnenlicht, harmlos ohne Nebel. Alle drei „schauen“ nach Norden. Mit Feuer vernichtbar. · **Wahrnehmung SG 12 · Naturkunde SG 10**\n- **Goblin-Schlingen** im Laub. Übersehen: GE-Rettungswurf SG 12 oder kopfüber am Baum. Kein Schaden, aber laut: Torwachen gewarnt (Szene 4, alle SG +2). · **Wahrnehmung / Überlebenskunst SG 12**\n- **Trockenes Bachbett** mit denselben kleinen Fußspuren. Wer ihm folgt, entdeckt unter dem Turm eine **Abflussrinne aus Stein** (Zugang C). · *automatisch*\n\n**Spotlight:** Waldläuferin: Weg, Schlingen · Magierin: Zweigling-Kunde"
+  },
+  {
+   "name": "Der alte Wachturm",
+   "session": 2,
+   "minutes": 35,
+   "md": "> [!quote] Vorlesen\n> Auf dem Hügel ragt ein runder Turm aus grauem Stein, halb von Efeu bedeckt. Aus den schmalen Fenstern fällt goldenes Licht. Auf der Nordseite, zum Moor hin, steht der Nebel nur ein paar Schritte hinter dem Turm wie eine graue Mauer. Vor dem Tor kauern zwei kleine Gestalten mit Speeren und reiben sich die Hände.\n\n**Drei Zugänge.** Lass die Gruppe planen (Karte „Halle“ und „Keller & Turmstube“). Teilt sie sich auf, wechsle zwischen den Gruppen.\n\n## A · Das Tor: Grizzel und Mok\n\n- **Reden.** Essen anbieten oder den Rindenschuh zurückgeben (gehört Grizzels Schwester): gelingt automatisch. Grizzel: „Wir haben nix Böses! Nur Licht! Die Astdinger sind draußen, jede Nacht!“ · **Überzeugen SG 12**\n- **Einschüchtern.** Die Wachen rennen zu Snirk. Er empfängt die Gruppe mit gezogenem Säbel, redet aber. · **Einschüchtern SG 12**\n- **Waren sie gewarnt** (Schlingen, Lärm): alle SG +2. · *Regel*\n\n> [!danger] Nur bei Gewalt\n> 2 Goblin-Krieger. Fällt einer, flieht der andere zu Snirk (dann Überzeugen dort SG 15).\n\n## B · Die Efeumauer (Ostseite)\n\n- Klettern. Mit Seil von der ersten Heldin: die anderen nur SG 8. · **Athletik SG 12**\n- Scheitern: 3 m abrutschen, 1W6 Wucht, Lärm warnt die Wachen. · *Fail forward*\n- Das Ostfenster führt **in die Turmstube** (Szene 6). Von innen öffnet sich die Eulentür ohne Rätsel. · *Weg*\n\n## C · Die Abflussrinne in den Keller\n\n- Durch die Rinne kriechen. Gelingt es mindestens der Hälfte, merkt oben niemand etwas. · **Heimlichkeit (Gruppe) SG 12**\n- Wurzeln brechen durch die Nordwand, dünner Nebel quillt heraus. **3 Zweiglinge** tun so, als wären sie Äste. Nicht erkannt: Initiative mit Nachteil. · **Wahrnehmung SG 12**\n- **Heddas Truhe:** 2 Tränke der Heilung, Kreide, Silberspiegel (10 GM). Aufbrechen ist laut (Athletik SG 14). · **Diebeswerkzeug SG 12**\n- **Falltür zur Halle**, von oben mit Balken verriegelt („Astdinger“ unten). Aufdrücken: Athletik SG 13, laut. · **Fingerfertigkeit SG 12**\n\n> [!danger] Kampf im Keller\n> 3 Zweiglinge (im Nebel aktiv).\n\n**Spotlight:** Bardin/Kämpferin: Tor · Waldläuferin: Mauer · Schurkin: Keller\n\n> [!tip] Cliffhanger · Ende Sitzung 2\n> Die Gruppe steht in der Halle. Zwölf Paar gelbe Augen starren sie an. Ein Goblin mit krummem Hut stellt sich vor die Kinder und hebt zitternd den Säbel. „Nicht näher!“"
+  },
+  {
+   "name": "Snirk",
+   "session": 3,
+   "minutes": 20,
+   "md": "> [!quote] Vorlesen\n> Die Halle ist rund und warm. In der Mitte hängt die Eulenlaterne an einer Kette über einer kalten Feuerstelle und taucht alles in goldenes Licht. Um sie herum liegen Decken, Körbe, nasse Kleider. Ein Dutzend Goblins drängen sich darunter, die meisten so klein wie Pip. An den Nordfenstern drückt der Nebel gegen die Läden, kommt aber nicht herein.\n\n## Was Snirk will\n\n- Snirk hat Angst, nicht Hass. Er würde alles für die Kinder tun. · **Einsicht SG 10**\n- „Wasser kam in Höhle. Dann Astdinger. Kalt, so kalt. Licht hält Astdinger weg. Wir geben Licht zurück, Kinder sterben.“ · *Snirk*\n- Er weiß nicht, dass die Laterne das Dorf schützt. Erfährt er es: „Wir wussten nicht!“ · *Wendung*\n\n## Das Dilemma · Lösungen\n\n- **Licht teilen** mit Heddas Zwillingslaterne aus der Turmstube. Die beste Lösung. · *Szene 6*\n- **Goblins kommen mit ins Dorf.** Vorteil, wenn die Gruppe den Schuh zurückgab oder half. · **Überzeugen SG 13**\n- **Eigene Ideen** zulassen, wenn sie zum Hintergrund passen. · *frei*\n\n> [!danger] Nur bei Gewalt\n> Snirk und 2 Goblin-Krieger. Bei 10 TP gibt Snirk auf, die Goblins fliehen mit den Kindern nach Süden. Im Finale keine Verbündeten.\n\n**Spotlight:** Bardin: Verhandlung · Kämpferin: Stärke ohne Angriff · Waldläuferin: Wurzeln",
+   "clueTitle": "Geheimnisse · abhaken, was die Gruppe erfährt",
+   "clues": [
+    {
+     "id": "damm",
+     "text": "Snirk: „Vor fünf Tagen. Wurzeln wie Arme. Haben Bach zugemacht. Wasser lief in Höhle.“"
+    },
+    {
+     "id": "astmann",
+     "text": "Grizzel: „Und ein großer Astmann im Nebel! Groß wie du! Der wartet. Jede Nacht.“"
+    },
+    {
+     "id": "baum",
+     "text": "Oma Wurzelzahn: „Der kranke Baum im Moor ist aufgewacht. Der will alles kalt.“"
+    },
+    {
+     "id": "tuer",
+     "text": "Snirk: „Oben ist Tür mit Eulengesicht. Spricht. Wir verstehen nicht. Vielleicht ihr?“ → Szene 6"
+    }
+   ]
+  },
+  {
+   "name": "Die Turmstube",
+   "session": 3,
+   "minutes": 15,
+   "md": "> [!quote] Vorlesen\n> Die Treppe endet an einer schweren Steintür. Aus ihrer Mitte blickt ein Eulengesicht mit leeren Augen. Als ihr näher kommt, knirscht der Stein, und eine dünne, alte Stimme fragt:\n\n> [!example] Handout · Das Rätsel der Eulentür\n> „Verschenkst du mich, bleib ich bei dir.\n> Teilst du mich, werd ich mehr.\n> Die Nacht fürchtet mich, der Nebel flieht vor mir.\n> Was bin ich?“\n\n## Lösung\n\n- **Licht** (auch „Heddas Spruch“). Bei „Freude“ oder „Wissen“: „Fast. Hedda hätte ein anderes Wort gewählt.“ Keine Strafe. · *Antwort*\n- Festgefahren? An Inschrift und Lied erinnern. · **Geschichte SG 10**\n\n> [!quote] Vorlesen\n> Staub tanzt im Licht, das durch das Nordfenster fällt. Auf einem Tisch liegen Werkzeuge, Glaslinsen, ein aufgeschlagenes Buch. Daneben steht eine leere Laterne, genau wie die Eulenlaterne, nur ohne Flamme.\n\n> [!example] Handout · Heddas Tagebuch\n> „Die Eulenflamme brennt nicht vom Holz, sondern vom Teilen. Halte eine leere Laterne an die volle und sprich: *Geteiltes Licht wird nie weniger.* Dann brennen zwei, und keine schwächer.\n> \n> Doch hüte dich. Im Moment des Teilens flackert die Flamme, und alles, was im Nebel wartet, sieht es.“ – Hedda Eulenfeder\n\n## Was es hier gibt\n\n- **Tagebuch:** Die Magierin liest es sofort, andere mit Wurf. · **Arkane Kunde SG 10**\n- **Zwillingslaterne:** hinunter in die Halle tragen, Eulenlaterne von der Kette nehmen, aneinanderhalten, Spruch sprechen. Das Flackern löst das Finale aus. · *Auslöser*\n- **Nordfenster:** Wurzelmauer staut den Bach, dahinter die geflutete Höhle. Weit im Moor ein riesiger schwarzer Baum, aus dessen Krone Nebel steigt wie Atem. · *Kapitel 2*\n- **Schatz:** Eulenbrosche (1× pro langer Rast *Licht*), Kästchen mit 25 GM. · *Beute*\n\n**Spotlight:** Magierin: Tagebuch · Bardin: Rätsel, Spruch"
+  },
+  {
+   "name": "Der Rankenhirte",
+   "session": 3,
+   "minutes": 30,
+   "md": "> [!info] Auslöser\n> Jemand nimmt die Eulenlaterne von ihrer Kette, zum Teilen, Mitnehmen oder Tauschen. Das passiert immer, auch nach einem Kampf gegen die Goblins.\n\n> [!quote] Vorlesen\n> Die Flamme zuckt, nur einen Herzschlag lang. Draußen knackt es, als bräche ein ganzer Wald. Das Tor splittert nach innen, und durch den Spalt drängt sich eine Gestalt aus nassen, verknoteten Ranken, so groß wie Bror, eingehüllt in ihren eigenen Nebel. Zu ihren Füßen wimmeln Zweiglinge.\n\n> [!danger] Kampf\n> Rankenhirte und 4 Zweiglinge am Tor. Die Laterne wird mitgezählt.\n\n## Die Laterne als Ziel\n\n- Am **Ende jeder Runde**: Steht ein Gegner direkt neben der Laterne (oder ihrer Trägerin), **flackert** sie einmal. Der Spieltisch fragt dich danach. · *1× pro Runde*\n- Nach **3 Flackern** erlischt sie (nach 4, wenn die Zwillingslaterne brennt): Nebel in der Halle, Zweiglinge überall aktiv, Heldinnen mit **Nachteil auf Angriffe**. · *Folge*\n- **Wieder anzünden:** Aktion, Spruch sprechen, Fackel hineinhalten. Feuerblitz o. Ä. gelingt automatisch. Zähler auf null. · **Charisma SG 12**\n\n## Die Goblins, nur wenn verbündet\n\n- **Snirks Ruf:** Einmal pro Runde, wann du willst: eine Heldin hat Vorteil auf ihren nächsten Angriff. „Links! Der Kleine links!“ · *Effekt*\n- **Fackelkinder:** Ein Zweigling, der seinen Zug neben ihnen beginnt, nimmt 1W4 Feuerschaden (verdoppelt). · *Effekt*\n\n## Taktik & Sicherheitsnetz\n\n- Der Rankenhirte will die Laterne. Er hält die Trägerin fest, um neben ihr zu bleiben. Er trieft vor Moorwasser und ist **nicht** verwundbar gegen Feuer, die Zweiglinge schon.\n- Fällt eine Heldin auf 0 TP, zieht Snirk oder Oma Wurzelzahn sie aus der Gefahr. Fallen alle, trägt der Rankenhirte die erloschene Laterne ins Moor, und Kapitel 2 beginnt mit dem Verlust. Niemand stirbt in Kapitel 1.\n\n> [!quote] Vorlesen\n> Der Rankenhirte sackt in sich zusammen, nur noch ein Haufen nasser Äste. Sein Nebel kriecht über den Boden nach Norden, zurück zum Moor. Zwischen den Ranken liegt etwas, das pulsiert wie ein Herz: ein schwarzer Samen, groß wie eine Faust und kalt wie Eis."
+  },
+  {
+   "name": "Ausklang",
+   "session": 3,
+   "minutes": 5,
+   "md": "> [!quote] Vorlesen\n> Ihr tragt das Licht durch den Wald nach Hause. Wo es hinfällt, weicht der Nebel zur Seite, und die Zweiglinge am Wegrand erstarren mitten im Schritt. Als ihr den Dorfplatz erreicht, ist es Nacht, und Brors Feuer brennen schon niedrig. Dann hängt die Eulenlaterne wieder am Haken, und goldenes Licht flutet das ganze Tal.\n\n## Je nach Lösung\n\n- Die Goblins bleiben im Turm mit der Zwillingslaterne. Snirk verspricht, das Dorf zu warnen. · *Licht geteilt*\n- Sie ziehen in die Scheune am Dorfrand. Oma Wurzelzahn erzählt vom kranken Baum. · *Goblins im Dorf*\n- Das Dorf ist sicher. Nachts hört man im Wald Goblin-Kinder rufen. · *nach Kampf*\n\n## Belohnung\n\n- 50 GM von Mirelle, Eulenbrosche und alle Funde (Inventar).\n- Zurück in Weidenfurt liest Meisterin Kranich Mirelles Brief und heftet jeder Heldin das **erste Abzeichen** an: bestandene Feldprüfung.\n- **Alle Heldinnen steigen auf Stufe 2.**\n- Wie es weitergeht, entscheidest du: Kapitel 2 (der schwarze Samen, der Wurzeldamm, die Wurzelmutter) oder ein ganz anderes Abenteuer, zu dem die Schule die Gruppe schickt."
+  }
+ ],
+ "wissen": {
+  "Was wirklich passiert ist": "1. **Vor 100 Jahren.** Die Magierin **Hedda Eulenfeder**, damals Lehrerin an der Abenteuerschule in Weidenfurt, baut die Eulenlaterne und einen Wachturm am Rand des Moors. Ihr Leitspruch: *„Geteiltes Licht wird nie weniger.“*\n2. **Seitdem.** Im Moor wächst die **Wurzelmutter**, ein uralter, kranker Baum. Ihr Atem ist der Nebel, sie zieht Wärme aus allem. Das Laternenlicht hält den Nebel aus dem Tal.\n3. **Vor 5 Tagen.** Ihre Wurzeln stauen den Eulenbach. Oberhalb läuft die Goblinhöhle voll, unterhalb trocknet der Bach aus. Zweiglinge vertreiben die Goblins.\n4. **Vor 4 Tagen.** Die Goblins ziehen in Heddas leeren Turm. Nachts drücken Nebel und Zweiglinge ans Gemäuer, die Kinder frieren. Die Eulentür bekommen sie nicht auf.\n5. **Heute bei Sonnenuntergang.** Snirk und zwei Goblins stehlen die Laterne, während das Dorf das Fest aufbaut. Snirk hält sie für eine gute Lampe. Pip sieht sie davonlaufen.\n6. **Heute Abend (Spielbeginn).** Die Heldinnen sind als Festgäste da und haben Bror einen Brief ihrer Schulleiterin gebracht. Der Nebel erreicht das Dorf, als sie mit Bror den leeren Haken entdecken. Die Goblins kommen kurz darauf am Turm an.",
+  "Die Abenteuerschule": "- **Abenteuerschule Weidenfurt:** kleine Schule in der Stadt Weidenfurt, einen halben Tagesmarsch südlich vom Nebelwald. Jugendliche lernen dort Kämpfen, Zaubern, Spurenlesen, Heilen und Verhandeln. Die fünf Heldinnen sind Freundinnen aus demselben Jahrgang.\n- **Meisterin Odalie Kranich:** Schulleiterin, früher selbst Abenteurerin, mit Bror auf Reisen. Streng, aber herzlich.\n- **Warum Eulenbach:** Herbstferien. Kranich schickt die Gruppe mit einem Brief und einem Päckchen Gewürzkuchen zu Bror und gönnt ihr das Fest.\n- **Abzeichen:** Wer ein echtes Abenteuer besteht, bekommt ein Abzeichen. Das erste gibt es nach Eulenbach, zusammen mit Stufe 2.\n- **Für spätere Abenteuer:** Die Schule ist der feste Treffpunkt. Neue Aufträge kommen von Kranich oder vom Anschlagbrett im Schulhof. So lassen sich auch offizielle Abenteuer einhängen, etwa als Schulfahrt an die Küste.",
+  "Die Eulenlaterne": "- **Eulenflamme:** brennt ohne Brennstoff, wärmt sanft. Mit der Linse im Dorfturm deckt sie das Tal ab, ohne Linse **hell im Umkreis von 9 m**.\n- **Wo ihr helles Licht hinfällt, weicht der Nebel.** Normales Feuer kann das nicht.\n- **Teilen:** leere Laterne an die volle halten, Spruch sprechen, dann brennen zwei gleich hell.\n- **Erloschen:** Spruch sprechen und eine Flamme hineinhalten, oder ein Feuerzauber.",
+  "Nebel, Zweiglinge, Rankenhirte": "- **Zweiglinge** sind Triebe der Wurzelmutter und stehlen Wärme. Sie lieben Feuer, und Feuer verbrennt sie.\n- **Nur im Nebel bewegen sie sich.** Außerhalb erstarren sie zu Ästen. Bei Tag im nebelfreien Wald sind sie harmlos.\n- **Der Feuerring im Dorf** hält den Nebel nicht auf, aber die Zweiglinge laufen hinein und verbrennen.\n- **Der Rankenhirte** trägt eigenen Nebel mit sich, dringt ins Laternenlicht vor und bringt Zweiglinge mit. Er wartet am Rand des Lichts um den Turm. Nass vom Moor, also nicht verwundbar gegen Feuer.",
+  "Die Zeit drängt": "Brors Feuerring hält heute Nacht und morgen Nacht. Die Heldinnen brechen im Morgengrauen auf. Ein Weg dauert etwa 2 Stunden. Sie kehren am Abend von Tag 2 mit der Laterne zurück.",
+  "Orte": "- **Eulenbach:** etwa 200 Leute, Laternenturm auf dem Dorfplatz.\n- **Nebelwald:** 2 Stunden bergauf nach Norden, entlang des fast trockenen Bachs.\n- **Heddas Wachturm:** Hügel am Waldrand, Blick aufs Moor. Keller, Halle, Turmstube.\n- **Wurzeldamm und Goblinhöhle:** nördlich vom Turm im Moor. Kapitel 2.",
+  "Personen": "- **Meisterin Odalie Kranich** · Leiterin der Abenteuerschule · ruhig, trocken, nickt anerkennend · „Ein Abenteuer fängt meistens mit einem kleinen Gefallen an.“\n- **Bror Eisenfaust** · Zwerg, Schmied, Laternenwächter, alter Freund von Kranich · tiefe Stimme, brummt · „Ich hätte aufpassen müssen. Ich.“\n- **Mirelle Tannhain** · Bürgermeisterin · spricht schnell, zitiert Hedda · „Licht ist das Einzige, das mehr wird, wenn man es teilt.“\n- **Pip** · Halbling, 9 Jahre · flüstert, schaut weg · „Ich bin weggelaufen … nicht verraten, ja?“\n- **Snirk** · Goblin-Anführer, krummer Hut · stockend, lässt Wörter weg · „Wir nehmen nur Licht.“\n- **Grizzel & Mok** · Torwachen · Grizzel plappert, Mok nickt nur · „Nix Böses! Nur Licht!“\n- **Oma Wurzelzahn** · älteste Goblin · zahnlos, langsam, weise · „Der kranke Baum ist aufgewacht.“",
+  "Hinweise im Überblick": "| Schlussfolgerung | Hinweise |\n| --- | --- |\n| **Laterne ist im Wachturm** | Fußspuren · Pip · Licht auf dem Hügel · Rindenschuh |\n| **Die Diebe sind keine Monster** | Kinderschuh · Pip: „gezittert“ · frierende Wachen · Snirk selbst |\n| **Rätsel-Antwort: Licht** | Inschrift · Herbstlied · Mirelles Zitat · Snirk kennt die Tür |\n| **Zweiglinge nur im Nebel, Feuer schadet** | Festfeuer · erstarrte Zweiglinge im Wald · Bror · Oma Wurzelzahn |\n| **Etwas im Moor (Kapitel 2)** | trockener Bach · Wurzeldamm · Blick aus der Turmstube · Samen |",
+  "Regeln 2024 · Kern": "- **W20-Test** = Attributswurf, Rettungswurf oder Angriff: W20 + Bonus gegen SG oder RK.\n- **Vorteil/Nachteil:** zwei W20, besseren bzw. schlechteren nehmen. Beides hebt sich auf.\n- **Natürliche 20** beim Angriff: Treffer, Schadenswürfel doppelt. **1**: verfehlt. Bei Attributswürfen nicht.\n- **Gruppenwurf:** Gelingt es mindestens der Hälfte, gelingt es allen.\n- **Überrascht:** Initiative mit Nachteil.\n- **Heldenhafte Inspiration:** einmal einen Würfel neu werfen (Menschen nach jeder langen Rast).\n- **0 TP:** bewusstlos, Todesrettungswurf jeden Zug (ab 10 Erfolg). 3 Erfolge stabil, 3 Fehlschläge tot. 20: 1 TP. 1: zwei Fehlschläge. Heilung weckt sofort.\n- **Kurze Rast** 1 Std.: Trefferwürfel ausgeben. **Lange Rast** 8 Std.: alles zurück.",
+  "Zustände": "- **Festgesetzt:** Bewegung 0, Nachteil auf Angriffe gegen andere als den Festhalter. Befreien: Aktion, Athletik oder Akrobatik gegen SG.\n- **Liegend:** Nachteil auf eigene Angriffe. Nahkampf gegen dich mit Vorteil, Fernkampf mit Nachteil. Aufstehen: halbe Bewegung.\n- **Kampfunfähig:** keine Aktionen, Bonusaktionen, Reaktionen.\n- **Verängstigt:** Nachteil auf Würfe, solange die Quelle sichtbar ist; nicht freiwillig näher.\n- **Bewusstlos:** kampfunfähig, liegend, Angriffe gegen dich mit Vorteil; Nahkampftreffer sind kritisch.",
+  "Welche Fertigkeit? · Schwierigkeitsgrade": "| Fertigkeit | Attribut | Im Abenteuer |\n| --- | --- | --- |\n| Athletik | ST | Efeumauer, Falltür |\n| Akrobatik / Fingerfertigkeit / Heimlichkeit | GE | Ranken, Riegel, Abflussrinne |\n| Arkane Kunde / Geschichte / Nachforschungen / Naturkunde | IN | Tagebuch, Hedda, Schuh, Zweiglinge |\n| Einsicht / Überlebenskunst / Wahrnehmung | WE | Snirk, Spuren, Licht, getarnte Zweiglinge |\n| Einschüchtern / Überzeugen | CH | Wachen, Pip, Snirk |\n\nSG: sehr leicht 5 · leicht 10 · mittel 15 · schwer 20. In diesem Kapitel fast immer 10–13."
+ },
+ "npcs": [
+  {
+   "name": "Meisterin Odalie Kranich",
+   "voice": "Leiterin der Abenteuerschule · ruhig, trocken, nickt anerkennend",
+   "quote": "„Ein Abenteuer fängt meistens mit einem kleinen Gefallen an.“"
+  },
+  {
+   "name": "Bror Eisenfaust",
+   "voice": "Zwerg, Schmied, Laternenwächter, alter Freund von Kranich · tiefe Stimme, brummt",
+   "quote": "„Ich hätte aufpassen müssen. Ich.“"
+  },
+  {
+   "name": "Mirelle Tannhain",
+   "voice": "Bürgermeisterin · spricht schnell, zitiert Hedda",
+   "quote": "„Licht ist das Einzige, das mehr wird, wenn man es teilt.“"
+  },
+  {
+   "name": "Pip",
+   "voice": "Halbling, 9 Jahre · flüstert, schaut weg",
+   "quote": "„Ich bin weggelaufen … nicht verraten, ja?“"
+  },
+  {
+   "name": "Snirk",
+   "voice": "Goblin-Anführer, krummer Hut · stockend, lässt Wörter weg",
+   "quote": "„Wir nehmen nur Licht.“"
+  },
+  {
+   "name": "Grizzel & Mok",
+   "voice": "Torwachen · Grizzel plappert, Mok nickt nur",
+   "quote": "„Nix Böses! Nur Licht!“"
+  },
+  {
+   "name": "Oma Wurzelzahn",
+   "voice": "älteste Goblin · zahnlos, langsam, weise",
+   "quote": "„Der kranke Baum ist aufgewacht.“"
+  }
+ ],
+ "mon": {
+  "zweigling": {
+   "name": "Zweigling",
+   "typ": "Kleine Pflanze · eigene Kreatur · HG 1/8 (25 EP)",
+   "ac": 13,
+   "hp": 4,
+   "hd": "1W6+1",
+   "speed": "6 m",
+   "ini": 1,
+   "ab": [
+    6,
+    13,
+    12,
+    4,
+    8,
+    3
+   ],
+   "notes": [
+    "Verwundbar gegen Feuer. Blindsicht 18 m.",
+    "Nebelgebunden: außerhalb von Nebel kampfunfähig und erstarrt.",
+    "Falsches Aussehen: reglos wie ein Ast (Wahrnehmung SG 12).",
+    "Wärmehunger: läuft immer zum nächsten Feuer oder warmen Wesen."
+   ],
+   "acts": [
+    {
+     "n": "Frostzweig",
+     "hit": 3,
+     "dmg": "1W4+1",
+     "t": "Stich",
+     "reach": "1,5 m"
+    }
+   ],
+   "tac": "Rennt auf Wärme zu. Fällt mit einem Treffer, das ist Absicht."
+  },
+  "rankenhirte": {
+   "name": "Rankenhirte",
+   "typ": "Mittelgroße Pflanze · eigene Kreatur · HG 1 (200 EP)",
+   "ac": 12,
+   "hp": 45,
+   "hd": "7W8+14",
+   "speed": "6 m",
+   "ini": -1,
+   "ab": [
+    15,
+    8,
+    15,
+    5,
+    10,
+    3
+   ],
+   "notes": [
+    "Nass vom Moor: keine Verwundbarkeit gegen Feuer. Blindsicht 18 m.",
+    "Nebelhülle: 3 m Nebel um ihn, auch im Laternenlicht. Zweiglinge darin sind nicht erstarrt.",
+    "Mehrfachangriff: zwei Rankenschläge."
+   ],
+   "acts": [
+    {
+     "n": "Rankenschlag",
+     "hit": 4,
+     "dmg": "1W8+2",
+     "t": "Wucht",
+     "reach": "3 m",
+     "extra": "Ziel mittelgroß oder kleiner und niemand festgehalten: festgesetzt (Entkommen SG 12)."
+    }
+   ],
+   "tac": "Will die Laterne, hält die Trägerin fest. Zwei Treffer können die Magierin (8 TP) umwerfen."
+  },
+  "goblin": {
+   "name": "Goblin-Krieger",
+   "typ": "Kleines Feenwesen · SRD 5.2 · HG 1/4 (50 EP)",
+   "ac": 15,
+   "hp": 10,
+   "hd": "3W6",
+   "speed": "9 m",
+   "ini": 2,
+   "ab": [
+    8,
+    15,
+    10,
+    10,
+    8,
+    8
+   ],
+   "notes": [
+    "Heimlichkeit +6, Dunkelsicht 18 m.",
+    "Bonusaktion Gewandte Flucht: Rückzug oder Verstecken.",
+    "+1W4 Schaden bei Vorteil."
+   ],
+   "acts": [
+    {
+     "n": "Krummsäbel",
+     "hit": 4,
+     "dmg": "1W6+2",
+     "t": "Hieb",
+     "reach": "1,5 m"
+    },
+    {
+     "n": "Kurzbogen",
+     "hit": 4,
+     "dmg": "1W6+2",
+     "t": "Stich",
+     "reach": "24/96 m"
+    }
+   ],
+   "tac": "Grizzel und Mok. Fliehen, sobald einer fällt."
+  },
+  "snirk": {
+   "name": "Snirk",
+   "typ": "Goblin-Anführer · SRD 5.2, angepasst · HG 1 (200 EP)",
+   "ac": 17,
+   "hp": 21,
+   "hd": "6W6",
+   "speed": "9 m",
+   "ini": 2,
+   "ab": [
+    10,
+    15,
+    10,
+    10,
+    8,
+    10
+   ],
+   "notes": [
+    "Mehrfachangriff: zwei Angriffe.",
+    "Gewandte Flucht. +1W4 Schaden bei Vorteil.",
+    "Ohne „Angriff umlenken“: Snirk opfert seine Leute nicht."
+   ],
+   "acts": [
+    {
+     "n": "Krummsäbel",
+     "hit": 4,
+     "dmg": "1W6+2",
+     "t": "Hieb",
+     "reach": "1,5 m"
+    },
+    {
+     "n": "Kurzbogen",
+     "hit": 4,
+     "dmg": "1W6+2",
+     "t": "Stich",
+     "reach": "24/96 m"
+    }
+   ],
+   "tac": "Kämpft nur, wenn die Gruppe zuerst angreift. Gibt bei 10 TP oder weniger auf."
+  }
+ },
+ "heroes": [
+  {
+   "n": "Kämpferin",
+   "s": "Zwergin · Soldatin · hält die Frontlinie",
+   "ac": 19,
+   "hp": 13,
+   "ini": 0,
+   "speed": "9 m",
+   "ab": [
+    17,
+    10,
+    15,
+    8,
+    13,
+    12
+   ],
+   "pp": 13,
+   "sk": "Athletik +5, Einschüchtern +3, Wahrnehmung +3, Überlebenskunst +3 · Rettungswürfe ST +5, KO +4",
+   "a": [
+    "Langschwert +5, 1W8+3 Hieb. Meisterschaft Auslaugen: Ziel hat Nachteil auf seinen nächsten Angriff.",
+    "Wurfspeer +5, 9/36 m, 1W6+3 Stich. Meisterschaft Verlangsamen: −3 m Bewegung."
+   ],
+   "f": [
+    "Kampfstil Verteidigung (+1 RK, eingerechnet). Kettenpanzer und Schild.",
+    "Durchatmen: Bonusaktion, 1W10+1 TP. 2×, eine Ladung pro kurzer Rast zurück.",
+    "Zwergin: Dunkelsicht 36 m, Resistenz gegen Gift, Zwergische Zähigkeit (eingerechnet)."
+   ],
+   "items": [
+    "Kettenpanzer",
+    "Schild",
+    "Langschwert",
+    "8 Wurfspeere",
+    "Rucksack",
+    "Schlafsack",
+    "Seil (15 m)",
+    "Zunderkästchen",
+    "Rationen (5 Tage)"
+   ]
+  },
+  {
+   "n": "Schurkin",
+   "s": "Halbling · Kriminelle · schleicht, trifft präzise",
+   "ac": 14,
+   "hp": 10,
+   "ini": 3,
+   "speed": "9 m",
+   "ab": [
+    8,
+    17,
+    15,
+    12,
+    13,
+    10
+   ],
+   "pp": 15,
+   "sk": "Heimlichkeit +7, Wahrnehmung +5 (Expertise), Akrobatik +5, Fingerfertigkeit +5, Nachforschungen +3, Täuschen +2 · Diebeswerkzeug +5 · Rettungswürfe GE +5, IN +3",
+   "a": [
+    "Kurzschwert +5, 1W6+3 Stich. Meisterschaft Plagen: Vorteil auf den nächsten Angriff gegen das Ziel.",
+    "Kurzbogen +5, 24/96 m, 1W6+3 Stich. Plagen."
+   ],
+   "f": [
+    "Hinterhältiger Angriff: 1× pro Zug +1W6, bei Vorteil oder Verbündeter neben dem Ziel.",
+    "Lederrüstung. Diebessprache.",
+    "Halbling: Glück (1 auf W20 neu würfeln), Mutig, Halbling-Gewandtheit."
+   ],
+   "items": [
+    "Lederrüstung",
+    "Kurzschwert",
+    "Kurzbogen",
+    "20 Pfeile",
+    "2 Dolche",
+    "Diebeswerkzeug",
+    "Rucksack",
+    "Brecheisen",
+    "Rationen (5 Tage)"
+   ]
+  },
+  {
+   "n": "Magierin",
+   "s": "Hochelfin · Weise · Zauber aus der Ferne",
+   "ac": 11,
+   "hp": 8,
+   "ini": 1,
+   "speed": "9 m",
+   "ab": [
+    8,
+    13,
+    15,
+    17,
+    12,
+    10
+   ],
+   "pp": 13,
+   "sk": "Arkane Kunde +5, Geschichte +5, Nachforschungen +5, Naturkunde +5, Wahrnehmung +3 · Rettungswürfe IN +5, WE +3",
+   "a": [
+    "Feuerblitz (Zaubertrick) +5, 36 m, 1W10 Feuer. Gegen Zweiglinge doppelt!",
+    "Kampfstab +1, 1W6−1 Wucht."
+   ],
+   "f": [
+    "2 Zauberplätze, SG 13: Magisches Geschoss (3× 1W4+1, trifft immer), Brennende Hände (Kegel 4,5 m, GE-RW, 3W6 Feuer), Schild (Reaktion +5 RK), Magierrüstung (RK 14).",
+    "Zaubertricks: Feuerblitz, Licht, Magierhand, Taschenspielerei.",
+    "Arkane Erholung: 1× am Tag nach kurzer Rast 1 Platz zurück.",
+    "Elfin: Dunkelsicht 18 m, Feenblut, Trance. Liest Heddas Tagebuch ohne Wurf."
+   ],
+   "items": [
+    "Kampfstab",
+    "Zauberbuch",
+    "Arkaner Fokus",
+    "Rucksack",
+    "Tinte und Feder",
+    "Pergament",
+    "Rationen (5 Tage)"
+   ]
+  },
+  {
+   "n": "Bardin",
+   "s": "Mensch · Akolythin · redet, singt, heilt",
+   "ac": 13,
+   "hp": 9,
+   "ini": 2,
+   "speed": "9 m",
+   "ab": [
+    8,
+    14,
+    13,
+    10,
+    13,
+    17
+   ],
+   "pp": 13,
+   "sk": "Auftreten +5, Täuschen +5, Überzeugen +5, Einsicht +3, Wahrnehmung +3, Religion +2 · Rettungswürfe GE +4, CH +5",
+   "a": [
+    "Gehässiger Spott (Zaubertrick): WE-RW SG 13, 1W6 psychisch, Nachteil auf nächsten Angriff.",
+    "Dolch +4, 6/18 m, 1W4+2 Stich."
+   ],
+   "f": [
+    "Bardische Inspiration: Bonusaktion, W6 an ein Wesen in 18 m, bei einem misslungenen W20-Test addieren. 3× pro langer Rast.",
+    "2 Zauberplätze, SG 13: Heilendes Wort (Bonusaktion, 2W4+3), Wunden heilen (2W8+3), Donnerwoge (2W8 Schall, 3 m wegstoßen), Feenfeuer (Vorteil gegen Getroffene).",
+    "Mensch: Heldenhafte Inspiration nach jeder langen Rast."
+   ],
+   "items": [
+    "Lederrüstung",
+    "2 Dolche",
+    "Laute",
+    "Rucksack",
+    "Schlafsack",
+    "Rationen (5 Tage)"
+   ]
+  },
+  {
+   "n": "Waldläuferin",
+   "s": "Mensch · Soldatin · Bogen, Spuren, Natur",
+   "ac": 15,
+   "hp": 12,
+   "ini": 3,
+   "speed": "9 m",
+   "ab": [
+    12,
+    17,
+    14,
+    10,
+    14,
+    8
+   ],
+   "pp": 14,
+   "sk": "Heimlichkeit +5, Überlebenskunst +4, Wahrnehmung +4, Athletik +3, Naturkunde +2, Einschüchtern +1 · Rettungswürfe ST +3, GE +5",
+   "a": [
+    "Langbogen +5, 45/180 m, 1W8+3 Stich. Meisterschaft Verlangsamen.",
+    "Kurzschwert +5, 1W6+3 Stich. Plagen."
+   ],
+   "f": [
+    "Jägermal: 2× pro langer Rast ohne Platz. Bonusaktion, Konzentration, +1W6 Energie pro Treffer gegen das Ziel.",
+    "2 Zauberplätze, SG 12: Wunden heilen (2W8+2), Gute Beeren (10 Beeren, je 1 TP).",
+    "Beschlagenes Leder. Mensch: Heldenhafte Inspiration nach jeder langen Rast."
+   ],
+   "items": [
+    "Beschlagenes Leder",
+    "Langbogen",
+    "20 Pfeile",
+    "Kurzschwert",
+    "Rucksack",
+    "Schlafsack",
+    "Seil (15 m)",
+    "Rationen (5 Tage)"
+   ]
+  }
+ ],
+ "loot": [
+  [
+   "Fackel",
+   "Szene 2, von Bror"
+  ],
+  [
+   "Trank der Heilung",
+   "Szene 2 Mirelle, Szene 4 Truhe (2)"
+  ],
+  [
+   "Eulenbrosche",
+   "Szene 6, Turmstube"
+  ],
+  [
+   "Silberspiegel (10 GM)",
+   "Szene 4, Truhe"
+  ],
+  [
+   "Kreide",
+   "Szene 4, Truhe"
+  ],
+  [
+   "Heddas Tagebuch",
+   "Szene 6"
+  ],
+  [
+   "Schwarzer Samen",
+   "Szene 7"
+  ],
+  [
+   "Rindenschuh",
+   "Szene 2"
+  ]
+ ],
+ "tischregeln": [
+  "**Eine Stimme zur Zeit.** Wer dran ist, redet.",
+  "**Ja, und …** Ideen der anderen aufgreifen.",
+  "**Stopp-Karte.** Antippen ohne Begründung, die Szene wird geändert.",
+  "**Wir sind ein Team.** Niemand verrät die Gruppe.",
+  "**Handy aus,** außer als Würfel-App.",
+  "**Die Spielleitung entscheidet** und erklärt kurz."
+ ]
+}

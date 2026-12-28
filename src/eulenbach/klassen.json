@@ -1,0 +1,1044 @@
+{
+ "klassen": {
+  "barbarin": {
+   "name": "Barbarin",
+   "hd": 12,
+   "ab": [
+    17,
+    13,
+    15,
+    8,
+    12,
+    10
+   ],
+   "bg": "Soldatin",
+   "role": "stürmt los, hält viel aus",
+   "saves": [
+    0,
+    2
+   ],
+   "skills": [
+    "Athletik",
+    "Einschüchtern",
+    "Wahrnehmung",
+    "Überlebenskunst"
+   ],
+   "feat": "wild",
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Großaxt",
+      "4 Handäxte",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 15,
+     "armor": "none",
+     "weapons": [
+      "Großaxt",
+      "Handaxt"
+     ],
+     "mastery": [
+      "Großaxt",
+      "Handaxt"
+     ]
+    },
+    "B": {
+     "items": [
+      "Streitaxt",
+      "Schild",
+      "4 Wurfspeere",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 15,
+     "armor": "none+shield",
+     "weapons": [
+      "Streitaxt",
+      "Wurfspeer"
+     ],
+     "mastery": [
+      "Streitaxt",
+      "Wurfspeer"
+     ]
+    }
+   }
+  },
+  "bardin": {
+   "name": "Bardin",
+   "hd": 8,
+   "ab": [
+    8,
+    15,
+    13,
+    10,
+    12,
+    17
+   ],
+   "bg": "Unterhalterin",
+   "role": "redet, singt, heilt",
+   "saves": [
+    1,
+    5
+   ],
+   "skills": [
+    "Akrobatik",
+    "Auftreten",
+    "Überzeugen",
+    "Täuschen",
+    "Wahrnehmung"
+   ],
+   "feat": "musik",
+   "cast": 5,
+   "cantrips": [
+    "Gehässiger Spott",
+    "Magierhand"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "Lederrüstung",
+      "2 Dolche",
+      "Laute",
+      "Rucksack",
+      "Schlafsack",
+      "Kostüm",
+      "Kerzen",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 19,
+     "armor": "light:11",
+     "weapons": [
+      "Dolch"
+     ]
+    },
+    "B": {
+     "items": [
+      "Lederrüstung",
+      "Leichte Armbrust",
+      "20 Bolzen",
+      "Dolch",
+      "Laute",
+      "Rucksack",
+      "Schlafsack",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 10,
+     "armor": "light:11",
+     "weapons": [
+      "Leichte Armbrust",
+      "Dolch"
+     ]
+    }
+   }
+  },
+  "druidin": {
+   "name": "Druidin",
+   "hd": 8,
+   "ab": [
+    8,
+    13,
+    15,
+    12,
+    17,
+    10
+   ],
+   "bg": "Bäuerin",
+   "role": "Naturzauber, heilt",
+   "saves": [
+    3,
+    4
+   ],
+   "skills": [
+    "Mit Tieren umgehen",
+    "Naturkunde",
+    "Heilkunde",
+    "Wahrnehmung"
+   ],
+   "feat": "zaeh",
+   "cast": 4,
+   "cantrips": [
+    "Flammen erzeugen",
+    "Göttliche Führung"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "Lederrüstung",
+      "Schild",
+      "Sichel",
+      "Kampfstab (Druidenfokus)",
+      "Kräuterkunde-Ausrüstung",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 9,
+     "armor": "light:11+shield",
+     "weapons": [
+      "Kampfstab",
+      "Sichel"
+     ]
+    },
+    "B": {
+     "items": [
+      "Fellrüstung",
+      "Schild",
+      "Schleuder",
+      "20 Schleudersteine",
+      "Mistelzweig (Druidenfokus)",
+      "Kräuterkunde-Ausrüstung",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 9,
+     "armor": "medium:12+shield",
+     "weapons": [
+      "Schleuder"
+     ]
+    }
+   }
+  },
+  "hexenmeisterin": {
+   "name": "Hexenmeisterin",
+   "hd": 8,
+   "ab": [
+    8,
+    13,
+    15,
+    12,
+    10,
+    17
+   ],
+   "bg": "Scharlatanin",
+   "role": "Pakt mit einem fremden Wesen",
+   "saves": [
+    4,
+    5
+   ],
+   "skills": [
+    "Täuschen",
+    "Fingerfertigkeit",
+    "Arkane Kunde",
+    "Einschüchtern",
+    "Überzeugen",
+    "Einsicht",
+    "Nachforschungen"
+   ],
+   "feat": "geuebt",
+   "cast": 5,
+   "cantrips": [
+    "Schauriger Strahl",
+    "Magierhand"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "Lederrüstung",
+      "Sichel",
+      "2 Dolche",
+      "Arkaner Fokus (Kugel)",
+      "Buch (okkulte Lehren)",
+      "Rucksack",
+      "Buch",
+      "Tinte und Feder",
+      "Pergament",
+      "Lampe"
+     ],
+     "gold": 15,
+     "armor": "light:11",
+     "weapons": [
+      "Dolch",
+      "Sichel"
+     ]
+    },
+    "B": {
+     "items": [
+      "Lederrüstung",
+      "Leichte Armbrust",
+      "20 Bolzen",
+      "Speer",
+      "Arkaner Fokus (Kugel)",
+      "Rucksack",
+      "Buch",
+      "Tinte und Feder",
+      "Pergament",
+      "Lampe"
+     ],
+     "gold": 10,
+     "armor": "light:11",
+     "weapons": [
+      "Leichte Armbrust",
+      "Speer"
+     ]
+    }
+   }
+  },
+  "kaempferin": {
+   "name": "Kämpferin",
+   "hd": 10,
+   "ab": [
+    17,
+    13,
+    15,
+    8,
+    12,
+    10
+   ],
+   "bg": "Soldatin",
+   "role": "hält die Frontlinie",
+   "saves": [
+    0,
+    2
+   ],
+   "skills": [
+    "Athletik",
+    "Einschüchtern",
+    "Wahrnehmung",
+    "Überlebenskunst"
+   ],
+   "feat": "wild",
+   "defense": 1,
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Kettenpanzer",
+      "Großschwert",
+      "Flegel",
+      "8 Wurfspeere",
+      "Rucksack",
+      "Brecheisen",
+      "Hammer",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 4,
+     "armor": "heavy:16",
+     "weapons": [
+      "Großschwert",
+      "Flegel",
+      "Wurfspeer"
+     ],
+     "mastery": [
+      "Großschwert",
+      "Flegel",
+      "Wurfspeer"
+     ]
+    },
+    "B": {
+     "items": [
+      "Kettenpanzer",
+      "Schild",
+      "Langschwert",
+      "2 Handäxte",
+      "6 Wurfspeere",
+      "Rucksack",
+      "Brecheisen",
+      "Hammer",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 4,
+     "armor": "heavy:16+shield",
+     "weapons": [
+      "Langschwert",
+      "Handaxt",
+      "Wurfspeer"
+     ],
+     "mastery": [
+      "Langschwert",
+      "Handaxt",
+      "Wurfspeer"
+     ]
+    }
+   }
+  },
+  "klerikerin": {
+   "name": "Klerikerin",
+   "hd": 8,
+   "ab": [
+    14,
+    10,
+    14,
+    8,
+    17,
+    12
+   ],
+   "bg": "Einsiedlerin",
+   "role": "heilt und schützt",
+   "saves": [
+    4,
+    5
+   ],
+   "skills": [
+    "Heilkunde",
+    "Religion",
+    "Einsicht",
+    "Überzeugen"
+   ],
+   "feat": "heiler",
+   "cast": 4,
+   "cantrips": [
+    "Heilige Flamme",
+    "Göttliche Führung",
+    "Ausbessern"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "Kettenhemd",
+      "Schild",
+      "Streitkolben",
+      "Heiliges Symbol",
+      "Rucksack",
+      "Decke",
+      "Weihwasser",
+      "Lampe",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 7,
+     "armor": "medium:13+shield",
+     "weapons": [
+      "Streitkolben"
+     ]
+    },
+    "B": {
+     "items": [
+      "Kettenpanzer",
+      "Schild",
+      "Kriegshammer",
+      "Heiliges Symbol",
+      "Rucksack",
+      "Decke",
+      "Weihwasser",
+      "Lampe",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 7,
+     "armor": "heavy:16+shield",
+     "weapons": [
+      "Kriegshammer"
+     ]
+    }
+   }
+  },
+  "magierin": {
+   "name": "Magierin",
+   "hd": 6,
+   "ab": [
+    8,
+    13,
+    15,
+    17,
+    12,
+    10
+   ],
+   "bg": "Weise",
+   "role": "Zauber aus der Ferne",
+   "saves": [
+    3,
+    4
+   ],
+   "skills": [
+    "Arkane Kunde",
+    "Geschichte",
+    "Nachforschungen",
+    "Naturkunde"
+   ],
+   "feat": "magie",
+   "cast": 3,
+   "cantrips": [
+    "Feuerblitz",
+    "Schockgriff",
+    "Magierhand",
+    "Botschaft",
+    "Tanzende Lichter"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "2 Dolche",
+      "Kampfstab (Arkaner Fokus)",
+      "Robe",
+      "Zauberbuch",
+      "Rucksack",
+      "Buch",
+      "Tinte und Feder",
+      "Pergament",
+      "Lampe"
+     ],
+     "gold": 5,
+     "armor": "none",
+     "weapons": [
+      "Kampfstab",
+      "Dolch"
+     ]
+    },
+    "B": {
+     "items": [
+      "Leichte Armbrust",
+      "20 Bolzen",
+      "Dolch",
+      "Arkaner Fokus (Kristall)",
+      "Robe",
+      "Zauberbuch",
+      "Rucksack",
+      "Buch",
+      "Tinte und Feder",
+      "Pergament",
+      "Lampe"
+     ],
+     "gold": 5,
+     "armor": "none",
+     "weapons": [
+      "Leichte Armbrust",
+      "Dolch"
+     ]
+    }
+   }
+  },
+  "moenchin": {
+   "name": "Mönchin",
+   "hd": 8,
+   "ab": [
+    12,
+    17,
+    13,
+    10,
+    15,
+    8
+   ],
+   "bg": "Vagabundin",
+   "role": "schnelle Fäuste",
+   "saves": [
+    0,
+    1
+   ],
+   "skills": [
+    "Einsicht",
+    "Heimlichkeit",
+    "Akrobatik",
+    "Athletik"
+   ],
+   "feat": "glueck",
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Speer",
+      "5 Dolche",
+      "Flöte",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 11,
+     "armor": "none",
+     "weapons": [
+      "Speer",
+      "Dolch"
+     ]
+    },
+    "B": {
+     "items": [
+      "Kurzschwert",
+      "10 Wurfpfeile",
+      "Flöte",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 11,
+     "armor": "none",
+     "weapons": [
+      "Kurzschwert",
+      "Wurfpfeil"
+     ]
+    }
+   }
+  },
+  "paladinin": {
+   "name": "Paladinin",
+   "hd": 10,
+   "ab": [
+    17,
+    10,
+    13,
+    8,
+    12,
+    15
+   ],
+   "bg": "Adlige",
+   "role": "heilige Kriegerin",
+   "saves": [
+    4,
+    5
+   ],
+   "skills": [
+    "Geschichte",
+    "Überzeugen",
+    "Athletik",
+    "Einschüchtern",
+    "Wahrnehmung",
+    "Einsicht",
+    "Heilkunde"
+   ],
+   "feat": "geuebt",
+   "cast": 5,
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Kettenpanzer",
+      "Schild",
+      "Langschwert",
+      "6 Wurfspeere",
+      "Heiliges Symbol",
+      "Rucksack",
+      "Decke",
+      "Weihwasser",
+      "Lampe",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 9,
+     "armor": "heavy:16+shield",
+     "weapons": [
+      "Langschwert",
+      "Wurfspeer"
+     ],
+     "mastery": [
+      "Langschwert",
+      "Wurfspeer"
+     ]
+    },
+    "B": {
+     "items": [
+      "Kettenpanzer",
+      "Großschwert",
+      "6 Wurfspeere",
+      "Heiliges Symbol",
+      "Rucksack",
+      "Decke",
+      "Weihwasser",
+      "Lampe",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 9,
+     "armor": "heavy:16",
+     "weapons": [
+      "Großschwert",
+      "Wurfspeer"
+     ],
+     "mastery": [
+      "Großschwert",
+      "Wurfspeer"
+     ]
+    }
+   }
+  },
+  "schurkin": {
+   "name": "Schurkin",
+   "hd": 8,
+   "ab": [
+    8,
+    17,
+    15,
+    12,
+    13,
+    10
+   ],
+   "bg": "Kriminelle",
+   "role": "schleicht, trifft präzise",
+   "saves": [
+    1,
+    3
+   ],
+   "skills": [
+    "Heimlichkeit",
+    "Wahrnehmung",
+    "Fingerfertigkeit",
+    "Akrobatik",
+    "Nachforschungen",
+    "Täuschen"
+   ],
+   "expertise": [
+    "Heimlichkeit",
+    "Wahrnehmung"
+   ],
+   "feat": "wach",
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Lederrüstung",
+      "2 Dolche",
+      "Kurzschwert",
+      "Kurzbogen",
+      "20 Pfeile",
+      "Köcher",
+      "Diebeswerkzeug",
+      "Rucksack",
+      "Brecheisen",
+      "Kerzen",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 8,
+     "armor": "light:11",
+     "weapons": [
+      "Kurzschwert",
+      "Kurzbogen",
+      "Dolch"
+     ],
+     "mastery": [
+      "Kurzschwert",
+      "Kurzbogen"
+     ]
+    },
+    "B": {
+     "items": [
+      "Lederrüstung",
+      "Rapier",
+      "Handarmbrust",
+      "20 Bolzen",
+      "Dolch",
+      "Diebeswerkzeug",
+      "Rucksack",
+      "Brecheisen",
+      "Kerzen",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 8,
+     "armor": "light:11",
+     "weapons": [
+      "Rapier",
+      "Handarmbrust",
+      "Dolch"
+     ],
+     "mastery": [
+      "Rapier",
+      "Handarmbrust"
+     ]
+    }
+   }
+  },
+  "waldlaeuferin": {
+   "name": "Waldläuferin",
+   "hd": 10,
+   "ab": [
+    12,
+    17,
+    14,
+    10,
+    14,
+    8
+   ],
+   "bg": "Soldatin",
+   "role": "Bogen, Spuren, Natur",
+   "saves": [
+    0,
+    1
+   ],
+   "skills": [
+    "Athletik",
+    "Einschüchtern",
+    "Heimlichkeit",
+    "Überlebenskunst",
+    "Wahrnehmung"
+   ],
+   "feat": "wild",
+   "cast": 4,
+   "cantrips": [],
+   "packs": {
+    "A": {
+     "items": [
+      "Beschlagenes Leder",
+      "Krummsäbel",
+      "Kurzschwert",
+      "Langbogen",
+      "20 Pfeile",
+      "Köcher",
+      "Mistelzweig (Druidenfokus)",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 7,
+     "armor": "light:12",
+     "weapons": [
+      "Langbogen",
+      "Kurzschwert",
+      "Krummsäbel"
+     ],
+     "mastery": [
+      "Langbogen",
+      "Kurzschwert"
+     ]
+    },
+    "B": {
+     "items": [
+      "Beschlagenes Leder",
+      "Schild",
+      "Rapier",
+      "10 Wurfpfeile",
+      "Mistelzweig (Druidenfokus)",
+      "Rucksack",
+      "Schlafsack",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)",
+      "Wasserschlauch"
+     ],
+     "gold": 7,
+     "armor": "light:12+shield",
+     "weapons": [
+      "Rapier",
+      "Wurfpfeil"
+     ],
+     "mastery": [
+      "Rapier",
+      "Wurfpfeil"
+     ]
+    }
+   }
+  },
+  "zauberin": {
+   "name": "Zauberin",
+   "hd": 6,
+   "ab": [
+    8,
+    13,
+    15,
+    10,
+    12,
+    17
+   ],
+   "bg": "Händlerin",
+   "role": "Magie im Blut",
+   "saves": [
+    2,
+    5
+   ],
+   "skills": [
+    "Mit Tieren umgehen",
+    "Überzeugen",
+    "Arkane Kunde",
+    "Einschüchtern"
+   ],
+   "feat": "glueck",
+   "cast": 5,
+   "cantrips": [
+    "Feuerblitz",
+    "Schockgriff",
+    "Magierhand",
+    "Tanzende Lichter"
+   ],
+   "packs": {
+    "A": {
+     "items": [
+      "Speer",
+      "2 Dolche",
+      "Arkaner Fokus (Kristall)",
+      "Rucksack",
+      "Brecheisen",
+      "Hammer",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 28,
+     "armor": "none",
+     "weapons": [
+      "Speer",
+      "Dolch"
+     ]
+    },
+    "B": {
+     "items": [
+      "Leichte Armbrust",
+      "20 Bolzen",
+      "Dolch",
+      "Arkaner Fokus (Kristall)",
+      "Rucksack",
+      "Brecheisen",
+      "Hammer",
+      "Seil (15 m)",
+      "Zunderkästchen",
+      "Fackeln",
+      "Rationen (5 Tage)"
+     ],
+     "gold": 20,
+     "armor": "none",
+     "weapons": [
+      "Leichte Armbrust",
+      "Dolch"
+     ]
+    }
+   }
+  }
+ },
+ "voelker": {
+  "mensch": {
+   "name": "Mensch",
+   "label": "Mensch",
+   "hpBonus": 0,
+   "humanFeat": 1,
+   "extraSkill": [
+    "Wahrnehmung",
+    "Einsicht",
+    "Heimlichkeit",
+    "Überlebenskunst",
+    "Athletik"
+   ],
+   "cantrips": []
+  },
+  "elfin": {
+   "name": "Elfin",
+   "label": "Hochelfin",
+   "hpBonus": 0,
+   "extraSkill": [
+    "Wahrnehmung",
+    "Einsicht",
+    "Überlebenskunst"
+   ],
+   "cantrips": [
+    "Taschenspielerei"
+   ]
+  },
+  "zwergin": {
+   "name": "Zwergin",
+   "label": "Zwergin",
+   "hpBonus": 1,
+   "extraSkill": null,
+   "cantrips": []
+  },
+  "halbling": {
+   "name": "Halbling",
+   "label": "Halbling",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": []
+  },
+  "gnomin": {
+   "name": "Gnomin",
+   "label": "Waldgnomin",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": [
+    "Kleine Illusion"
+   ]
+  },
+  "orkin": {
+   "name": "Orkin",
+   "label": "Orkin",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": []
+  },
+  "drachenbluetige": {
+   "name": "Drachenblütige",
+   "label": "Drachenblütige (rot)",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": []
+  },
+  "tieflingin": {
+   "name": "Tieflingin",
+   "label": "Tieflingin (infernalisch)",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": [
+    "Feuerblitz",
+    "Thaumaturgie"
+   ]
+  },
+  "goliath": {
+   "name": "Goliath",
+   "label": "Goliath (Steinriese)",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": []
+  },
+  "aasimar": {
+   "name": "Aasimar",
+   "label": "Aasimar",
+   "hpBonus": 0,
+   "extraSkill": null,
+   "cantrips": [
+    "Licht"
+   ]
+  }
+ },
+ "talente": {
+  "wild": [
+   "Wilder Angreifer",
+   "1× pro Zug Waffenschaden zweimal würfeln, den höheren nehmen."
+  ],
+  "musik": [
+   "Musikerin",
+   "Nach einer Rast ein Lied spielen: 2 Verbündete bekommen Heldenhafte Inspiration."
+  ],
+  "zaeh": [
+   "Zäh",
+   "+2 TP pro Stufe (eingerechnet)."
+  ],
+  "geuebt": [
+   "Geübt",
+   "3 Fertigkeiten mehr (eingerechnet)."
+  ],
+  "heiler": [
+   "Heilerin",
+   "Mit Heilerausrüstung, Aktion: ein Verbündeter gibt einen Trefferwürfel aus und heilt Wurf +2. Einsen bei Heilwürfeln neu würfeln."
+  ],
+  "wach": [
+   "Aufmerksam",
+   "Initiative +2 (eingerechnet). Du darfst die Initiative mit einem Verbündeten tauschen."
+  ],
+  "glueck": [
+   "Glückspilz",
+   "2 Glückspunkte pro langer Rast: Vorteil auf einen eigenen W20-Wurf oder Nachteil für einen Angriff gegen dich."
+  ],
+  "magie": [
+   "Magie-Einweihung (Magierin)",
+   "Zaubertricks Schockgriff und Tanzende Lichter, Schlaf (WE-RW, Ziele schlafen ein) 1× pro langer Rast ohne Platz."
+  ]
+ }
+}

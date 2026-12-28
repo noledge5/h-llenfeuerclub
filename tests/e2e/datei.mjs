@@ -12,5 +12,7 @@ say(true, 'Beispielkampagne per Klick'); if (process.env.SHOTS) await p.screensh
 const ids = await p.evaluate(() => [...document.querySelectorAll('.atlas li a')].map((a) => a.getAttribute('href').split('/')[2]));
 for (const id of ids) { err.length = 0; await p.evaluate((x) => { location.hash = `#/m/${x}`; }, id); await p.waitForTimeout(500); const t = await p.evaluate(() => document.querySelector('.buehne')?.innerText ?? ''); say(t.length > 20 && !/gestolpert/.test(t) && !err.length, `${id} ${err[0]?.slice(0, 200) ?? ''}`); }
 await p.goto(`${url}#/`); await p.reload(); say(await p.locator('.held-text h1', { hasText: 'Rabengrund' }).waitFor({ timeout: 9000 }).then(() => true, () => false), 'nach dem Neuladen ist alles noch da');
+err.length = 0; await p.evaluate(() => { location.hash = '#/m/kampagnen'; }); await p.getByRole('button', { name: 'Die Laterne von Eulenbach' }).first().click(); await p.getByRole('button', { name: 'Neu beginnen' }).click();
+say(await p.waitForFunction(() => location.hash === '#/m/kampagnen/eul-kampagne' && !document.querySelector('[role=dialog]') && /Waldläuferin/.test(document.body.innerText), null, { timeout: 40000 }).then(() => true, () => false) && !err.length, `Eulenbach per Klick ${err[0]?.slice(0, 200) ?? ''}`);
 say(!net.length, `keine Netzzugriffe ${net.slice(0, 3).join(' ')}`);
 await b.close(); process.exit(bad ? 1 : 0);

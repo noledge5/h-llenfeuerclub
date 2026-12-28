@@ -12,7 +12,7 @@ export interface BusEvents {
   'scene.started': { sceneId: Id; name: string };
   'scene.completed': { sceneId: Id; name: string };
   'combat.started': { combatId: Id; encounterId?: Id | null; mapId?: Id | null; boss?: boolean };
-  'combat.round': { combatId: Id; round: number };
+  'combat.round': { combatId: Id; round: number; encounterId?: Id | null };
   'combat.turn': { combatId: Id; combatantId: Id; name: string; side: string };
   'combat.ended': { combatId: Id; rounds: number; victory?: boolean };
   'creature.damaged': { combatId?: Id; combatantId?: Id; entityId?: Id | null; tokenId?: Id | null; name: string; amount: number; type?: string; hp: number; maxHp: number; crit?: boolean; by?: string };

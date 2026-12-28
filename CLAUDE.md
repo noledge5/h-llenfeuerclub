@@ -7,7 +7,7 @@ Web-App für Spielleitungen: Abenteuer planen, gestalten, spielen. Oberfläche a
 
 ## Regeln
 
-- `eulenbach/` ist weggeschlossen: Das Abenteuer wird noch gespielt. Nur auf ausdrücklichen Wunsch anfassen, dort gilt `eulenbach/CLAUDE.md`.
+- `eulenbach/` ist weggeschlossen: Das Abenteuer wird noch gespielt. Die Fassung für die App liegt in `src/eulenbach/`, ihre Texte und Werte bleiben Wort für Wort wie dort. Nur auf ausdrücklichen Wunsch anfassen, dort gilt `eulenbach/CLAUDE.md`.
 - Nicht auf den Hauptzweig committen, Pull Request nur auf Wunsch.
 - Module liegen in `src/modules/<id>/` und reden nur über Daten (`src/core/db.ts`) und Ereignisse (`src/core/bus.ts`) miteinander.
 - Alles, was Spielende sehen, geht durch `src/core/visibility.ts`.

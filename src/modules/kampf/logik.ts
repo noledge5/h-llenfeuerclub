@@ -78,7 +78,7 @@ export function starte(s: CombatState, now = Date.now()): Schritt {
   const first = Math.max(0, list.findIndex(lebt));
   let st: CombatState = { ...s, combatants: list, status: 'laeuft', round: 1, turn: first, startedAt: now, endedAt: null, pausedMs: 0, pausedAt: null };
   st = notiere(st, 'Der Kampf beginnt.', 'runde', now);
-  events.push({ type: 'combat.started', payload: { encounterId: s.encounterId, mapId: s.mapId, boss: !!s.boss || list.some((c) => c.boss) } }, { type: 'combat.round', payload: { round: 1 } });
+  events.push({ type: 'combat.started', payload: { encounterId: s.encounterId, mapId: s.mapId, boss: !!s.boss || list.some((c) => c.boss) } }, { type: 'combat.round', payload: { round: 1, encounterId: s.encounterId } });
   if (list.length) st = beginneZug(st, first, now, events, hints);
   return { state: st, events, hints };
 }
@@ -105,7 +105,7 @@ export function naechster(s: CombatState, now = Date.now(), o: ZugOptionen = {})
   let i = st.combatants.findIndex((c, k) => k > st.turn && lebt(c));
   if (i < 0) {
     st = { ...st, round: st.round + 1 };
-    events.push({ type: 'combat.round', payload: { round: st.round } });
+    events.push({ type: 'combat.round', payload: { round: st.round, encounterId: st.encounterId } });
     st = notiere(st, `Runde ${st.round}`, 'runde', now);
     for (const w of (st.reserve ?? []).filter((w) => w.round != null && w.round <= st.round)) {
       if (o.wellen === false) hints.push({ art: 'welle', id: String(w.wave), text: w.text || `Welle ${w.wave} ist fällig.` });

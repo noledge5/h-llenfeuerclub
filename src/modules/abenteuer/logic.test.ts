@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { draftEntity } from '@/core/db';
 import type { SceneData } from '@/core/types';
-import { applyPatch, backEdges, buildTree, canDrop, checkStory, diffEntity, dueScenes, History, hitChance, layoutGraph, moveInTree, NODE_H, placeLabels, startScene, storyOrder, teaser, toMarkdown, type Scene } from './logic';
+import { applyPatch, backEdges, buildTree, canDrop, checkStory, diffEntity, dueScenes, History, hitChance, layoutGraph, moveInTree, NODE_H, passages, placeLabels, startScene, storyOrder, teaser, toMarkdown, type Scene } from './logic';
 
 const to = (...ids: string[]) => ids.map((id, i) => ({ id: `e${i}${id}`, to: id }));
 const scene = (id: string, next: string[] = [], data: Partial<SceneData> = {}): Scene => draftEntity('scene', { id, name: `Szene ${id}`, data: { adventureId: 'a', next: to(...next), ...data } });
@@ -130,5 +130,12 @@ describe('texts', () => {
     expect(toMarkdown(a, list, name)).toContain('Der Wirt lügt.');
     expect(toMarkdown(a, list, name)).toContain('→ 2. Szene b');
     expect(toMarkdown(a, list, name, { secrets: false })).not.toContain('Der Wirt lügt.');
+  });
+});
+
+describe('passages', () => {
+  it('cuts the notes at every text to read aloud', () => {
+    expect(passages('Vorher\n\n> [!quote] Vorlesen\n> Zeile eins\n> Zeile zwei\n\n> [!danger] Kampf\n> 3 Zweiglinge')).toEqual([{ aloud: false, text: 'Vorher' }, { aloud: true, text: 'Zeile eins\nZeile zwei' }, { aloud: false, text: '> [!danger] Kampf\n> 3 Zweiglinge' }]);
+    expect(passages('')).toEqual([]); expect(passages('> nur ein Zitat')).toHaveLength(1);
   });
 });

@@ -578,6 +578,8 @@ export interface EncounterData {
   foes: { id: Id; monsterId: Id; count: number; wave?: number; hidden?: boolean; behaviour?: MonsterData['behaviour'] }[];
   mapId?: Id | null;
   placements?: { foeId: Id; n: number; x: number; y: number }[];
+  /** where the party gathers when the fight starts; without it at the lower edge */
+  heroStart?: { x: number; y: number } | null;
   waves?: { n: number; round: number; text?: string }[];
   goal?: string;
   timeLimit?: number | null;
