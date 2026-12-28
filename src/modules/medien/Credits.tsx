@@ -23,6 +23,8 @@ export function Credits() {
       <h2>Zeichen</h2>
       <p>Inhaltliche Symbole: <A to="https://game-icons.net">game-icons.net</A>, Lizenz <A to="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</A>, in Farbe und Größe angepasst. Gezeichnet von {ICON_AUTHORS}.</p>
       <p>Symbole der Bedienung: <A to="https://lucide.dev">Lucide</A>, ISC-Lizenz, © Lucide Contributors. Teile stammen aus Feather, MIT-Lizenz, © Cole Bemis.</p>
+      <h2>Startbildschirm</h2>
+      <p>Die beiden Filme (Burg, Taverne) sind mit künstlicher Intelligenz erzeugt: Meta Muse Video über <A to="https://higgsfield.ai">Higgsfield</A>, für die App zur Schleife geschnitten. Die gemalte Zitadelle ist Teil der App.</p>
       <h2>Schriften</h2>
       <p>Alle unter der <A to="https://openfontlicense.org">SIL Open Font License 1.1</A>: Alegreya (© 2011 The Alegreya Project Authors), Alegreya Sans (© 2013 The Alegreya Sans Project Authors), Grenze Gotisch (© 2020 The Grenze Gotisch Project Authors).</p>
       <h2>Musik</h2>

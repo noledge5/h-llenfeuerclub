@@ -113,4 +113,6 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Der Bildschirm auf dem Tisch wird mit einer Bankkarte ausgemessen statt mit technischen Daten. | Eine Karte ist überall gleich breit und immer zur Hand, die Auflösung eines Fernsehers kennt niemand. |
 | 28.12.2026 | Ein Raster im Kartenbild wird beim Hochladen gesucht und der Rand abgeschnitten. Unsicheres zählt als „kein Raster“. | Ein falsches Raster kostet mehr Zeit als eines von Hand. |
 | 28.12.2026 | Karten aus Dungeondraft kommen mit Wänden, Türen und Lichtern als gewöhnliche Karte an. | Danach gelten Nebel, Sicht und Geheimhaltung wie überall. |
+| 28.12.2026 | Hinter dem Titel läuft ein Film (Burg oder Taverne), die gemalte Zitadelle bleibt wählbar. | Der Film beeindruckt, aber nur die gemalte folgt Uhrzeit, Mond und Wetter der Kampagne. |
+| 28.12.2026 | Die Filme liegen als stumme Schleifen in der App, je etwa 1 MB, und stehen bei wenig Bewegung oder Leistung still. | Der Startbildschirm soll ohne Internet und auf Schulrechnern gehen. |
 | 28.12.2026 | Szenenkarten hängen an der Kampagne und nicht an einer Szene. | Man braucht sie auch zwischen den Szenen, und eine Szene kann ihr Bild und ihre Musik mitgeben. |

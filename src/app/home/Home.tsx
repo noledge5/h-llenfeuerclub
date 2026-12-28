@@ -17,8 +17,10 @@ import Quill from '~icons/game-icons/quill-ink';
 import Plus from '~icons/lucide/plus';
 import Down from '~icons/lucide/chevron-down';
 import Search from '~icons/lucide/search';
+import Landscape from '~icons/lucide/image';
 import Arrange from '~icons/lucide/layout-grid';
 import { AREA_ICONS } from '../areas';
+import { Kulisse, STARTBILDER, type Startbild, useStartbild } from './Kulisse';
 import { Panorama } from './Panorama';
 import { Portals, useCounts } from './Portals';
 import './home.css';
@@ -37,9 +39,20 @@ function whenText(ms: number) {
   return `${date} Uhr${days === 0 ? ', heute' : days === 1 ? ', morgen' : days > 1 ? `, in ${days} Tagen` : ''}`;
 }
 
-function CampaignSwitch({ active }: { active?: Entity<'campaign'> }) {
-  const all = useEntities('campaign', { scope: 'ueberall', filter: (c) => !c.data.archived }), box = useRef<HTMLDetailsElement>(null);
+/** less motion: the switch of the app or the wish of the device */
+function useCalm() { const [m] = useSetting('bewegung', 'system'), q = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []), [sys, setSys] = useState(q.matches); useEffect(() => { const f = () => setSys(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [q]); return m === 'ruhig' || sys; }
+/** a menu that closes with a click elsewhere or Escape */
+function useMenu() {
+  const box = useRef<HTMLDetailsElement>(null);
   useEffect(() => { const f = (e: Event) => { if (!box.current?.contains(e.target as Node) || (e as KeyboardEvent).key === 'Escape') box.current?.removeAttribute('open'); }; addEventListener('pointerdown', f); addEventListener('keydown', f); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', f); }; }, []);
+  return box;
+}
+function Hintergrund({ art, setArt }: { art: Startbild; setArt: (v: Startbild) => void }) {
+  const box = useMenu();
+  return <details className="wechsel bildwahl" ref={box}><summary aria-label="Hintergrund wählen" title="Hintergrund wählen"><Landscape aria-hidden /></summary><div>{STARTBILDER.map((s) => <button type="button" key={s.value} aria-current={s.value === art} onClick={() => { setArt(s.value); box.current?.removeAttribute('open'); }}>{s.label}<small>{s.hint}</small></button>)}</div></details>;
+}
+function CampaignSwitch({ active }: { active?: Entity<'campaign'> }) {
+  const all = useEntities('campaign', { scope: 'ueberall', filter: (c) => !c.data.archived }), box = useMenu();
   if (!all?.length) return null;
   return <details className="wechsel" ref={box}><summary>{active?.name ?? 'Kampagne wählen'}<Down aria-hidden /></summary>
     <div>{all.map((c) => <button type="button" key={c.id} aria-current={c.id === active?.id} onClick={() => { useApp.getState().setCampaign(c.id); box.current?.removeAttribute('open'); }}>{c.name}</button>)}
@@ -59,7 +72,7 @@ export function Home() {
   const cal = useLiveQuery(() => campaignCalendar(campaign), [campaign?.data.calendarId]);
   const place = useEntity(campaign?.data.locationId), cover = useAssetUrl(campaign?.image);
   const sessions = useEntities('session', { scope: 'kampagne', sort: (a, b) => (a.data.date ?? Infinity) - (b.data.date ?? Infinity) });
-  const [quality] = useSetting('leistung', 'hoch'), [editing, setEditing] = useState(false), [busy, setBusy] = useState(false);
+  const [quality] = useSetting('leistung', 'hoch'), [bild, setBild] = useStartbild(), calm = useCalm(), [editing, setEditing] = useState(false), [busy, setBusy] = useState(false);
   const c = campaign?.data, now = useMemo(() => gameDate(c?.time ?? 1440 * 200 + 22 * 60, cal), [c?.time, cal]);
   const live = sessions?.find((s) => s.data.status === 'laeuft'), next = live ?? sessions?.find((s) => s.data.status === 'geplant' && (s.data.date ?? Infinity) > Date.now() - 864e5);
   const has = (id: string) => MODULES.some((m) => m.id === id);
@@ -72,8 +85,8 @@ export function Home() {
 
   return <div className="start">
     <header className="held-buehne">
-      <Panorama daylight={campaign ? now.daylight : 0} moon={campaign ? now.moon : 0.44} weather={c?.weather?.kind ?? 'klar'} scenery={c?.scenery ?? 'glut'} quality={quality} />
-      <div className="held-kopf"><a className="wortmarke" href="#/"><Flame aria-hidden />Höllenfeuerclub</a><span className="fuell" /><CampaignSwitch active={campaign} />
+      {bild !== 'gemalt' ? <Kulisse art={bild} still={quality === 'niedrig' || calm} /> : <Panorama daylight={campaign ? now.daylight : 0} moon={campaign ? now.moon : 0.44} weather={c?.weather?.kind ?? 'klar'} scenery={c?.scenery ?? 'glut'} quality={quality} />}
+      <div className="held-kopf"><a className="wortmarke" href="#/"><Flame aria-hidden />Höllenfeuerclub</a><span className="fuell" />{STARTBILDER.length > 1 && <Hintergrund art={bild} setArt={setBild} />}<CampaignSwitch active={campaign} />
         <button type="button" className="kopf-suche" onClick={() => setSearch(true)}><Search aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button></div>
       {campaign && c ? <div className="held-text">
         {cover && <img className="held-bild" src={cover} alt="" />}
