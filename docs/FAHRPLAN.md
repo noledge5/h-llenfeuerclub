@@ -143,3 +143,9 @@ Bekannte Lücken in den fertigen Modulen:
 | 28.12.2026 | Einsätze ändern die Geldbeutel erst, wenn die Spielleitung am Ende verbucht. Gebucht wird nur bei Helden, alles oder nichts, mit Rückgängig. | Dauerhafte Folgen bestätigt die Spielleitung. Gäste haben in der App keinen Geldbeutel. |
 | 28.12.2026 | Statt eines Trinkspiels gibt es die Höllensuppe. | Die App läuft in einer Schulgruppe. |
 | 28.12.2026 | Das laufende Spiel liegt in den Einstellungen der Kampagne und nicht als Eintrag. | Niemand sucht nach den Würfeln von letzter Woche. In der Sicherung einer einzelnen Kampagne fehlt es deshalb, in der Gesamtsicherung nicht. |
+| 28.12.2026 | Grenzen sind gemalte Felder und keine Linienzüge. Erst die Anzeige macht daraus weiche Grenzen. | Malen, Füllen und Radieren kann jeder, auch mit dem Finger. Eckpunkte verschieben will niemand. |
+| 28.12.2026 | Jeder Zeitstand speichert die ganze Karte und nicht nur die Änderung. | Man kann jeden Stand allein berichtigen oder entfernen, ohne die übrigen zu verschieben. |
+| 28.12.2026 | Geplante Stände treten nicht von selbst ein. Erreicht die Spielzeit sie, fragt die App. | Dauerhafte Folgen bestätigt die Spielleitung. |
+| 28.12.2026 | Ein Reich, das die Gruppe nicht kennt, erscheint bei ihr als freies Land. | Ein Loch mit Fragezeichen wäre schon ein Hinweis. |
+| 28.12.2026 | „Was könnte geschehen?“ schlägt aus Lage, Einfluss und Beziehungen der Fraktionen je einen Zug vor. Es rechnet mit Regeln, ohne Sprachmodell. | Die Welt lebt weiter, und die Spielleitung bleibt die Einzige, die etwas beschließt. |
+| 28.12.2026 | Die Beispielkampagne hat eine eigene Weltkarte mit Silberhaven, Aschbrück und den Südfürsten. | Den Wandel versteht man am schnellsten, wenn schon ein Krieg darin steckt. |

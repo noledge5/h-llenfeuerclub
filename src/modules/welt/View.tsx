@@ -58,7 +58,7 @@ export default function WeltView({ id, query }: ModuleViewProps) {
           : places.length ? <EmptyState icon={Castle} title="Wohin soll es gehen?" action={campaign.data.locationId && places.some((p) => p.id === campaign.data.locationId) ? <LinkButton variant="haupt" href={moduleHref('welt', campaign.data.locationId)}>Zum Aufenthaltsort der Gruppe</LinkButton> : undefined}>Tippe links einen Ort an. Am Griff rechts ziehst Du ihn in einen anderen Ort hinein.</EmptyState>
             : <EmptyState icon={Castle} title="Noch kein Ort auf der Karte" action={<div className="reihe" style={{ justifyContent: 'center' }}><Button variant="haupt" icon={Plus} onClick={() => createPlace('dorf')}>Dorf der ersten Szene</Button><Button icon={Plus} onClick={() => createPlace('kontinent')}>Kontinent</Button></div>}>Baue von innen nach außen: erst das Dorf, in dem alles beginnt, dann die Region darum.</EmptyState>}</ListDetail>
         : view === 'wissen' ? <ListDetail open={!!e || query.has('typ')} width={270} list={<LoreList all={all} type={type} active={e?.id} />}>{e ? <Article key={e.id} e={e} all={all} fresh={query.get('neu') === '1'} /> : <LoreShelf all={all} type={type} />}</ListDetail>
-        : view === 'karte' ? <World all={all} campaign={campaign} focus={focus} />
+        : view === 'karte' ? <World all={all} campaign={campaign} focus={focus} stand={query.get('stand') ?? undefined} />
         : view === 'netz' ? <Network all={all} focus={focus} />
         : view === 'stamm' ? <Family all={all} focus={focus} />
         : view === 'kodex' ? <Codex all={all} />

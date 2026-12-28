@@ -30,7 +30,7 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 1. **Daten** nur über `createEntity / updateEntity / deleteEntity / linkEntities`. Lesen über `useEntity`, `useEntities`, `useCampaign`. Neue Einträge der Kampagne bekommen `campaignId: useCampaignId()`.
 2. **Typen** in `src/core/types.ts` sind der Vertrag zwischen Modulen. Eigene Datentypen im Modul über `declare module '@/core/types' { interface DataMap { … } }`.
 3. **Ereignisse:** Wer etwas tut, meldet es mit `emit(...)`. Wer reagiert, hört mit `on(...)` oder `useBus(...)`. Keine Modul-zu-Modul-Aufrufe, außer über die Fassaden `sound`, `generate`, `roll`, `advanceTime`, `setStage`.
-4. **Geheimnisse:** Was Spielende sehen, geht immer durch `forPlayers()` in `src/core/visibility.ts`. `secret`, versteckte Figuren, Fallen und DM-Notizen verlassen nie das Gerät der Spielleitung. Rätsel gehen nur über `publicPuzzle()` hinaus und Züge nur über `applyMove()` hinein (`src/modules/raetsel/moves.ts`). Kneipenspiele gehen nur über `publicGame()` hinaus (`raetsel/kneipe/tisch.ts`). Läden gehen nur über `publicShop()` hinaus (`handel/public.ts`), Festungen nur über `publicStronghold()` (`festungen/public.ts`). Schiffe gehen nur über `publicShip()` in `src/modules/schiffe/public.ts`: Rumpf und Segel in Vierteln, der Gegner ohne Namen. Die Kulisse für den 3D-Tisch (Räume, Gelände, Möbel) baut nur `sceneryOf()`: Formen ohne Namen und Notizen, und nur für Fenster auf dem Gerät der Spielleitung. Handys bekommen sie nicht.
+4. **Geheimnisse:** Was Spielende sehen, geht immer durch `forPlayers()` in `src/core/visibility.ts`. `secret`, versteckte Figuren, Fallen und DM-Notizen verlassen nie das Gerät der Spielleitung. Rätsel gehen nur über `publicPuzzle()` hinaus und Züge nur über `applyMove()` hinein (`src/modules/raetsel/moves.ts`). Kneipenspiele gehen nur über `publicGame()` hinaus (`raetsel/kneipe/tisch.ts`). Läden gehen nur über `publicShop()` hinaus (`handel/public.ts`), Festungen nur über `publicStronghold()` (`festungen/public.ts`). Die Weltkarte geht nur über `publicWorld()` hinaus (`welt/wandel/oeffentlich.ts`). Schiffe gehen nur über `publicShip()` in `src/modules/schiffe/public.ts`: Rumpf und Segel in Vierteln, der Gegner ohne Namen. Die Kulisse für den 3D-Tisch (Räume, Gelände, Möbel) baut nur `sceneryOf()`: Formen ohne Namen und Notizen, und nur für Fenster auf dem Gerät der Spielleitung. Handys bekommen sie nicht.
    Einträge der Bibliothek nie direkt ändern: Favoriten und Monsterwissen laufen über `setFavorite`, `setFact` und `setMonsterOpen` in `src/core/library.ts`, sonst gelten sie für alle Kampagnen.
 5. **Eingaben:** `TextInput`, `TextArea`, `NumberInput`, `MarkdownEditor` speichern selbst verzögert, direkt an `updateEntity` binden. Kein Speichern-Knopf.
 6. **Aussehen:** nur Bausteine aus `@/ui` und Variablen aus `tokens.css`. Akzent ist immer `var(--bereich)`. Titel in `var(--schrift-titel)`, Vorlesetext auf Pergament (`.vorlesen`). Eigene Klassen mit Modulnamen als Vorsatz. Icons aus `~icons/game-icons/*` (Inhalt) und `~icons/lucide/*` (Bedienung), keine Emojis. Zeigt eine Seite das Porträt eines Charakters, NSC oder Monsters groß, gehört `PortraitButton` in den Rahmen (eigenes Bild). Kleine Bilder nehmen `faceOf()`, neue Marken `tokenImageOf()` aus `src/core/portrait.ts`.
@@ -77,6 +77,16 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - `bot` bekommt nur `view`, nie den Spielstand.
 - `tisch.ts` hält den einen Tisch einer Kampagne (`kneipe:<Kampagne>` in `db.kv`). Hinaus geht es nur über `publicGame()`, hinein nur über `playMove()`. Beamer und Handys zeigen dasselbe `GameBoard`, die Bühne steht dabei auf `mode: 'spiel'`.
 - `uhr.ts` spielt für die Gäste und beendet Pausen, solange der Tisch „von selbst“ läuft. Der Zähler `n` sorgt dafür, dass zwei Fenster keinen Zug doppelt spielen. Fenster der Spielenden rühren den Tisch nie an.
+
+## Weltkarte im Wandel
+
+- Alles liegt an der Weltkarte in `data.macht` (`welt/wandel/grenzen.ts`): ein Raster von 240 Feldern Breite, die Reiche und die Stände. Ein `Stand` ist ein kompletter Grenzverlauf ab einem Zeitpunkt, gepackt als Text. Heute gilt der letzte Stand ohne `geplant`, dessen Zeit erreicht ist.
+- Name, Wappen und Bekanntheit eines Reichs kommen über `realmInfo()` live vom Reich oder der Fraktion dahinter.
+- Wann es einen Ort gab, steht in `data.seit`, sein Zustand zu einer Zeit in `data.stateLog`. Beides liest `placeAt()`.
+- Geändert wird nur über `welt/wandel/taten.ts`. `change()` merkt sich die Schritte für Rückgängig.
+- `Grenzen.tsx` zeichnet die Ebene und lässt Grenzen wandern. Spielleitung, Beamer und Handys nutzen dieselbe Zeichnung, Spielende über `Weltschau`.
+- Die Bühne steht dabei auf `mode: 'welt'` mit `welt: { mapId, stand }`. `stage.mapId` bleibt die Karte des Spieltischs.
+- `publicWorld()` gibt nur geschehene, nicht geheime Stände heraus. Unbekannte Reiche werden aus dem Raster geschnitten und sehen aus wie freies Land.
 
 ## Eigene Regeln
 

@@ -20,6 +20,7 @@ import { useKlang } from '@/modules/klang/engine';
 import { laufenderKampf } from './lokal';
 import { heroBid, wish } from '@/modules/handel/aktionen';
 import { playPuzzle } from '@/modules/raetsel/store';
+import { ladeWelt } from '@/modules/welt/wandel/oeffentlich';
 import { loadTable, playMove, type Table } from '@/modules/raetsel/kneipe/tisch';
 import { zieheMit } from '@/core/gestalt';
 import { wildFrei, wildGrenzen, wildNein } from '@/modules/charaktere/gestaltRegeln';
@@ -77,7 +78,7 @@ async function sammle(): Promise<Quelle | null> {
     db.entities.where('campaignId').equals(cid).toArray() as Promise<Entity<any>[]>, openMonsters(cid), db.entities.get(cid), stage.entityId ? db.entities.get(stage.entityId) : undefined, stage.mode === 'karte' && stage.mapId ? db.entities.get(stage.mapId) : undefined,
     laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}), stage.mode === 'spiel' ? loadTable(runde.campaignId) : null,
   ]);
-  const entities: Entity<any>[] = [...own, ...monsters];
+  const entities: Entity<any>[] = [...own, ...monsters], welt = stage.mode === 'welt' ? await ladeWelt(stage.welt?.mapId, campaign as Entity<'campaign'> | undefined, own) : null;
   const all = entities.filter((e) => e.kind === 'character' && !e.deletedAt), party: Id[] = campaign?.data.party ?? [], characters = party.length ? all.filter((c) => party.includes(c.id)) : all;
   // goods on the counter come from the library: without them the price lacks its category and an unidentified thing would show its real name
   const itemIds = [...new Set([...characters.flatMap((c) => c.data.inventory ?? []), ...((stageEntity?.kind === 'shop' && (stageEntity as Entity<any>).data.stock) || [])].map((i: any) => i.itemId).filter(Boolean))] as Id[];
@@ -93,7 +94,7 @@ async function sammle(): Promise<Quelle | null> {
     if (pic) bilder.set(x.id, pic);
   }
   const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;
-  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, spiel, wesen };
+  return { fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, spiel, welt, wesen };
 }
 
 // ------------------------------------------------------------------ picture of the map with the darkness baked in

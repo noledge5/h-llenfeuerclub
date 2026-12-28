@@ -13,6 +13,7 @@ import { publicShip } from '@/modules/schiffe/public';
 import { publicShop } from '@/modules/handel/public';
 import { publicPuzzle } from '@/modules/raetsel/moves';
 import { publicGame, type Table } from '@/modules/raetsel/kneipe/tisch';
+import { publicWorld, type Weltquelle } from '@/modules/welt/wandel/oeffentlich';
 import { reichweite } from './bewegung';
 import type { FernQuelle } from './fern';
 import { lesbar } from './sync';
@@ -27,6 +28,8 @@ export interface Quelle {
   bilder: Map<Id, Id>;
   /** the tavern game, only while it is on the stage */
   spiel?: Table | null;
+  /** the political map, only while it is on the stage */
+  welt?: Weltquelle | null;
   /** monster entries: known shapes of the heroes, stat blocks of companions */
   wesen?: Map<Id, Entity<any>>;
   /** picture of the map with the fog baked in */
@@ -73,7 +76,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
   const clean = (e: Entity<any>): Entity<any> => ({ ...e, updatedAt: e.createdAt, campaignId: null, source: undefined });
   const see = (e: Entity<any>): Entity<any> | null => { const p = forPlayers(e, cid, itemOf); return p && clean(handoutFuer(p, sprachen)); };
 
-  const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), puzzle: publicPuzzle(q.stageEntity), game: publicGame(q.stage.mode === 'spiel' ? q.spiel : null, cid), ...ortFuer(q.stageEntity, q.campaign, (x) => q.items.get(x) ?? q.entities.find((e) => e.id === x)), roll: q.roll });
+  const buehne = stageForPlayers(q.stage, { campaign: q.campaign, entity: q.stageEntity, combat: combatForPlayers(q.combat), puzzle: publicPuzzle(q.stageEntity), game: publicGame(q.stage.mode === 'spiel' ? q.spiel : null, cid), world: q.stage.mode === 'welt' ? publicWorld(q.welt, q.stage.welt?.stand, cid) : null, ...ortFuer(q.stageEntity, q.campaign, (x) => q.items.get(x) ?? q.entities.find((e) => e.id === x)), roll: q.roll });
   if (buehne.handout) { const { mapId: _, ...h } = handoutFuer({ kind: 'handout', data: buehne.handout } as Entity<any>, sprachen).data; buehne.handout = h; }
   if (buehne.person) buehne.person = clean(buehne.person);
 

@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import type { ModuleManifest } from '@/core/registry';
+import { bootWandel } from './wandel/taten';
 import Book from '~icons/game-icons/world';
 import Marker from '~icons/game-icons/position-marker';
 import Quill from '~icons/game-icons/quill-ink';
@@ -11,6 +12,7 @@ const go = (view: string) => () => { location.hash = `#/m/welt?ansicht=${view}`;
 export default {
   id: 'welt', area: 'welt', order: 10, title: 'Weltenbuch', tagline: 'Orte, Götter, Reiche, Legenden', icon: Book, phase: 2, status: 'bereit',
   view: () => import('./View'),
+  boot: bootWandel,
   kinds: ['place', 'lore', 'note'], counts: ['place', 'lore'],
   widgets: [
     { id: 'ort', title: 'Wo die Gruppe ist', icon: Marker, w: 4, h: 3, component: lazy(() => import('./WidgetOrt')) },

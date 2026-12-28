@@ -302,3 +302,20 @@ export function rollForPlayers(r: { id: string; expr: string; total: number; lab
   if (r.secret) return null;
   return { id: r.id, expr: r.expr, total: r.total, label: r.label, by: r.by, crit: r.crit, dice: r.dice.slice(0, 40).map((d) => ({ sides: d.sides, value: d.value, dropped: d.dropped })), characterId: r.characterId, at };
 }
+
+// ------------------------------------------------------------------ the world through the ages
+/** The political map at one moment. `cells` is the packed raster of owners. */
+export interface PublicWorld {
+  id: Id; w: number; h: number; image?: Id | null; color?: string; gw: number; gh: number; cells: string;
+  realms: { k: number; name: string; color: string; arms?: Record<string, any>; image?: Id | null }[];
+  pins: { id: Id; x: number; y: number; name: string; type: string; state?: string }[];
+  /** where the group is, today only */
+  party?: { x: number; y: number } | null;
+  stand: { id: Id; name: string; text?: string; date: string };
+}
+/** Field by field. The caller has already left out realms and places nobody knows. */
+export const worldForPlayers = (m: Entity<any>, x: Pick<PublicWorld, 'gw' | 'gh' | 'cells' | 'realms' | 'pins' | 'party' | 'stand'>): PublicWorld => ({
+  id: m.id, w: m.data.w, h: m.data.h, image: m.data.background?.assetId, color: m.data.background?.color, gw: x.gw, gh: x.gh, cells: x.cells,
+  realms: x.realms.map((r) => pick(r, ['k', 'name', 'color', 'arms', 'image']) as PublicWorld['realms'][number]), pins: x.pins.map((p) => pick(p, ['id', 'x', 'y', 'name', 'type', 'state']) as PublicWorld['pins'][number]),
+  party: x.party ? { x: x.party.x, y: x.party.y } : null, stand: pick(x.stand, ['id', 'name', 'text', 'date']) as PublicWorld['stand'],
+});

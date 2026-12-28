@@ -1,3 +1,5 @@
+import { DEFAULT_CALENDAR } from '@/core/clock';
+import { pack, unpack } from '@/modules/welt/wandel/grenzen';
 import { describe, expect, it } from 'vitest';
 import { draftEntity } from '@/core/db';
 import { openTable } from '@/modules/raetsel/kneipe/tisch';
@@ -97,6 +99,18 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     const platz = (id: string, entityId?: string) => ({ id, name: id, entityId, auto: !entityId, mut: '2' as const, bonus: 4242, guard: 9999 }), t = openTable({ campaignId: 'c', game: 'becher', seats: [platz('a', 'mira'), platz('b', 'tarek'), platz('w')], stake: { gold: 2, text: '' } }); t.s.dice = { a: [1, 1, 2], b: [7331], w: [9999] };
     const g = teileFuer('p1', quelle({ mode: 'spiel' }, { spiel: t })).buehne.game!; expect(g.me).toBe('a'); expect(g.board.mine).toEqual([1, 1, 2]); expect(g.board.counts).toEqual({ a: 3, b: 1, w: 1 }); expect(JSON.stringify(g)).not.toMatch(/7331|9999|4242/);
     expect(teileFuer('p3', quelle({ mode: 'spiel' }, { spiel: t })).buehne.game).toMatchObject({ me: null, board: { mine: null } }); expect(teileFuer('p1', quelle({ mode: 'titel' }, { spiel: t })).buehne.game).toBeUndefined();
+  });
+  it('die Weltkarte zeigt nur, was geschehen und bekannt ist', () => {
+    const gw = 24, gh = 24, raster = (f: (x: number) => number) => pack(Uint8Array.from({ length: gw * gh }, (_, i) => f(i % gw))), pin = (x: number) => ({ mapId: 'land', x, y: 5 });
+    const e = (kind: Kind, id: string, visibility: 'dm' | 'players', data: any) => ({ ...entities[0], id, kind, name: visibility === 'dm' ? `${X} ${id}` : id, visibility, knownBy: id === 'versteck' ? ['mira'] : undefined, summary: X, body: X, secret: X, deletedAt: null, data }) as any;
+    const map = e('map', 'land', 'dm', { type: 'welt', w: 10, h: 10, background: { assetId: 'k-welt' }, macht: { gw, gh, wasser: [4242, 1], realms: [{ k: 1, name: 'Alt', color: '#112233', placeId: 'reich', factionId: 'krone' }, { k: 2, name: `${X} Kult`, color: '#223344', factionId: 'kult' }], staende: [
+      { id: 'frueher', at: 100, name: 'Früher', text: 'Damals', cells: raster((x) => (x < 12 ? 1 : 2)) }, { id: 'stumm', at: 200, name: X, geheim: true, cells: raster(() => 1) }, { id: 'jetzt', at: 300, name: 'Jetzt', cells: raster(() => 1), eventId: X }, { id: 'plan', at: 350, name: X, geplant: true, cells: raster(() => 2) }, { id: 'morgen', at: 9000, name: X, cells: raster(() => 2) }] } });
+    const welt = { map, campaign: { ...campaign, data: { ...campaign.data, time: 400, locationId: 'dorf' } } as any, cal: DEFAULT_CALENDAR, entities: [map, e('place', 'reich', 'players', { type: 'reich' }), e('faction', 'krone', 'dm', { type: 'Haus' }), e('faction', 'kult', 'dm', {}), e('place', 'dorf', 'players', { type: 'dorf', pin: pin(1), seit: 250, state: 'bedroht', trade: X }), e('place', 'versteck', 'dm', { type: 'geheim', pin: pin(3) }), e('place', 'gruft', 'dm', { type: 'dungeon', pin: pin(4) })] };
+    const zeig = (id: string, stand: string) => { const t = teileFuer(id, quelle({ mode: 'welt', welt: { mapId: 'land', stand } }, { welt })); expect(JSON.stringify(t.buehne.world ?? '')).not.toMatch(/9999|4242|eventId|wasser/); return t; };
+    const alt = zeig('p3', 'frueher').buehne.world!; expect(alt.realms).toEqual([{ k: 1, name: 'reich', color: '#112233', arms: expect.any(Object), image: undefined }]); expect(new Set(unpack(alt.cells, { gw, gh }))).toEqual(new Set([1, 0])); expect(alt.pins).toEqual([]); expect(alt.party).toBeNull(); expect(alt.stand).toMatchObject({ name: 'Früher', text: 'Damals' }); expect(JSON.stringify(alt)).not.toContain(X);
+    const neu = zeig('p3', 'jetzt'); expect(neu.buehne.world!.pins).toEqual([{ id: 'dorf', x: 1, y: 5, name: 'dorf', type: 'dorf', state: 'bedroht' }]); expect(neu.buehne.world!.party).toEqual({ x: 1, y: 5 }); expect(neu.buehne.world!.stand.date).toBe('Heute'); expect(bilderIn(neu).has('k-welt')).toBe(true); expect(JSON.stringify(neu.buehne.world)).not.toContain(X);
+    expect(zeig('p1', 'jetzt').buehne.world!.pins.map((p) => p.id)).toEqual(['dorf', 'versteck']);
+    for (const s of ['stumm', 'plan', 'morgen', 'gibtsnicht']) expect(zeig('p1', s).buehne.world).toBeUndefined(); expect(teileFuer('p1', quelle({ mode: 'titel', welt: { mapId: 'land', stand: 'jetzt' } }, { welt })).buehne.world).toBeUndefined();
   });
   it('ein Kampf-Replay verrät seinen Namen nicht', () => {
     const v = teileFuer('p1', quelle({ mode: 'replay', replay: { id: 'k', steuer: { ms: 0, at: 0, an: true, tempo: 1 } } })).buehne; expect(v.title).toBe('Der Kampf, noch einmal'); expect(v.replay?.id).toBe('k');

@@ -1,22 +1,26 @@
 /** Draws an old engraved map (coast, water lines, mountains, woods, rivers) from a seed. Same seed, same world. */
 function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function noise2(seed: number) {
+export function noise2(seed: number) {
   const h = (x: number, y: number) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const s = (t: number) => t * t * (3 - 2 * t);
   const base = (x: number, y: number) => { const xi = Math.floor(x), yi = Math.floor(y), u = s(x - xi), v = s(y - yi); return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   return (x: number, y: number, oct = 5) => { let a = 0.5, sum = 0, f = 1; for (let i = 0; i < oct; i++) { sum += a * base(x * f + i * 17.3, y * f - i * 9.1); a *= 0.5; f *= 2.03; } return sum; };
 }
 export interface WorldArt { w: number; h: number; seed: number; /** 0.42 much sea … 0.58 much land */ land?: number; rose?: boolean; dense?: number }
-export function drawWorld(canvas: HTMLCanvasElement | OffscreenCanvas, o: WorldArt) {
-  const { w, h, seed } = o; canvas.width = w; canvas.height = h;
-  const c = (canvas as HTMLCanvasElement).getContext('2d')!, fbm = noise2(seed), wet = noise2(seed + 99), rand = rng(seed);
+/** Height of the ground: above 0 is land. In pixels of the picture. */
+export function groundOf(o: WorldArt): (px: number, py: number) => number {
+  const { w, h, seed } = o, fbm = noise2(seed);
   const gw = 260, gh = Math.max(2, Math.round((gw * h) / w)), g = new Float32Array((gw + 1) * (gh + 1)), aspect = h / w, sea = 1 - (o.land ?? 0.5);
   for (let y = 0; y <= gh; y++) for (let x = 0; x <= gw; x++) {
     const u = x / gw, v = y / gh, edge = Math.min(u, 1 - u, v, 1 - v), warp = fbm(u * 3 + 40, v * 3 * aspect + 7, 3) * 0.55;
     g[y * (gw + 1) + x] = fbm(u * 4.4 + warp, v * 4.4 * aspect + warp, 5) - Math.max(0, 0.09 - edge) * 2.4;
   }
   const sorted = Float32Array.from(g).sort(), level = sorted[Math.floor(sorted.length * sea)];
-  const at = (px: number, py: number) => { const x = Math.max(0, Math.min(gw - 0.001, (px / w) * gw)), y = Math.max(0, Math.min(gh - 0.001, (py / h) * gh)), xi = x | 0, yi = y | 0, u = x - xi, v = y - yi, r = gw + 1; return (g[yi * r + xi] * (1 - u) + g[yi * r + xi + 1] * u) * (1 - v) + (g[(yi + 1) * r + xi] * (1 - u) + g[(yi + 1) * r + xi + 1] * u) * v - level; };
+  return (px: number, py: number) => { const x = Math.max(0, Math.min(gw - 0.001, (px / w) * gw)), y = Math.max(0, Math.min(gh - 0.001, (py / h) * gh)), xi = x | 0, yi = y | 0, u = x - xi, v = y - yi, r = gw + 1; return (g[yi * r + xi] * (1 - u) + g[yi * r + xi + 1] * u) * (1 - v) + (g[(yi + 1) * r + xi] * (1 - u) + g[(yi + 1) * r + xi + 1] * u) * v - level; };
+}
+export function drawWorld(canvas: HTMLCanvasElement | OffscreenCanvas, o: WorldArt) {
+  const { w, h, seed } = o; canvas.width = w; canvas.height = h;
+  const c = (canvas as HTMLCanvasElement).getContext('2d')!, wet = noise2(seed + 99), rand = rng(seed), at = groundOf(o);
   const img = c.createImageData(w, h), d = img.data;
   let row = new Float32Array(w + 1), next = new Float32Array(w + 1); for (let x = 0; x <= w; x++) row[x] = at(x, 0);
   for (let y = 0; y < h; y++) {
@@ -51,3 +55,5 @@ export function drawWorld(canvas: HTMLCanvasElement | OffscreenCanvas, o: WorldA
     c.fillStyle = ink(0.95); c.font = `600 ${22 * s}px 'Grenze Gotisch Variable', serif`; c.textAlign = 'center'; c.fillText('N', cx, cy - R - 7 * s);
   }
 }
+/** Land of such a world as a raster, without painting it. */
+export function landOf(o: WorldArt, gw: number, gh: number): Uint8Array { const at = groundOf(o), out = new Uint8Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) out[y * gw + x] = at(((x + 0.5) / gw) * o.w, ((y + 0.5) / gh) * o.h) > 0 ? 1 : 0; return out; }

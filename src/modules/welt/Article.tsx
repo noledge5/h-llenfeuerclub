@@ -21,6 +21,7 @@ import Net from '~icons/game-icons/spider-web';
 import MapIcon from '~icons/game-icons/treasure-map';
 import Marker from '~icons/game-icons/position-marker';
 import FamilyIcon from '~icons/game-icons/family-tree';
+import { OrtsHerrschaft } from './wandel/Lage';
 import { createPlace, moveParty, removeEntry, setPlaceState, viewHref } from './actions';
 import { iconOf } from './icons';
 import { ancestors, canMove, descendants, type FieldDef, LORE_TYPES, loreType, PLACE_TYPES, placeType, STATES, stateInfo, type StateLog, thousands, wordList } from './model';
@@ -58,7 +59,7 @@ export function Visibility({ e, characters }: { e: Entity<any>; characters: Enti
 
 function StateBox({ e, now, date }: { e: Entity<any>; now: number; date: (t: number) => string }) {
   const [open, setOpen] = useState(false), [state, setState] = useState(''), [text, setText] = useState('');
-  const st = stateInfo(e.data.state), log: StateLog[] = [...(e.data.stateLog ?? [])].reverse();
+  const st = stateInfo(e.data.state), log: StateLog[] = [...(e.data.stateLog ?? [])].sort((a: StateLog, b: StateLog) => a.at - b.at).reverse();
   return <section className="welt-kasten"><h4>Zustand</h4>
     <div className="reihe">{st ? <Chip color={st.color}>{st.name}</Chip> : <span className="leise">Nicht festgelegt</span>}<Button size="klein" className="rechts" onClick={() => { setOpen(!open); setState(e.data.state ?? 'friedlich'); }}>{open ? 'Abbrechen' : 'Ändern'}</Button></div>
     {open && <div className="stapel" style={{ '--s': '8px' } as any}><div className="welt-zustaende">{STATES.map((s) => <button type="button" key={s.id} aria-pressed={state === s.id} style={{ '--m': s.color } as any} onClick={() => setState(s.id)}>{s.name}</button>)}</div>
@@ -149,6 +150,7 @@ export function Article({ e, all, fresh }: { e: Entity<any>; all: Entity<any>[];
       {edit && <section className="welt-kasten"><h4>Titelbild</h4><ImagePicker value={e.image} onChange={(image) => updateEntity(e.id, { image })} height={150} /></section>}
       <section className="welt-kasten"><h4>Wer kennt das?</h4><Visibility e={e} characters={chars} /></section>
       {isPlace && <StateBox e={e} now={now} date={date} />}
+      {isPlace && <OrtsHerrschaft place={e} />}
       {(edit || !!e.links.length) && <section className="welt-kasten"><h4>Verknüpft mit</h4>
         {e.links.map((l) => <div key={l.to + l.rel} className="reihe"><EntityChip id={l.to} fallback="gelöscht" /><span className="leise">{l.rel}</span>{edit && <IconButton className="rechts" size="klein" icon={Close} label="Verknüpfung lösen" onClick={() => unlinkEntities(e.id, l.to, l.rel)} />}</div>)}
         {edit && <><input className="eingabe" aria-label="Art der Verbindung" placeholder="Art, z. B. verbündet, beliefert" value={rel} onChange={(x) => setRel(x.target.value)} /><EntityPicker kind={['place', 'lore', 'npc', 'faction', 'quest', 'event', 'item', 'monster']} exclude={[e.id]} value={null} placeholder="Eintrag suchen und verknüpfen" onChange={(id) => { if (id) { void linkEntities(e.id, id, rel.trim() || 'verbunden'); setRel(''); } }} /></>}

@@ -21,6 +21,7 @@ import Back from '~icons/lucide/arrow-left';
 import Close from '~icons/lucide/x';
 import Trash from '~icons/lucide/trash-2';
 import Brush from '~icons/lucide/sliders-horizontal';
+import { Herrschaft } from '@/modules/welt/wandel/Lage';
 import { Line } from '../personen/parts';
 import { Portrait } from '../personen/Portrait';
 import '../personen/personen.css';
@@ -85,6 +86,7 @@ function Detail({ id }: { id: Id }) {
           <ul className="personen-zettel">{(d.history ?? []).slice(0, 40).map((h: any) => <li key={h.id}><span className={h.delta ? (h.delta > 0 ? 'gut' : 'schlecht') : ''}>{h.delta ? signed(h.delta) : '·'}</span><div>{h.text}<small>{formatDate(h.time)}</small></div></li>)}</ul></section>
       </div>
       <div className="stapel" style={{ '--s': '20px' } as any}>
+        <Herrschaft id={id} />
         <section className="personen-block"><h3><Crown aria-hidden />Macht</h3><div className="fraktionen-macht"><div className="feld"><span>Anführung</span><EntityPicker kind="npc" value={d.leaderId} onChange={(leaderId) => { set({ leaderId }); if (leaderId) void updateEntity<'npc'>(leaderId, (e) => { e.data.factionId ??= id; }); }} /></div><div className="feld"><span>Sitz</span><EntityPicker kind="place" value={d.seatId} onChange={(seatId) => set({ seatId })} /></div></div>
           <Influence value={d.influence ?? 0} color={factionColor(f)} onChange={(influence) => set({ influence })} /></section>
         <section className="personen-block"><h3><People aria-hidden />Mitglieder</h3>{!!people.length && <div className="fraktionen-leute">{people.slice(0, 24).map((p) => <a key={p.id} href={moduleHref('personen', p.id)}><Portrait entity={p} size={64} color={factionColor(f)} /><b>{p.name}</b><small>{p.id === d.leaderId ? 'Anführung' : p.data.job}</small></a>)}</div>}

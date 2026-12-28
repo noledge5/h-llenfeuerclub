@@ -39,6 +39,8 @@ import { rechteVon, zaehle } from './projektion';
 import { qrPath } from './qr';
 import { type ChatMsg, RECHTE_TEXT, type Runde, type Teilnehmer } from './typen';
 import { aendereRunde, beendeRunde, beitrittsAdresse, fernAdresse, gibZettel, rufeAlle, schreibe, starteRunde, useNetz, verbergeFern, wirfRaus, zeigeFern } from './verwaltung';
+import Globe from '~icons/game-icons/globe';
+import { zeigeWelt } from '@/modules/welt/wandel/taten';
 import './spieler.css';
 
 const zeige = (p: Partial<StageState>) => setStage({ entityId: null, assetId: null, title: undefined, text: undefined, camera: null, ...p });
@@ -69,6 +71,7 @@ function Regie() {
       <Button icon={Shop} pressed={m === 'laden'} onClick={() => setWahl('laden')}>Laden</Button>
       <Button icon={Castle} pressed={m === 'festung'} onClick={() => setWahl('festung')}>Festung</Button>
       <Button icon={Galleon} pressed={m === 'schiff'} onClick={() => setWahl('schiff')}>Schiff</Button>
+      <Button icon={Globe} pressed={m === 'welt'} onClick={() => void (async () => { if (!(await zeigeWelt(campaignId))) navigate('m/welt?ansicht=karte'); })()}>Weltkarte</Button>
       <Button icon={Pause} pressed={m === 'pause'} onClick={() => void zeige({ mode: 'pause' })}>Pause</Button>
       <Button icon={Black} pressed={m === 'schwarz'} onClick={() => void zeige({ mode: 'schwarz' })}>Schwarz</Button>
     </div>
