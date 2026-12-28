@@ -61,7 +61,7 @@ Bekannte Lücken in den fertigen Modulen:
 
 ## Was von dir nötig ist, bevor es gebaut werden kann
 
-- **KI-Assistent (12):** ein Zugang zu einem Sprachmodell und eine Entscheidung über Kosten und Datenschutz, gerade in der Schulgruppe.
+- **KI-Assistent (12):** ein Zugang zu einem Sprachmodell und eine Entscheidung über Kosten und Datenschutz, gerade in der Schulgruppe. Vorschlag und Kosten stehen in [KI-ASSISTENT.md](KI-ASSISTENT.md).
 - **Mitschneiden von Gesprächen (26):** nur mit Zustimmung aller Beteiligten, bei Minderjährigen auch der Eltern. Deshalb bewusst ganz hinten.
 - **Online spielen über das Internet (27):** ein Ort, an dem der kleine Server läuft. Im selben WLAN geht es ohne.
 - **Offizielle Bücher (12):** Die App liefert nur freie Regeln aus dem SRD mit. Eigene Inhalte trägst du selbst ein.
