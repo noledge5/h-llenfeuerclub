@@ -1,6 +1,7 @@
 import { rettungIn } from '@/core/gestalt';
 import { mod } from '@/core/rules';
-import type { Ability, Action, Combatant, Entity, ItemData, SpellData, StatBlock } from '@/core/types';
+import type { Ability, Action, Combatant, Entity, SpellData, StatBlock } from '@/core/types';
+import { deriveCharacter, itemOf } from '@/modules/charaktere/regeln';
 
 export type Quelle = 'aktion' | 'bonus' | 'reaktion' | 'legendaer';
 export interface Zeile { a: Action; quelle: Quelle; spellId?: string; cost?: number }
@@ -11,20 +12,16 @@ export function ausWerten(d: Partial<StatBlock>): Zeile[] {
     ...(d.legendary?.actions ?? []).map((a) => ({ a, quelle: 'legendaer' as const, cost: (a as any).cost ?? Number(/kostet (\d)/i.exec(a.name)?.[1] ?? 1) })),
   ];
 }
-const mitPlus = (dice: string, n: number) => (n ? `${dice}${n > 0 ? '+' : ''}${n}` : dice);
 /** Attacks of a character: equipped weapons and prepared spells with numbers. */
 export function ausBogen(e: Entity<'character'>, items: Entity<'item'>[], spells: Entity<'spell'>[]): Zeile[] {
   const d = e.data, pb = d.derived?.pb ?? 2, out: Zeile[] = [];
   const m = (a: Ability) => mod(d.abilities?.[a] ?? 10);
-  for (const i of d.inventory ?? []) {
-    const w = (items.find((x) => x.id === i.itemId)?.data as ItemData | undefined)?.weapon;
-    if (!w || (!i.equipped && !/haupthand|nebenhand|beidhaendig/.test(i.slot ?? ''))) continue;
-    const finesse = w.properties?.some((p) => /finesse/i.test(p));
-    const b = w.ability ? m(w.ability) : w.ranged ? m('dex') : finesse ? Math.max(m('str'), m('dex')) : m('str');
-    const extra = Number((items.find((x) => x.id === i.itemId)?.data as ItemData).bonus?.attack ?? 0), dm = Number((items.find((x) => x.id === i.itemId)?.data as ItemData).bonus?.damage ?? 0);
-    out.push({ quelle: 'aktion', a: { name: i.name, text: w.properties?.join(', ') ?? '', attack: { bonus: b + pb + extra, kind: w.ranged ? 'fern' : 'nah', range: w.range }, damage: [{ dice: mitPlus(w.damage, b + dm), type: w.type }] } });
+  // the sheet does the sums, so the same weapon has the same numbers here, on the sheet and on the phone
+  const map = new Map(items.map((x) => [x.id, x]));
+  for (const x of deriveCharacter(e, map).attacks) {
+    const i = (d.inventory ?? []).find((y) => y.id === x.id), w = i && itemOf(i, map)?.weapon;
+    out.push({ quelle: 'aktion', a: { name: x.name, text: w ? w.properties?.join(', ') ?? '' : 'Faust, Tritt oder Kopfstoß.', attack: { bonus: x.bonus, kind: w?.ranged ? 'fern' : 'nah', range: w?.range }, damage: [{ dice: x.damage, type: x.type ?? 'wucht' }] } });
   }
-  out.push({ quelle: 'aktion', a: { name: 'Waffenloser Schlag', text: 'Faust, Tritt oder Kopfstoß.', attack: { bonus: m('str') + pb, kind: 'nah' }, damage: [{ dice: String(Math.max(1, 1 + m('str'))), type: 'wucht' }] } });
   for (const z of d.spells ?? []) {
     const sp = spells.find((x) => x.id === z.spellId), s = sp?.data as SpellData | undefined;
     if (!s || (!s.damage?.length && !s.save && !s.attack) || (s.level > 0 && z.prepared === false)) continue;

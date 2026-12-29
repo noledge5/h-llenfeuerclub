@@ -166,3 +166,12 @@ Bekannte Lücken in den fertigen Modulen:
 | 29.12.2026 | Der Ring für Trefferpunkte erscheint erst, wenn jemand verletzt, gewählt oder am Zug ist. | Lauter grüne Ringe machten Freund und Feind gleich. Jetzt sieht man die Seite und wer verletzt ist. |
 | 29.12.2026 | „Ganze Karte“ passt zwischen die Leisten, am Beamer unter die Reihenfolge. Die Karte wird dafür etwas kleiner. | Der obere und untere Rand waren immer verdeckt. |
 | 29.12.2026 | Unter 1240 Pixeln Breite ist am Spieltisch nur eine Seitenleiste offen, zuerst die mit den Figuren. | Mit beiden Leisten blieb auf dem Tablet eine Karte von Briefmarkengröße, und der Kampfknopf war verdeckt. |
+| 29.12.2026 | Spielende greifen am Handy an und zaubern: Ziel antippen, das Gerät der Spielleitung würfelt, ein Kärtchen fragt nach. Schaden gilt erst nach dem Ja, mit einem Tipp ist alles zurückgenommen, auch der Zauberplatz. | Wer am Zug ist, soll selbst handeln. Das letzte Wort behält die Spielleitung, auch gegen die Rechnung der App. |
+| 29.12.2026 | Das Kärtchen liegt über jeder Seite, nicht nur im Kampf. | Die Spielleitung ist im Kampf oft am Spieltisch, im Schirm oder in den Handouts. |
+| 29.12.2026 | Das Handy erfährt „Treffer“ oder „Daneben“ erst nach der Entscheidung, Rüstungsklasse und Rettungswurf nie. | Sonst verrät die Vermutung der App die Werte des Gegners, und eine Korrektur wirkt wie Willkür. |
+| 29.12.2026 | Neues Recht „kämpfen“ je Person. Ohne das Recht bleiben Bogen und Würfel. | Jede Automatik ist abschaltbar. |
+| 29.12.2026 | „Handys würfeln lassen“ fragt nur die Handys, deren Figur noch keinen Wert hat. | Wer analog würfelt, trägt weiter selbst ein. |
+| 29.12.2026 | Der Bogen am Handy hat fünf Teile statt einer langen Seite, der Kampf steht vorn. Name, Trefferpunkte, Würfel und der eigene Zug bleiben immer sichtbar. | Vorher waren es 2300 Pixel zum Rollen, und niemand sah, wer dran ist. |
+| 29.12.2026 | Zurück am Handy schließt erst, was offen ist, und fragt vor dem Verlassen der Runde nach. | Ein Wisch vom Rand warf Leute mitten im Kampf hinaus. |
+| 29.12.2026 | Schaden vom Handy zieht laufende Kämpfe und Figuren sofort nach, egal auf welcher Seite die Spielleitung ist. | Bisher merkte es der Kampf erst, wenn die Kampfansicht offen war. |
+| 29.12.2026 | Der Kampf nimmt Angriffswerte vom Bogen statt selbst zu rechnen. | Derselbe Dolch hatte auf dem Bogen +3 und im Kampf +1. |

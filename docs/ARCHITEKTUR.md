@@ -110,6 +110,10 @@ Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Ei
 - Die Fernbedienung (`spieler/fern.ts`, `fernTaten.ts`, `Fern.tsx`) tritt der Runde wie ein Handy bei. Erst mit dem einmaligen Schlüssel `Runde.fernKey` wird der Teilnehmer `fern` und bekommt die Teile `fern` und `fernwerte`. Alle anderen bekommen dort immer `null`, das überschreibt auch, was der Server noch aufbewahrt. Wünsche mit `a: 'f'` gelten nur von ihr.
 - Szenenkarten (`spieler/auftritt.ts`) stehen in `data.auftritte` der Kampagne. Wer mit `setStage` einen anderen Modus zeigt, beendet die Karte von selbst.
 - Karten in echter Größe (`spieler/tischmass.ts`) sind eine Einstellung dieses Browsers, keine Eigenschaft der Karte.
+- Das Handy der Spielenden ist `spieler/Geraet.tsx` (Rahmen, Zugband) mit den Seiten in `spieler/handy/`. Es kennt nur die Teile aus `teileFuer()` und schickt Wünsche, die `verwaltung.ts` prüft.
+- Taten vom Handy: `tat.ts` ist rein (Zauber, Gepäck, Ziele, Entfernung, was das Handy erfährt), `taten.ts` läuft bei der Spielleitung. `tuTat()` würfelt und legt einen `Antrag` in die Einstellung `spieler:antraege`, `Antraege.tsx` fragt nach, erst `bestaetige()` ändert Trefferpunkte. Zielen lässt sich nur auf das, was die letzte Projektion dieser Person gezeigt hat.
+- `ziehNach(heldId)` bringt eine Änderung am Bogen in laufende Kämpfe und auf die Figuren. Wer Bögen außerhalb der Kampfansicht ändert, ruft es danach auf.
+- `useZurueck(offen, zu)` in `spieler/handy/zurueck.ts` gibt jedem offenen Blatt einen Schritt für die Zurück-Taste.
 - `core/gitter.ts` findet Raster in Bildern, `spieltisch/fremdkarte.ts` liest Dateien im Format Universal VTT. Beides steckt in `mapFromPicture`.
 
 ## Prüfen

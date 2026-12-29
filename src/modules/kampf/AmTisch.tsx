@@ -8,13 +8,13 @@ import { sound } from '@/core/sound';
 import { toast } from '@/core/store';
 import type { Combatant, CombatState, Entity, Id, Token } from '@/core/types';
 import { combatantFor, fightOn, hit } from '@/modules/spieltisch/aktionen';
-import { remember } from '@/modules/spieltisch/verlauf';
 import { Button, IconButton } from '@/ui';
 import SwordsIcon from '~icons/game-icons/crossed-swords';
 import Next from '~icons/lucide/chevrons-right';
-import { rueckgaengig, type Tat, tu, useOptionen } from './aktionen';
+import { type Tat, useAbgleich, useOptionen } from './aktionen';
 import { ausBogen, ausWerten, type Zeile } from './aktionswerte';
 import * as L from './logik';
+import { schritt, weiter as naechsterZug } from './schritt';
 import { Wurf } from './Wurf';
 import './kampf.css';
 
@@ -23,18 +23,6 @@ const useKampf = (mapId: Id) => useLiveQuery(() => fightOn(mapId), [mapId]);
 const laeuft = (f?: Entity<'combat'>) => f?.data.status === 'laeuft' || f?.data.status === 'pause';
 const w = (dice: string) => dice.replace(/d/gi, 'W').replace(/-/g, '−');
 
-/** One step in the fight that the undo of the table takes back too. */
-async function schritt(mapId: Id, kampf: Id, label: string, tat: Tat) {
-  const letzter = async () => (await db.versions.where('entityId').equals(kampf).primaryKeys()).sort((a, b) => Number(b) - Number(a))[0];
-  const r = await tu(kampf, tat);
-  if (!r) return r;
-  let stand = await letzter();
-  remember(mapId, label, async (back) => {
-    if (back) { if ((await letzter()) !== stand) { toast('Im Kampf ist seitdem mehr geschehen. Nimm es dort Schritt für Schritt zurück.', { tone: 'warnung' }); return; } await rueckgaengig(kampf); }
-    else { await tu(kampf, tat); stand = await letzter(); }
-  });
-  return r;
-}
 const sage = (hints: L.Hinweis[], kampf?: Id) => { for (const h of hints.slice(0, 3)) toast(h.text, { tone: 'warnung', ...(kampf && h.art !== 'zustand' ? { action: { label: 'Zum Kampf', run: () => { location.hash = `#/m/kampf/${kampf}`; } } } : {}) }); };
 
 /** Everything the figure can do that hits, burns or asks for a saving throw. */
@@ -71,12 +59,14 @@ export function Angriff({ mapId, tokens, von, zeile, ziel, tipp, vorwahl, abstan
 
 /** Whose turn it is, and on to the next one, without leaving the table. */
 export function Zug({ mapId, onDran, start }: { mapId: Id; /** the figure that acts now */ onDran: (token: Id) => void; /** opens or prepares the fight */ start: () => void }) {
-  const kampf = useKampf(mapId), [opt] = useOptionen(), [busy, setBusy] = useState(false), taste = useRef<() => void>(() => undefined);
+  const kampf = useKampf(mapId), [busy, setBusy] = useState(false), taste = useRef<() => void>(() => undefined);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key.toLowerCase() !== 't' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return; taste.current(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  // a sheet that changes on a phone or in another window reaches the fight here too
+  useAbgleich(kampf);
   taste.current = () => undefined;
   if (!kampf || !laeuft(kampf)) return <Button variant="haupt" icon={SwordsIcon} onClick={start}>Kampf</Button>;
   const s = kampf.data, akt = L.aktiv(s), zeige = (c?: Combatant) => c?.tokenId && onDran(c.tokenId);
-  const weiter = async () => { setBusy(true); const r = await schritt(mapId, kampf.id, 'Nächster Zug', (x) => L.naechster(x.status === 'pause' ? L.fortsetze(x) : x, Date.now(), { dauern: opt.dauern, wellen: opt.wellen })).finally(() => setBusy(false)); if (r) { zeige(L.aktiv(r.state)); sage(r.hints, kampf.id); } };
+  const weiter = async () => { setBusy(true); const r = await naechsterZug(mapId, kampf.id).finally(() => setBusy(false)); if (r) { zeige(L.aktiv(r.state)); sage(r.hints, kampf.id); } };
   taste.current = () => { if (!busy) void weiter(); };
   return <>
     <button type="button" className="st-dran" onClick={() => zeige(akt)} title="Diese Figur zeigen"><small>Runde {s.round}</small><b>{akt?.name}</b></button>

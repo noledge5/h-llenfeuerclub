@@ -74,6 +74,14 @@ describe('Kein Geheimnis verlässt das Gerät der Spielleitung', () => {
     expect(text).not.toContain(X);
     for (const n of ['7331', '9999', '4242', 'voll-ohne-nebel', 'geheimtuer', '"locked"', '"cursed":']) expect(text).not.toContain(n);
   });
+  it('der eigene Zug verrät keinen Verborgenen, eine Tat keine Rüstung', () => {
+    const tat = { id: 'a1', at: 9, von: 'p1', cid: 'mira', held: 'Mira', name: 'Dolch', quelle: 'aktion', art: 'angriff', wurf: 17, gruende: [`${X} im Dunkeln`], dc: 4242, ziele: [{ key: 'goblin', name: 'Goblin', trifft: true, info: `RK 4242 ${X}` }], wuerfel: [], teile: [{ dice: '1d4', wert: 3 }], stand: 'offen' } as any;
+    const q = quelle({ mode: 'karte', mapId: 'karte' }, { antraege: [tat, { ...tat, id: 'a2', von: 'p2', name: X }] }), t = teileFuer('p1', q);
+    expect(JSON.stringify(t)).not.toMatch(/GEHEIM|4242/); expect(t.taten).toHaveLength(1);
+    expect(t.kampf).toMatchObject({ runde: 2, dran: false }); expect(t.kampf!.wer).toBeUndefined();
+    const dran = (turn: number, id: string) => teileFuer(id, quelle({ mode: 'karte', mapId: 'karte' }, { combat: { ...combat, data: { ...combat.data, turn } } as any })).kampf;
+    expect(dran(1, 'p1')).toMatchObject({ dran: true }); expect(dran(2, 'p1')).toMatchObject({ dran: false, gleich: true, wer: 'Goblin' }); expect(dran(1, 'p2')).toBeNull();
+  });
   it('was erlaubt ist, kommt an', () => {
     const t = teileFuer('p1', quelle({ mode: 'karte', mapId: 'karte' }));
     expect(t.karte!.karte.data.tokens.map((x) => x.name)).toEqual(['Mira', 'Goblin']);

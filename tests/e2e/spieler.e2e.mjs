@@ -53,13 +53,13 @@ export default async ({ open, ok }) => {
     await p.page.waitForTimeout(500); await shot(p.page, 'handy-held');
     await p.page.getByRole('button', { name: '1 Schaden' }).click(); await p.page.waitForFunction(() => document.querySelector('.rd-leben strong')?.textContent === '13');
     ok((await dm.page.evaluate(async (id) => (await (await import('/src/core/db.ts')).db.entities.get(id)).data.hp, ids.hero)) === 13, 'Schaden landet im echten Bogen');
-    await p.page.getByRole('button', { name: 'Intelligenz würfeln' }).click(); await p.page.waitForSelector('.rd-wurf');
-    ok((await p.page.textContent('.rd-wurf')).includes('Intelligenz'), 'Wurf vom Handy');
+    await p.page.getByRole('tab', { name: 'Proben' }).click(); await p.page.getByRole('button', { name: 'Intelligenz würfeln' }).click(); await p.page.waitForSelector('.rd-ergebnis');
+    ok((await p.page.textContent('.rd-ergebnis')).includes('Intelligenz'), 'Wurf vom Handy');
     await p.page.getByRole('button', { name: 'Bereit' }).click(); await dm.page.waitForSelector('.rd-punkt.bereit'); await p.page.getByRole('button', { name: 'Melden' }).click(); await dm.page.waitForSelector('.rd-person.meldet');
     ok(true, 'Bereit und Melden kommen an');
     // ---- map and movement
     await stage({ mode: 'karte', mapId: ids.map }); await p.page.getByRole('tab', { name: 'Bühne' }).click();
-    await p.page.waitForSelector('.rd-geraet .st-tisch canvas'); await p.page.waitForTimeout(2200); await shot(p.page, 'handy-karte');
+    await p.page.waitForSelector('.rd-geraet .st-tisch canvas'); await p.page.waitForTimeout(1500); await p.page.getByRole('button', { name: 'Ganze Karte' }).click(); await p.page.waitForTimeout(900); await shot(p.page, 'handy-karte');
     const box = await p.page.locator('.rd-geraet .st-tisch').boundingBox(), cam = await p.page.evaluate(() => window.__tisch.cam), at = (x, y) => [box.x + (x - cam.x) * cam.zoom, box.y + (y - cam.y) * cam.zoom];
     const drag = async (a, b) => { await p.page.mouse.move(...at(...a)); await p.page.mouse.down(); await p.page.mouse.move(...at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), { steps: 4 }); await p.page.mouse.move(...at(...b), { steps: 4 }); await p.page.mouse.up(); await p.page.waitForTimeout(700); };
     const pos = () => dm.page.evaluate(async (id) => { const t = (await (await import('/src/core/db.ts')).db.entities.get(id)).data.tokens[0]; return `${t.x},${t.y}`; }, ids.map);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useState } from 'react';
 import { deleteEntity, getSetting, restoreEntity } from '@/core/db';
 import { roll } from '@/core/dice';
 import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks';
@@ -19,6 +19,8 @@ import { Dazu, Platz } from './Platz';
 import './kampf.css';
 
 const Replay = lazy(() => import('./Replay'));
+/** The phones of the round can roll for their heroes, when that module is there. */
+const handyFiles = Object.values(import.meta.glob<{ HandyInitiative: ComponentType<{ kampf: Entity<'combat'> }> }>('../spieler/HandyInitiative.tsx'))[0], HandyInitiative = handyFiles ? lazy(async () => ({ default: (await handyFiles()).HandyInitiative })) : null;
 
 export default function KampfView({ id, query }: ModuleViewProps) {
   const e = useEntity<'combat'>(id), aktiv = useAktiverKampf();
@@ -38,7 +40,7 @@ function Vorbereitung({ kampf }: { kampf: Entity<'combat'> }) {
   const s = kampf.data, [dazu, setDazu] = useState(false);
   const wurf = (dex = 0) => roll(`1d20${dex < 0 ? dex : `+${dex}`}`, { silent: true }).total;
   const offen = s.combatants.filter((c) => c.initiative == null).length;
-  return <Rollen><PageHead icon={Dice} title="Initiative!" lead={`${kampf.name}. ${offen ? `Noch ${offen} ohne Wert.` : 'Alle haben gewürfelt.'}`} actions={<><Button icon={Plus} onClick={() => setDazu(true)}>Hinzufügen</Button>{!!offen && <Button icon={Dice} onClick={() => void tu(kampf.id, (x) => ({ ...x, combatants: L.sortiert(x.combatants.map((c) => (c.initiative == null ? { ...c, initiative: wurf(c.dex) } : c))) }), { undo: false })}>Offene würfeln</Button>}</>} />
+  return <Rollen><PageHead icon={Dice} title="Initiative!" lead={`${kampf.name}. ${offen ? `Noch ${offen} ohne Wert.` : 'Alle haben gewürfelt.'}`} actions={<><Button icon={Plus} onClick={() => setDazu(true)}>Hinzufügen</Button>{HandyInitiative && <Suspense fallback={null}><HandyInitiative kampf={kampf} /></Suspense>}{!!offen && <Button icon={Dice} onClick={() => void tu(kampf.id, (x) => ({ ...x, combatants: L.sortiert(x.combatants.map((c) => (c.initiative == null ? { ...c, initiative: wurf(c.dex) } : c))) }), { undo: false })}>Offene würfeln</Button>}</>} />
     {!s.combatants.length && <EmptyState icon={Swords} title="Noch niemand auf dem Feld" action={<Button variant="haupt" onClick={() => setDazu(true)}>Kämpfende hinzufügen</Button>} />}
     <ol className="kampf-vor">{[...s.combatants].sort((a, b) => Number(L.istHeld(b)) - Number(L.istHeld(a)) || a.name.localeCompare(b.name, 'de', { numeric: true })).map((c) => <li key={c.id} className={`ks-${c.side}`}><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={64} /><div><b>{c.name}</b><small>{c.hp} TP, RK {c.ac}</small></div><NumberInput label={`Initiative ${c.name}`} value={c.initiative} onChange={(v) => void tu(kampf.id, (x) => L.setzeInitiative(x, c.id, v), { undo: false })} plain /><IconButton size="klein" icon={Close} label={`${c.name} entfernen`} onClick={() => void tu(kampf.id, (x) => L.entferne(x, c.id), { undo: false })} /></li>)}</ol>
     {!!s.reserve?.length && <p className="leise">Später: {s.reserve.map((w) => `Welle ${w.wave}${w.round ? ` ab Runde ${w.round}` : ''} (${L.zusammengefasst(w.combatants)})`).join(', ')}</p>}

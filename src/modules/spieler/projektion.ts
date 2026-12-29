@@ -4,7 +4,7 @@ import { tempo, treffe } from '@/core/gestalt';
 import { ABILITIES } from '@/core/rules';
 import { stageForPlayers, type StageState } from '@/core/stage';
 import type { CharacterData, Entity, Id, Kind, Pt, StatBlock, Token } from '@/core/types';
-import { combatForPlayers, companionForOwner, forPlayers, mapForDevice, type PublicRoll } from '@/core/visibility';
+import { combatForPlayers, companionForOwner, forPlayers, mapForDevice, type PublicCombat, type PublicRoll } from '@/core/visibility';
 import { knows, sealText } from '@/modules/handouts/cipher';
 import { deriveCharacter } from '@/modules/charaktere/regeln';
 import { BEGLEITER, wildFrei, wildGrenzen, wildNein, wegText } from '@/modules/charaktere/gestaltRegeln';
@@ -17,7 +17,8 @@ import { publicWorld, type Weltquelle } from '@/modules/welt/wandel/oeffentlich'
 import { reichweite } from './bewegung';
 import type { FernQuelle } from './fern';
 import { lesbar } from './sync';
-import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
+import { type Antrag, dingeFuer, tatFuer, zauberFuer } from './tat';
+import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type TeilKampf, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
 
 /** Everything the game master's browser knows. Raw, with all secrets. It goes into teileFuer() and never anywhere else. */
 export interface Quelle {
@@ -36,6 +37,10 @@ export interface Quelle {
   kartenbild?: Id | null; erkundet?: (p: Pt) => boolean;
   /** handouts pushed to one person */
   zettel: Record<string, { id: Id; at: number }>;
+  /** deeds from the phones that wait for a yes, and the last answers */
+  antraege?: Antrag[];
+  /** the fight in preparation for which everybody rolls */
+  vorbereitung?: Entity<'combat'>;
   /** only loaded while a remote control is coupled */
   fern?: FernQuelle;
 }
@@ -100,16 +105,19 @@ export function teileFuer(id: string, q: Quelle): Teile {
     const p = forPlayers(held, held.id, itemOf) as Entity<'character'>;
     bogen = { ...clean(p), image: p.image ?? q.bilder.get(p.id), data: { ...p.data, werte: werte(p, q.items) } } as Entity<'character'>;
   }
+  const w = (bogen?.data as { werte?: Werte | null } | undefined)?.werte ?? null, find = (x: Id) => q.items.get(x);
   const z = q.zettel[id], blatt = z && q.entities.find((e) => e.id === z.id), sheet = blatt ? forPlayers({ ...blatt, visibility: 'players' }, cid, itemOf) : null;
   return ohneLinks<Teile>({
     runde: {
       kampagne: q.campaign?.name ?? 'Runde', untertitel: q.campaign?.data?.subtitle,
       du: { id, name: ich?.name ?? '', characterId: held ? cid : null, bereit: !!ich?.bereit, hand: !!ich?.hand, rechte },
-      gruppe: alle.map((t) => ({ id: t.id, name: t.name, figur: q.characters.find((c) => c.id === t.characterId)?.name, online: t.online, bereit: t.bereit, hand: !!t.hand })),
+      gruppe: alle.map((t) => { const c = q.characters.find((x) => x.id === t.characterId); return { id: t.id, name: t.name, figur: c?.name, image: c && (faceOf(c) ?? q.bilder.get(c.id)), online: t.online, bereit: t.bereit, hand: !!t.hand }; }),
       frei: q.runde.freieWahl ? q.characters.filter((c) => !c.deletedAt && !taken.has(c.id)).map((c) => ({ id: c.id, name: c.name, text: heldText(c.data), image: faceOf(c) ?? q.bilder.get(c.id) })) : [],
       freieWahl: q.runde.freieWahl,
       umfrage: u ? { id: u.id, frage: u.frage, optionen: u.optionen, meine: u.stimmen[id] ?? null, offen: u.offen, ergebnis: u.offen ? null : zaehle(u) } : null,
     },
+    kampf: held ? kampfFuer(held.id, q, combatForPlayers(q.combat)) : null, taten: (q.antraege ?? []).filter((a) => a.von === id).slice(-4).reverse().map(tatFuer),
+    buch: held && bogen ? { zauber: zauberFuer(held, w, find), dinge: dingeFuer(bogen.data.inventory, held.id, find) } : null,
     buehne, karte, bogen, gestalten: held ? gestaltenFuer(held, folge, q) : null,
     wissen: q.entities.filter((e) => WISSEN.has(e.kind)).sort((a, b) => b.updatedAt - a.updatedAt).map(see).filter((e): e is Entity<any> => !!e).slice(0, 300),
     chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
@@ -118,6 +126,15 @@ export function teileFuer(id: string, q: Quelle): Teile {
     // also overwrites what the server still keeps for a phone that is no remote control any more
     fern: null, fernwerte: null,
   });
+}
+/** Own turn and own actions. The order comes from the public view, so nobody hidden shows through „gleich“. */
+function kampfFuer(cid: Id, q: Quelle, pub: PublicCombat | null): TeilKampf | null {
+  const roll = q.vorbereitung?.data.combatants.find((c) => c.entityId === cid);
+  if (roll && roll.initiative === null) return { runde: 0, pause: false, dran: false, gleich: false, used: { aktion: false, bonus: false, reaktion: false }, initiative: true };
+  const ich = q.combat?.data.combatants.find((c) => c.entityId === cid);
+  if (!pub || !ich || ich.dead) return null;
+  const live = pub.order.filter((c) => c.state !== 'besiegt' || c.entityId === cid), at = live.findIndex((c) => c.active), dran = !pub.paused && pub.activeId === ich.id, wer = q.stage.showInitiative ? live[at] : undefined;
+  return { runde: pub.round, pause: pub.paused, dran, gleich: !dran && at >= 0 && q.stage.showInitiative && live[(at + 1) % live.length]?.id === ich.id, wer: wer?.name, used: { aktion: !!ich.used?.aktion, bonus: !!ich.used?.bonus, reaktion: !!ich.used?.reaktion } };
 }
 export const heldText = (d: Partial<CharacterData>) => [d.species, (d.classes ?? []).map((c) => `${c.name} ${c.level}`).join(', ')].filter(Boolean).join(', ');
 export const zaehle = (u: Umfrage) => u.optionen.map((_, i) => Object.values(u.stimmen).filter((v) => v === i).length);
