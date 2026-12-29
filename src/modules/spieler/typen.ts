@@ -1,18 +1,21 @@
 import type { StageView } from '@/core/stage';
 import type { Entity, Id } from '@/core/types';
 import type { PublicCompanion, PublicRoll } from '@/core/visibility';
+import type { FaceCut } from '@/core/portrait';
+import type { PublicBildwunsch } from './portraet';
 import type { PublicTat, PublicZauber } from './tat';
 import type { Move } from '@/modules/raetsel/moves';
 import type { FernBlock, FernWunsch, TeilFern } from './fern';
 
 /** What a player may do. The game master sets a default for everybody and exceptions per person. */
-export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean; spielen: boolean; handeln: boolean; kaempfen: boolean }
-export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true, spielen: true, handeln: true, kaempfen: true };
+export interface Rechte { bewegen: boolean; wuerfeln: boolean; notizen: boolean; bogen: boolean; raetseln: boolean; spielen: boolean; handeln: boolean; kaempfen: boolean; portraet: boolean }
+export const RECHTE: Rechte = { bewegen: true, wuerfeln: true, notizen: true, bogen: true, raetseln: true, spielen: true, handeln: true, kaempfen: true, portraet: true };
 export const RECHTE_TEXT: { id: keyof Rechte; name: string; text: string }[] = [
   { id: 'bewegen', name: 'Figur bewegen', text: 'Eigene Figur auf der Karte ziehen, so weit sie laufen kann' },
   { id: 'wuerfeln', name: 'Würfeln', text: 'Proben und Schaden vom eigenen Bogen aus würfeln' },
   { id: 'kaempfen', name: 'Kämpfen', text: 'Ziele wählen, zaubern und den eigenen Zug beenden. Schaden bestätigst du' },
   { id: 'bogen', name: 'Bogen ändern', text: 'Trefferpunkte, Zauberplätze und Ressourcen selbst abstreichen' },
+  { id: 'portraet', name: 'Porträt schicken', text: 'Ein eigenes Bild für Figur und Begleiter vorschlagen. Du siehst es zuerst' },
   { id: 'raetseln', name: 'Rätsel lösen', text: 'Räder, Hebel und Steine auf der Bühne selbst bedienen' },
   { id: 'spielen', name: 'Mitspielen', text: 'Bei Kneipenspielen selbst würfeln, bieten und Karten legen' },
   { id: 'handeln', name: 'Einkaufen', text: 'Im Laden auf der Bühne Waren vormerken und bei Auktionen bieten' },
@@ -51,7 +54,7 @@ export interface TeilKarte { id: Id; titel?: string; karte: Entity<'map'>; /** p
 export interface TeilKampf { runde: number; pause: boolean; dran: boolean; /** next in the visible order */ gleich: boolean; wer?: string; used: { aktion: boolean; bonus: boolean; reaktion: boolean }; /** everybody rolls, and this hero has not yet */ initiative?: boolean }
 /** What the names on the sheet mean: spells with their numbers, things in the bag. */
 export interface TeilBuch { zauber: PublicZauber[]; dinge: Record<Id, { art?: string; text?: string }> }
-export interface Teile { kampf: TeilKampf | null; taten: PublicTat[]; buch: TeilBuch | null; runde: TeilRunde; buehne: StageView; karte: TeilKarte | null; bogen: Entity<'character'> | null; gestalten: TeilGestalten | null; wissen: Entity<any>[]; chat: ChatMsg[]; wuerfe: PublicRoll[]; zettel: { id: string; at: number; blatt: Entity<any> } | null; /** null for everybody but the game master's own phone */ fern: TeilFern | null; fernwerte: Record<Id, FernBlock> | null }
+export interface Teile { kampf: TeilKampf | null; taten: PublicTat[]; buch: TeilBuch | null; /** the own picture that waits for a yes, or the last answer */ portraet: PublicBildwunsch | null; runde: TeilRunde; buehne: StageView; karte: TeilKarte | null; bogen: Entity<'character'> | null; gestalten: TeilGestalten | null; wissen: Entity<any>[]; chat: ChatMsg[]; wuerfe: PublicRoll[]; zettel: { id: string; at: number; blatt: Entity<any> } | null; /** null for everybody but the game master's own phone */ fern: TeilFern | null; fernwerte: Record<Id, FernBlock> | null }
 export type TeilKey = keyof Teile;
 
 /** Wishes of a player. The game master's browser checks and applies them. */
@@ -61,6 +64,7 @@ export type Wunsch =
   | { a: 'zug'; mapId: Id; tokenId: Id; x: number; y: number } | { a: 'ping'; mapId: Id; x: number; y: number }
   | { a: 'bogen'; d: BogenWunsch } | { a: 'figur'; characterId: Id | null } | { a: 'notiz'; titel: string; text: string }
   | { a: 'tat'; id: string; ziele: Id[]; stufe?: number; mode?: 'normal' | 'vorteil' | 'nachteil' } | { a: 'zugende' } | { a: 'vorrat'; was: 'aktion' | 'bonus' | 'reaktion'; an: boolean } | { a: 'initiative' }
+  | { a: 'bild'; id: string; fuer: Id; i: number; n: number; type: string; b: string; /** with the last piece */ cut?: FaceCut }
   | { a: 'gestalt'; id: Id | null } | { a: 'begleiter'; id: Id; schaden?: number; heilung?: number }
   | { a: 'raetsel'; id: Id; zug: Move } | { a: 'spiel'; id: string; zug: unknown } | { a: 'kauf'; id: Id; ware: Id; qty?: number } | { a: 'gebot'; id: Id; betrag: number } | { a: 'stimme'; umfrage: string; wahl: number } | { a: 'asset'; ids: Id[] } | { a: 'fern'; key: string } | { a: 'f'; d: FernWunsch };
 export interface BogenWunsch { schaden?: number; heilung?: number; tempHp?: number; platz?: { stufe: number; used: number }; ressource?: { id: Id; used: number }; tod?: { success: number; fail: number }; konzentration?: string | null; inspirationWeg?: boolean; zustand?: { id: string; an: boolean } }

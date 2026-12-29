@@ -175,3 +175,6 @@ Bekannte Lücken in den fertigen Modulen:
 | 29.12.2026 | Zurück am Handy schließt erst, was offen ist, und fragt vor dem Verlassen der Runde nach. | Ein Wisch vom Rand warf Leute mitten im Kampf hinaus. |
 | 29.12.2026 | Schaden vom Handy zieht laufende Kämpfe und Figuren sofort nach, egal auf welcher Seite die Spielleitung ist. | Bisher merkte es der Kampf erst, wenn die Kampfansicht offen war. |
 | 29.12.2026 | Der Kampf nimmt Angriffswerte vom Bogen statt selbst zu rechnen. | Derselbe Dolch hatte auf dem Bogen +3 und im Kampf +1. |
+| 29.12.2026 | Spielende schicken vom Handy ein Bild für ihre Figur und ihre Begleiter. Die Spielleitung sieht es zuerst, auch groß, und entscheidet. Mit einem Tipp ist es wieder weg. | In einer Gruppe kann jedes beliebige Foto kommen. Vor dem Ja erreicht es kein anderes Gerät. |
+| 29.12.2026 | Das Handy malt das Foto neu: höchstens 1024 Pixel und 330 kB. | So passt es durch die Leitung, und Aufnahmeort und Kameradaten bleiben auf dem Handy. |
+| 29.12.2026 | Bilder warten, solange eine Tat aus dem Kampf auf Antwort wartet. | Ein Kampf soll nicht wegen eines Porträts stocken. |

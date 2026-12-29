@@ -113,6 +113,7 @@ Eigene Klassen, Unterklassen, Spezies, Hintergründe und Talente sind normale Ei
 - Das Handy der Spielenden ist `spieler/Geraet.tsx` (Rahmen, Zugband) mit den Seiten in `spieler/handy/`. Es kennt nur die Teile aus `teileFuer()` und schickt Wünsche, die `verwaltung.ts` prüft.
 - Taten vom Handy: `tat.ts` ist rein (Zauber, Gepäck, Ziele, Entfernung, was das Handy erfährt), `taten.ts` läuft bei der Spielleitung. `tuTat()` würfelt und legt einen `Antrag` in die Einstellung `spieler:antraege`, `Antraege.tsx` fragt nach, erst `bestaetige()` ändert Trefferpunkte. Zielen lässt sich nur auf das, was die letzte Projektion dieser Person gezeigt hat.
 - `ziehNach(heldId)` bringt eine Änderung am Bogen in laufende Kämpfe und auf die Figuren. Wer Bögen außerhalb der Kampfansicht ändert, ruft es danach auf.
+- Bilder vom Handy: `portraet.ts` ist rein (verkleinern, Stücke, Grenzen), `bildwunsch.ts` läuft bei der Spielleitung. Der Wunsch `bild` kommt in Stücken unter 16 KB, `Empfang` prüft und setzt zusammen. Die Liste `spieler:portraets` reist als Teil `portraet` nur zu der Person, die geschickt hat, die Datei liegt daneben unter `spieler:portraet-datei:<Person>`. Gesetzt wird über `setPortrait()`, wie am Rechner.
 - `useZurueck(offen, zu)` in `spieler/handy/zurueck.ts` gibt jedem offenen Blatt einen Schritt für die Zurück-Taste.
 - `core/gitter.ts` findet Raster in Bildern, `spieltisch/fremdkarte.ts` liest Dateien im Format Universal VTT. Beides steckt in `mapFromPicture`.
 

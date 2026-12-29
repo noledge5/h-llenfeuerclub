@@ -4,7 +4,8 @@ import { Modal } from '@/ui';
 import type { Wunsch } from '../typen';
 import { useZurueck } from './zurueck';
 
-export type Bitte = (w: Wunsch) => void;
+/** False when it could not be sent. */
+export type Bitte = (w: Wunsch) => boolean;
 export type Modus = 'normal' | 'vorteil' | 'nachteil';
 /** Asks for a roll. `danach`: the damage that belongs to an attack, offered on the result. */
 export type Wurfbitte = (expr: string, label: string, mode?: Modus, danach?: { expr: string; label: string }) => void;

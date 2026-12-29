@@ -17,6 +17,7 @@ import Hand from '~icons/lucide/hand';
 import { type GameId, infoOf } from '@/modules/raetsel/kneipe/regeln';
 import { type Blattteil, Bogen, Wahl } from './handy/Bogen';
 import { Notizen, Schrift, Tisch, Wissen } from './handy/Rest';
+import { type Bildziel, PortraetBlende } from './handy/Portraet';
 import { read, write } from './handy/speicher';
 import { Szene } from './handy/Szene';
 import { type Bitte, Blende, type Wurfbitte } from './handy/teile';
@@ -34,7 +35,7 @@ export default function Geraet({ code }: { code: string }) {
   const { query } = useRoute(), server = query.get('server') ?? '';
   const [name, setName] = useState(read('hfc-spieler-name')), [drin, setDrin] = useState(!!read(`hfc-spieler-${code}`) && !!read('hfc-spieler-name'));
   const [s, dispatch] = useReducer((x: SpielerState, m: any) => reduceSpieler(x, m), SPIELER_START), net = useRef<Leitung | null>(null), [runde, neu] = useState(0);
-  const bitte: Bitte = useCallback((w) => { if (!net.current?.send({ t: 'an', d: w })) dispatch({ t: 'dm', d: { a: 'nein', text: 'Gerade keine Verbindung. Versuch es gleich noch einmal.' } }); }, []);
+  const bitte: Bitte = useCallback((w) => { if (net.current?.send({ t: 'an', d: w })) return true; dispatch({ t: 'dm', d: { a: 'nein', text: 'Gerade keine Verbindung. Versuch es gleich noch einmal.' } }); return false; }, []);
   const hat = useRef(new Set<Id>()), fragt = useRef(new Set<Id>());
   useEffect(() => { document.title = 'Meine Runde'; }, []);
   useEffect(() => {
@@ -74,7 +75,7 @@ function Tuer({ code, name, setName, rein, grund }: { code: string; name: string
 
 type Tab = 'held' | 'karte' | 'wissen' | 'runde' | 'notizen';
 function Runde({ s, bitte, code }: { s: SpielerState; bitte: Bitte; code: string }) {
-  const t = s.teile, r = t.runde!, du = r.du, k = t.kampf, [tab, setTab] = useState<Tab>('held'), [teil, setTeil] = useState<Blattteil>('kampf'), [becher, setBecher] = useState(false), [danach, setDanach] = useState<{ label: string; expr: string; schaden: string } | null>(null);
+  const t = s.teile, r = t.runde!, du = r.du, k = t.kampf, [tab, setTab] = useState<Tab>('held'), [teil, setTeil] = useState<Blattteil>('kampf'), [becher, setBecher] = useState(false), [bild, setBild] = useState<Bildziel | null>(null), [danach, setDanach] = useState<{ label: string; expr: string; schaden: string } | null>(null);
   const [zu, setZu] = useState(''), [rufZu, setRufZu] = useState(''), [zettelZu, setZettelZu] = useState(read('hfc-spieler-zettel')), [gelesen, setGelesen] = useState(Date.now());
   const chatNeu = tab !== 'runde' && (t.chat ?? []).some((m) => m.von !== du.id && m.at > gelesen), seen = useGesehen(code, t.wissen), stumm = s.phase !== 'drin' || !s.leitung;
   // back on the first page asks once more before it leaves the round
@@ -87,21 +88,25 @@ function Runde({ s, bitte, code }: { s: SpielerState; bitte: Bitte; code: string
   const wurf: Wurfbitte = (expr, label, mode = 'normal', folge) => { bitte({ a: 'wurf', expr, label, mode }); setDanach(folge ? { label, expr: folge.expr, schaden: folge.label } : null); };
   const nein = s.nein && String(s.nein.at) !== zu ? s.nein : null;
   useEffect(() => { if (!nein) return; const x = setTimeout(() => setZu(String(nein.at)), 4000); return () => clearTimeout(x); }, [nein?.at]);
+  // the answer to a picture reaches the player on every page
+  const [neu, setNeu] = useState(''), antwort = t.portraet ? `${t.portraet.id}:${t.portraet.stand}` : '', vorher = useRef<string | null>(null);
+  useEffect(() => { const war = vorher.current; vorher.current = antwort; if (!war || !t.portraet || war !== `${t.portraet.id}:offen`) return; setNeu(t.portraet.stand === 'ja' ? `Neues Bild für ${t.portraet.name}!` : 'Die Spielleitung nimmt dieses Bild nicht.'); const x = setTimeout(() => setNeu(''), 5000); return () => clearTimeout(x); }, [antwort]);
   const rate = t.buehne?.mode === 'raetsel' ? t.buehne.puzzle : undefined, offen = !!rate && !rate.solved, laden = t.buehne?.mode === 'laden' ? t.buehne.shop : undefined, spiel = t.buehne?.mode === 'spiel' ? t.buehne.game : undefined, dran = !!spiel?.me && spiel.turn.includes(spiel.me);
   const tabs: [Tab, string, any, boolean][] = [['held', 'Held', Hero, !!k?.dran && tab !== 'held'], ['karte', 'Bühne', MapIcon, (offen || !!laden || !!spiel) && tab !== 'karte'], ['wissen', 'Wissen', Book, seen.neu.size > 0], ['runde', 'Runde', Table, chatNeu || (!!r.umfrage?.offen && r.umfrage.meine === null)], ['notizen', 'Notizen', Note, false]];
   const d = t.bogen?.data, p = d?.maxHp ? Math.max(0, Math.min(1, d.hp / d.maxHp)) : 0;
   return <div className="rd-geraet">
-    <header className="rd-kopf"><button type="button" className="rd-ich" onClick={() => { setTab('held'); setTeil('kampf'); }}>{t.bogen && <EntityImage entity={t.bogen} size={44} />}<span><b>{t.bogen?.name ?? r.kampagne}</b>{d ? <small className="rd-tp"><i style={{ width: `${p * 100}%`, background: p > 0.5 ? 'var(--gut)' : p > 0.25 ? 'var(--gold)' : 'var(--blut)' }} /><em>{d.hp}/{d.maxHp}{d.tempHp ? ` +${d.tempHp}` : ''} TP</em></small> : <small>{du.name}</small>}</span></button>
+    <header className="rd-kopf">{t.bogen && <button type="button" className="rd-gesichtsknopf" aria-label={`Porträt von ${t.bogen.name}`} onClick={() => setBild({ id: t.bogen!.id, name: t.bogen!.name })}><EntityImage entity={t.bogen} size={44} /></button>}<button type="button" className="rd-ich" onClick={() => { setTab('held'); setTeil('kampf'); }}><span><b>{t.bogen?.name ?? r.kampagne}</b>{d ? <small className="rd-tp"><i style={{ width: `${p * 100}%`, background: p > 0.5 ? 'var(--gut)' : p > 0.25 ? 'var(--gold)' : 'var(--blut)' }} /><em>{d.hp}/{d.maxHp}{d.tempHp ? ` +${d.tempHp}` : ''} TP</em></small> : <small>{du.name}</small>}</span></button>
       <IconButton icon={Dice} label="Würfel" onClick={() => setBecher(true)} /><IconButton icon={Hand} label="Melden" pressed={du.hand} onClick={() => bitte({ a: 'hand', an: !du.hand })} /><IconButton icon={Check} label="Bereit" pressed={du.bereit} onClick={() => bitte({ a: 'bereit', an: !du.bereit })} /></header>
-    <div className="rd-baender">{nein ? <p className="rd-band schlecht" role="alert">{nein.text}</p> : raus ? <p className="rd-band" role="status">Noch einmal Zurück verlässt die Runde.</p> : stumm ? <p className="rd-band">{s.phase !== 'drin' ? 'Verbindung weg. Ich hole sie zurück.' : 'Die Spielleitung ist kurz weg.'}</p> : null}
+    <div className="rd-baender">{nein ? <p className="rd-band schlecht" role="alert">{nein.text}</p> : neu ? <p className="rd-band gut" role="status">{neu}</p> : raus ? <p className="rd-band" role="status">Noch einmal Zurück verlässt die Runde.</p> : stumm ? <p className="rd-band">{s.phase !== 'drin' ? 'Verbindung weg. Ich hole sie zurück.' : 'Die Spielleitung ist kurz weg.'}</p> : null}
       {k ? <Zugband k={k} darf={du.rechte.kaempfen} bitte={bitte} />
       : offen && tab !== 'karte' ? <div className="rd-band ruft"><span>Vor euch: {rate.name}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>Mitlösen</Button></div>
       : spiel && !spiel.over && tab !== 'karte' ? <div className="rd-band ruft"><span>{dran ? `Du bist dran: ${infoOf(spiel.game as GameId).name}` : `In der Schänke: ${infoOf(spiel.game as GameId).name}`}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>{spiel.me ? 'Mitspielen' : 'Zusehen'}</Button></div>
       : laden && tab !== 'karte' ? <div className="rd-band ruft"><span>{laden.auction ? `Auktion: ${laden.auction.name}` : `Ihr seid im Laden: ${laden.name}`}</span><Button size="klein" variant="haupt" onClick={() => setTab('karte')}>{laden.auction ? 'Mitbieten' : 'Umsehen'}</Button></div> : null}</div>
-    {tab === 'held' ? (t.bogen ? <Bogen key={t.bogen.id} e={t.bogen} teile={t} bitte={bitte} wurf={wurf} teil={teil} setTeil={setTeil} /> : <Wahl teile={t} bitte={bitte} />)
+    {tab === 'held' ? (t.bogen ? <Bogen key={t.bogen.id} e={t.bogen} teile={t} bitte={bitte} wurf={wurf} teil={teil} setTeil={setTeil} onBild={setBild} /> : <Wahl teile={t} bitte={bitte} />)
       : tab === 'karte' ? <Szene teile={t} bitte={bitte} /> : tab === 'wissen' ? <Wissen list={t.wissen ?? []} neu={seen.neu} gesehen={seen.merke} /> : tab === 'runde' ? <Tisch teile={t} bitte={bitte} /> : <Notizen code={code} darf={du.rechte.notizen} bitte={bitte} />}
     <nav className="rd-tasten" role="tablist">{tabs.map(([id, label, I, dot]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><I aria-hidden />{label}{dot && <i aria-label="neu" />}</button>)}</nav>
     <Ergebnis wuerfe={t.wuerfe} taten={t.taten} name={t.bogen?.name} danach={danach} wurf={wurf} stumm={!!spiel && tab === 'karte'} />
+    {bild && <PortraetBlende ziel={{ ...bild, image: bild.id === t.bogen?.id ? t.bogen.image : t.gestalten?.begleiter.find((b) => b.id === bild.id)?.image }} teile={t} bitte={bitte} onClose={() => setBild(null)} />}
     {becher && <Becher wuerfe={t.wuerfe ?? []} wurf={wurf} darf={du.rechte.wuerfeln} onClose={() => setBecher(false)} />}
     {t.zettel && t.zettel.id !== zettelZu && <Blende title={t.zettel.blatt.name} onClose={() => { setZettelZu(t.zettel!.id); write('hfc-spieler-zettel', t.zettel!.id); }}><p style={{ marginBottom: 8 }}>Das liest nur du.</p><Schrift e={t.zettel.blatt} /></Blende>}
     {s.ruf && s.ruf.id !== rufZu && <div className="rd-ruf" role="alertdialog" aria-label={s.ruf.text}><Bell aria-hidden /><h1>{s.ruf.text}</h1><Button size="gross" variant="haupt" onClick={() => setRufZu(s.ruf!.id)}>Ich komme</Button></div>}

@@ -62,7 +62,7 @@ export function inventoryForPlayers(list: InventoryEntry[] | undefined, itemOf?:
     return { ...base, name: item?.data?.unidentified?.name || 'Unbekannter Gegenstand', unidentified: true };
   });
 }
-const SHEET = ['player', 'rules', 'species', 'background', 'classes', 'xp', 'abilities', 'skills', 'saves', 'languages', 'proficiencies', 'feats', 'features', 'hp', 'maxHp', 'tempHp', 'hitDiceUsed', 'deathSaves', 'exhaustion', 'inspiration', 'concentration', 'slotsUsed', 'resources', 'spells', 'spellAbility', 'coins', 'speed', 'derived', 'appearance', 'traits', 'figureId'];
+const SHEET = ['player', 'rules', 'species', 'background', 'classes', 'xp', 'abilities', 'skills', 'saves', 'languages', 'proficiencies', 'feats', 'features', 'hp', 'maxHp', 'tempHp', 'hitDiceUsed', 'deathSaves', 'exhaustion', 'inspiration', 'concentration', 'slotsUsed', 'resources', 'spells', 'spellAbility', 'coins', 'speed', 'derived', 'appearance', 'traits', 'figureId', 'face', 'faceCut'];
 /** The whole sheet, for the person who plays this hero. */
 function heroForOwner(e: Entity<any>, itemOf?: (id: Id) => Entity<any> | undefined): Entity<any> {
   const d = e.data ?? {};

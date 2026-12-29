@@ -17,6 +17,7 @@ import { publicWorld, type Weltquelle } from '@/modules/welt/wandel/oeffentlich'
 import { reichweite } from './bewegung';
 import type { FernQuelle } from './fern';
 import { lesbar } from './sync';
+import { type Bildwunsch, bildFuer } from './portraet';
 import { type Antrag, dingeFuer, tatFuer, zauberFuer } from './tat';
 import { RECHTE, type BogenWunsch, type ChatMsg, type Rechte, type Runde, type Teile, type TeilKampf, type Teilnehmer, type Umfrage, type Wunsch } from './typen';
 
@@ -39,6 +40,8 @@ export interface Quelle {
   zettel: Record<string, { id: Id; at: number }>;
   /** deeds from the phones that wait for a yes, and the last answers */
   antraege?: Antrag[];
+  /** pictures from the phones, by player, without the files */
+  portraets?: Record<string, Bildwunsch>;
   /** the fight in preparation for which everybody rolls */
   vorbereitung?: Entity<'combat'>;
   /** only loaded while a remote control is coupled */
@@ -118,6 +121,7 @@ export function teileFuer(id: string, q: Quelle): Teile {
     },
     kampf: held ? kampfFuer(held.id, q, combatForPlayers(q.combat)) : null, taten: (q.antraege ?? []).filter((a) => a.von === id).slice(-4).reverse().map(tatFuer),
     buch: held && bogen ? { zauber: zauberFuer(held, w, find), dinge: dingeFuer(bogen.data.inventory, held.id, find) } : null,
+    portraet: bildFuer(q.portraets?.[id]),
     buehne, karte, bogen, gestalten: held ? gestaltenFuer(held, folge, q) : null,
     wissen: q.entities.filter((e) => WISSEN.has(e.kind)).sort((a, b) => b.updatedAt - a.updatedAt).map(see).filter((e): e is Entity<any> => !!e).slice(0, 300),
     chat: q.chat.filter((m) => lesbar(m, id)).slice(-100),
@@ -165,7 +169,7 @@ function gestaltenFuer(held: Entity<'character'>, folge: ReturnType<typeof gefol
 /** Ids of the pictures a projection shows. A device gets these and no others. */
 export function bilderIn(teile: Teile): Set<Id> {
   const out = new Set<Id>();
-  const walk = (o: any) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (typeof v === 'string') { if (k === 'image' || k === 'bild' || k === 'assetId' || k === 'picture') out.add(v); } else walk(v); } };
+  const walk = (o: any) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (typeof v === 'string') { if (k === 'image' || k === 'face' || k === 'bild' || k === 'assetId' || k === 'picture') out.add(v); } else walk(v); } };
   walk(teile);
   return out;
 }

@@ -13,7 +13,9 @@ import { paintFog, readExplored, SAMPLES } from '@/modules/spieltisch/nebel';
 import { shinesOf, viewersOf } from '@/modules/spieltisch/tisch';
 import { visibleFor } from '@/modules/spieltisch/sicht';
 import { pruefeZug, reichweite } from './bewegung';
-import { ANTRAEGE, CHAT, RUNDE, WUERFE, WURF, ZETTEL } from './boot';
+import { darfBild, legeVor, vergissBilder } from './bildwunsch';
+import { ausschnittAus, type Bildwunsch, Empfang } from './portraet';
+import { ANTRAEGE, CHAT, PORTRAETS, RUNDE, WUERFE, WURF, ZETTEL } from './boot';
 import { fernFuer, fernVon, koppeln, ladeBloecke, neuerSchluessel, type TeilFern } from './fern';
 import { fernTat, klangTeil } from './fernTaten';
 import { useKlang } from '@/modules/klang/engine';
@@ -54,13 +56,13 @@ export async function starteRunde(server: string) {
   const same = alt?.campaignId === cid && alt?.code ? alt : null;
   await db.kv.put({ key: RUNDE, value: { aktiv: true, start: Date.now(), code: same?.code ?? '', secret: same?.secret ?? '', server, adresse, campaignId: cid, freieWahl: same?.freieWahl ?? true, rechte: same?.rechte ?? RECHTE, teilnehmer: same?.teilnehmer ?? {}, umfrage: null } satisfies Runde });
 }
-export async function beendeRunde() { leitung?.send({ t: 'schliessen' }); await aendereRunde((r) => ({ ...r, aktiv: false, code: '', secret: '', teilnehmer: {}, umfrage: null })); await db.kv.bulkDelete([CHAT, ZETTEL, ANTRAEGE]); }
+export async function beendeRunde() { leitung?.send({ t: 'schliessen' }); await aendereRunde((r) => ({ ...r, aktiv: false, code: '', secret: '', teilnehmer: {}, umfrage: null })); await db.kv.bulkDelete([CHAT, ZETTEL, ANTRAEGE]); await vergissBilder(); }
 export const beitrittsAdresse = (r: Runde) => `${r.adresse ?? httpAddress(r.server)}/#/spieler/${r.code}`;
 /** A fresh key for the QR code. The old one stops working. */
 export const zeigeFern = () => aendereRunde((r) => ({ ...r, fernKey: neuerSchluessel() }));
 export const verbergeFern = () => aendereRunde((r) => (r.fernKey ? { ...r, fernKey: null } : r));
 export const fernAdresse = (r: Runde) => `${r.adresse ?? httpAddress(r.server)}/#/spieler/${r.code}/fern/${r.fernKey}`;
-export async function wirfRaus(id: string) { leitung?.send({ t: 'raus', id }); await aendereRunde((r) => { const { [id]: _, ...rest } = r.teilnehmer; return { ...r, teilnehmer: rest }; }); }
+export async function wirfRaus(id: string) { leitung?.send({ t: 'raus', id }); await aendereRunde((r) => { const { [id]: _, ...rest } = r.teilnehmer; return { ...r, teilnehmer: rest }; }); await vergissBilder(id); }
 export async function schreibe(text: string, an?: string | null, von = 'leitung', name = 'Spielleitung') {
   const t = text.trim().slice(0, 500);
   if (!t) return;
@@ -79,9 +81,9 @@ async function sammle(): Promise<Quelle | null> {
   const runde = await getSetting<Runde | null>(RUNDE, null);
   if (!runde) return null;
   const stage = await getSetting<StageState>('stage', STAGE_DEFAULT), cid = runde.campaignId ?? '';
-  const [own, monsters, campaign, stageEntity, map, combat, roll, rolls, chat, zettel, spiel, antraege, vor] = await Promise.all([
+  const [own, monsters, campaign, stageEntity, map, combat, roll, rolls, chat, zettel, spiel, antraege, vor, portraets] = await Promise.all([
     db.entities.where('campaignId').equals(cid).toArray() as Promise<Entity<any>[]>, openMonsters(cid), db.entities.get(cid), stage.entityId ? db.entities.get(stage.entityId) : undefined, stage.mode === 'karte' && stage.mapId ? db.entities.get(stage.mapId) : undefined,
-    laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}), stage.mode === 'spiel' ? loadTable(runde.campaignId) : null, getSetting<Antrag[]>(ANTRAEGE, []), runde.initiative ? db.entities.get(runde.initiative) : undefined,
+    laufenderKampf(runde.campaignId, stage.mapId), getSetting(WURF, null), getSetting<any[]>(WUERFE, []), getSetting<ChatMsg[]>(CHAT, []), getSetting<Quelle['zettel']>(ZETTEL, {}), stage.mode === 'spiel' ? loadTable(runde.campaignId) : null, getSetting<Antrag[]>(ANTRAEGE, []), runde.initiative ? db.entities.get(runde.initiative) : undefined, getSetting<Record<string, Bildwunsch>>(PORTRAETS, {}),
   ]);
   const entities: Entity<any>[] = [...own, ...monsters], welt = stage.mode === 'welt' ? await ladeWelt(stage.welt?.mapId, campaign as Entity<'campaign'> | undefined, own) : null;
   const all = entities.filter((e) => e.kind === 'character' && !e.deletedAt), party: Id[] = campaign?.data.party ?? [], characters = party.length ? all.filter((c) => party.includes(c.id)) : all;
@@ -100,7 +102,7 @@ async function sammle(): Promise<Quelle | null> {
   }
   const fern = fernVon(runde) ? { runde, campaign, stage, combat, maps: entities.filter((e) => e.kind === 'map' && !e.deletedAt), bloecke: await ladeBloecke(combat) } : undefined;
   const vorbereitung = vor?.kind === 'combat' && !vor.deletedAt && vor.data.status === 'vorbereitung' ? (vor as Entity<'combat'>) : undefined;
-  return { antraege, vorbereitung, fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, spiel, welt, wesen };
+  return { antraege, portraets, vorbereitung, fern, runde, stage, campaign, stageEntity, map: map as any, combat, roll, rolls, entities, characters, items, chat, bilder, zettel, spiel, welt, wesen };
 }
 
 // ------------------------------------------------------------------ picture of the map with the darkness baked in
@@ -162,6 +164,7 @@ export function starteLeitung(runde: Runde): () => void {
       for (let i = 0; i < parts.length; i++) { while ((leitung?.backlog() ?? 0) > 2_000_000 && !over) await new Promise((r) => setTimeout(r, 40)); sage(id, { a: 'asset', id: a, type: blob.type, i, n: parts.length, b: parts[i] }); }
     }
   };
+  const empfang = new Empfang();
   const nein = (id: string, text: string) => sage(id, { a: 'nein', text });
   const wunsch = async (von: string, w: Wunsch) => {
     const r = await getSetting<Runde | null>(RUNDE, null), t = r?.teilnehmer[von];
@@ -238,6 +241,12 @@ export function starteLeitung(runde: Runde): () => void {
         if (!kampf || !held || !ich || ich.initiative !== null) return;
         const n = werte(held, last?.items ?? new Map())?.initiative ?? 0, wurf = roll(`1d20${n < 0 ? n : `+${n}`}`, { label: 'Initiative', by: held.name, characterId: held.id });
         await tu(kampf.id, (s) => setzeInitiative(s, ich.id, wurf.total), { undo: false }); return;
+      }
+      case 'bild': {
+        // one word is enough, not one for each of thirty pieces
+        const e = rechte.portraet ? await darfBild(held, String(w.fuer)) : null; if (!e) { if (w.i === 0) nein(von, rechte.portraet ? 'Wähle zuerst deine Figur.' : 'Bilder nimmt die Spielleitung gerade nicht an.'); return; }
+        const fertig = empfang.add(von, w); if (!fertig || fertig.fuer !== e.id) return;
+        const no = await legeVor({ id: fertig.id, von, spieler: t.name, fuer: e.id, name: e.name, cut: ausschnittAus(w.cut) }, fertig.blob); if (no) nein(von, no); return;
       }
       case 'gestalt': {
         if (!held || !rechte.bogen) return void nein(von, 'Deinen Bogen ändert gerade die Spielleitung.');
