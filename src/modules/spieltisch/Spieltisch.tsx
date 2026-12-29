@@ -9,6 +9,7 @@ import type { ModuleViewProps } from '@/core/registry';
 import { navigate } from '@/core/router';
 import { openPlayerWindow, setStage, useStage } from '@/core/stage';
 import { toast } from '@/core/store';
+import { isDice, roll } from '@/core/dice';
 import type { Entity, Id, MapData, MapObject, Pt, Token, WeatherKind } from '@/core/types';
 import { Button, EmptyState, IconButton, LinkButton, Modal, Segmented, Select, Slider, Toggle } from '@/ui';
 import BoardIcon from '~icons/game-icons/checkered-diamond';
@@ -23,6 +24,7 @@ import EyeIcon from '~icons/lucide/eye';
 import FitIcon from '~icons/lucide/maximize';
 import FogIcon from '~icons/lucide/cloud-fog';
 import HandIcon from '~icons/lucide/hand';
+import CropIcon from '~icons/lucide/crop';
 import CubeIcon from '~icons/lucide/box';
 import KeysIcon from '~icons/lucide/keyboard';
 import LeftIcon from '~icons/lucide/panel-left-open';
@@ -40,9 +42,10 @@ import PictureIcon from '~icons/lucide/image-plus';
 import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
 import { FOREIGN } from './fremdkarte';
 import { createExampleMap } from './beispiel';
-import { SHAPES } from './flaechen';
+import { hits, SHAPES, type Template } from './flaechen';
 import { LeftBar } from './Links';
 import type { Raum } from '@/modules/tisch3d/raum';
+import type { Zeile } from '@/modules/kampf/aktionswerte';
 import { canDrei, hasWeather, MapView } from './MapView';
 import { explore } from './nebel';
 import { ActionBar, RightBar, type Pick } from './Rechts';
@@ -59,8 +62,14 @@ const TOOLS: { id: Tool; name: string; key: string; icon: ComponentType<any> }[]
 ];
 export const WEATHER: { value: WeatherKind; label: string }[] = [{ value: 'klar', label: 'Klar' }, { value: 'wolkig', label: 'Wolkig' }, { value: 'regen', label: 'Regen' }, { value: 'gewitter', label: 'Gewitter' }, { value: 'schnee', label: 'Schnee' }, { value: 'nebel', label: 'Nebelschwaden' }, { value: 'sturm', label: 'Sturm' }, { value: 'asche', label: 'Ascheregen' }];
 const COLORS = ['#ff8a3c', '#f0585c', '#ffd36b', '#74d39a', '#8fd8ff', '#8fb6ff', '#b9a1ff', '#f3eada'];
-const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['3', 'Flache Karte oder 3D-Ansicht'], ['Q, E, Bild auf, Bild ab', 'In 3D: drehen und neigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['Esc', 'Abbrechen']];
+const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['3', 'Flache Karte oder 3D-Ansicht'], ['Q, E, Bild auf, Bild ab', 'In 3D: drehen und neigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['T', 'Im Kampf: weiter zum nächsten Zug'], ['Esc', 'Abbrechen']];
 const wide = () => innerWidth > 1000;
+/** Room for both side panels and still a map worth the name. */
+const both = () => innerWidth > 1240;
+type Fight = typeof import('@/modules/kampf/AmTisch');
+const fightFiles = import.meta.glob<Fight>('../kampf/AmTisch.tsx'), part = <K extends 'Taten' | 'Angriff' | 'Zug'>(k: K) => (Object.values(fightFiles)[0] ? lazy(async () => ({ default: (await Object.values(fightFiles)[0]())[k] as ComponentType<any> })) : null);
+/** The fight module brings attacks and turns to the table. */
+const Taten = part('Taten'), Angriff = part('Angriff'), Zug = part('Zug');
 const barFiles = import.meta.glob<{ Leiste: ComponentType<any> }>('../tisch3d/Leiste.tsx');
 const Leiste = Object.values(barFiles)[0] ? lazy(async () => ({ default: (await Object.values(barFiles)[0]()).Leiste })) : null;
 /** Arrow keys follow the picture when the table is turned. */
@@ -109,9 +118,9 @@ function Table({ map }: { map: Entity<'map'> }) {
   const [saved, setSaved] = useSetting<Partial<ToolSettings>>('spieltisch:werkzeug', {});
   const set = useMemo(() => ({ ...SETTINGS, ...saved }), [saved]);
   const [sel, setSel] = useState<Id[]>([]), [pick, setPick] = useState<Pick>(null);
-  const [left, setLeft] = useState(wide), [right, setRight] = useState(wide), [help, setHelp] = useState(false), [preview, setPreview] = useState(false), [weather, setWeather] = useState(false);
+  const [left, setLeft] = useState(both), [right, setRight] = useState(wide), [help, setHelp] = useState(false), [preview, setPreview] = useState(false), [weather, setWeather] = useState(false);
   // turning a tablet upright would leave both side panels lying over the map
-  useEffect(() => { let was = wide(); const f = () => { const now = wide(); if (was && !now) { setLeft(false); setRight(false); } was = now; }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  useEffect(() => { let was = wide(), two = both(); const f = () => { const now = wide(), n2 = both(); if (two && !n2) setLeft(false); if (was && !now) { setLeft(false); setRight(false); } was = now; two = n2; }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const patch = (p: Partial<ToolSettings>) => setSaved({ ...saved, ...p });
   const tokens = m.tokens.filter((t) => sel.includes(t.id)), one = tokens.length === 1 ? tokens[0] : undefined;
   const entity = useEntity<any>(one?.entityId);
@@ -133,11 +142,36 @@ function Table({ map }: { map: Entity<'map'> }) {
     if (sheets?.length && m.tokens.some(stale)) void change(id, '', (d) => { for (const t of d.tokens) Object.assign(t, stale(t) ?? {}); }, { undo: false });
   }, [sheets]);
 
+  // ---- an attack on its way: who, what, against whom
+  const [tat, setTat] = useState<{ von: Id; z: Zeile; n: number; vorwahl?: Id[]; flaeche?: Id } | null>(null), [ziel, setZiel] = useState<Id | null>(null), [tipp, setTipp] = useState<{ id: Id; n: number }>();
+  const now = useRef({ tat, m }), waits = useRef<{ von: Id; z: Zeile } | null>(null); now.current = { tat, m };
+  const greifAn = (von: Id, z: Zeile, more: { vorwahl?: Id[]; flaeche?: Id } = {}) => { setZiel(null); setTipp(undefined); setPick(null); setTat({ von, z, n: Date.now(), ...more }); setSel([von]); table?.select([von]); setTool('auswahl'); setRight(true); if (!both()) setLeft(false); };
+  const fertig = () => { const f = tat?.flaeche; setTat(null); setZiel(null); if (f) void change(id, 'Fläche entfernt', (d) => { d.templates = d.templates?.filter((k) => k.id !== f); }, { undo: false }); if (!wide()) setRight(false); };
+  const tue = (von: Token, z: Zeile) => {
+    const a = z.a, cell = m.grid.unit || 1.5, others = m.tokens.filter((t) => t.id !== von.id && !t.dead);
+    if (a.area && !a.attack) {
+      if (a.area.shape === 'aura' && a.save) { greifAn(von.id, z, { vorwahl: hits({ id: '', shape: 'aura', x: von.x, y: von.y, size: a.area.size / cell + von.size / 2, angle: 0, color: '' } as Template, others).map((t) => t.id) }); return; }
+      waits.current = a.save ? { von: von.id, z } : null;
+      patch({ shape: a.area.shape, size: a.area.size / cell, width: (a.area.width ?? 1.5) / cell }); setTool('flaeche'); toast(`${a.name}: Zieh die Fläche auf die Karte.`); return;
+    }
+    if (others.length) { greifAn(von.id, z); return; }
+    // nobody there to hit: just the dice
+    if (a.attack) roll(`1d20${a.attack.bonus < 0 ? '' : '+'}${a.attack.bonus}`, { label: `${von.name}: ${a.name}`, by: von.name });
+    else a.damage?.forEach((x) => isDice(x.dice) && roll(x.dice, { label: a.name, by: von.name }));
+  };
+  useEffect(() => { table?.setAim(tat ? { from: tat.von, to: ziel ? [ziel] : [] } : null); }, [table, tat, ziel]);
+  useEffect(() => { if (tat && !m.tokens.some((t) => t.id === tat.von)) setTat(null); }, [m.tokens]);
+  useEffect(() => { if (tool !== 'flaeche') waits.current = null; }, [tool]);
+
   const events: Partial<TischEvents> = useMemo(() => ({
-    select: (ids) => { setSel(ids); if (ids.length) setPick(null); },
+    select: (ids) => {
+      const { tat: t } = now.current;
+      // while somebody attacks, a tap names the target
+      if (t) { const other = ids.find((x) => x !== t.von); if (other && !now.current.m.tokens.find((k) => k.id === other)?.dead) { if (t.z.a.attack || !t.z.a.save) setZiel(other); setTipp({ id: other, n: Date.now() }); } table?.select([t.von]); return; }
+      setSel(ids); if (ids.length) setPick(null); },
     door: (w) => void toggleDoor(id, w.id), light: (k) => { setPick({ k: 'licht', id: k }); setSel([]); table?.select([]); if (wide()) setRight(true); },
     object: (o) => { setPick({ k: 'objekt', id: o.id }); setSel([]); setRight(true); },
-    template: (t) => { setPick({ k: 'flaeche', id: t.id }); setSel([]); setRight(true); setTool('auswahl'); },
+    template: (t, on) => { const w = waits.current; if (w) { waits.current = null; greifAn(w.von, w.z, { vorwahl: on.filter((k) => !k.dead && k.id !== w.von).map((k) => k.id), flaeche: t.id }); return; } setPick({ k: 'flaeche', id: t.id }); setSel([]); setRight(true); setTool('auswahl'); },
     moved: (t, path) => {
       emit('map.entered', { mapId: id, tokenId: t.id, name: t.name, x: t.x, y: t.y });
       if (t.side !== 'held') return;
@@ -147,13 +181,15 @@ function Table({ map }: { map: Entity<'map'> }) {
   }), [id, table]);
 
   // ---- actions on the selection
-  const select = useCallback((ids: Id[]) => { setSel(ids); setPick(null); table?.select(ids); }, [table]);
+  const select = useCallback((ids: Id[]) => { setTat(null); setZiel(null); setSel(ids); setPick(null); table?.select(ids); }, [table]);
   const edit = (label: string, fn: (t: Token) => void) => { const s = new Set(sel); return change(id, label, (d) => { d.tokens.filter((t) => s.has(t.id)).forEach(fn); }); };
   const remove = () => { if (!sel.length) return; const s = new Set(sel); void change(id, 'Vom Tisch genommen', (d) => { d.tokens = d.tokens.filter((t) => !s.has(t.id)); d.lights = d.lights.filter((l) => !l.tokenId || !s.has(l.tokenId)); }); select([]); };
   const duplicate = () => { const s = new Set(sel), fresh: Id[] = []; void change(id, 'Dupliziert', (d) => { for (const t of d.tokens.filter((k) => s.has(k.id))) { const n = newId(); fresh.push(n); d.tokens.push({ ...structuredClone(t), id: n, groupId: null, x: Math.min(d.w - 0.5, t.x + t.size), name: nextName(t.name, d.tokens) }); } }).then(() => select(fresh)); };
   const group = () => { if (tokens.length < 2) return; const same = tokens.every((t) => t.groupId && t.groupId === tokens[0].groupId), g = same ? null : newId(); void edit(same ? 'Gruppe gelöst' : 'Gruppiert', (t) => { t.groupId = g; }); };
   const hide = () => { const h = !tokens.every((t) => t.hidden); void edit(h ? 'Versteckt' : 'Aufgedeckt', (t) => { t.hidden = h; }); };
   const nudge = (ax: number, ay: number) => { if (!table) return; const [dx, dy] = raum ? along(raum.heading, ax, ay) : [ax, ay]; void change(id, 'Bewegt', (d) => { for (const t of d.tokens) { if (!sel.includes(t.id)) continue; const to: Pt = [t.x + dx, t.y + dy]; if (to[0] < 0 || to[1] < 0 || to[0] > d.w || to[1] > d.h) continue; const way = table.route([t.x, t.y], to); if (way && way.length === 2) [t.x, t.y] = to; } zieheMit(d.tokens, sel); }); };
+  /** Chooses a figure and brings it into view if it is not there already. */
+  const show1 = (tid: Id) => { select([tid]); const t = now.current.m.tokens.find((k) => k.id === tid); if (t && table && !table.sees(t.x, t.y)) table.look(t.x, t.y); };
   const step = (back: boolean) => void (back ? undo(id) : redo(id)).then((l) => l && toast(`${back ? 'Zurückgenommen' : 'Wiederholt'}: ${l}`));
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -165,7 +201,7 @@ function Table({ map }: { map: Entity<'map'> }) {
     if (ctrl && k === 'z') { done(); step(!e.shiftKey); } else if (ctrl && k === 'y') { done(); step(false); }
     else if (ctrl && k === 'd' && sel.length) { done(); duplicate(); } else if (ctrl && k === 'g') { done(); group(); } else if (ctrl) return;
     else if (e.key === ' ' && !el.closest?.('button, a')) { done(); if (table?.dragging()) { if (!e.repeat) table.waypoint(); } else table?.setSpace(true); }
-    else if (e.key === 'Escape') { if (preview) setPreview(false); else if (!table?.cancel()) { if (tool !== 'auswahl') setTool('auswahl'); else { select([]); setPick(null); } } }
+    else if (e.key === 'Escape') { if (preview) setPreview(false); else if (!table?.cancel()) { if (tat) fertig(); else if (tool !== 'auswahl') setTool('auswahl'); else { select([]); setPick(null); } } }
     else if (e.key === 'Enter' && !el.closest?.('button, a')) table?.finish();
     else if (e.key === 'Delete' || e.key === 'Backspace') { done(); remove(); }
     else if (e.key.startsWith('Arrow') && sel.length) { done(); nudge(e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0); }
@@ -186,7 +222,7 @@ function Table({ map }: { map: Entity<'map'> }) {
   const put = (e: Entity<any>, at?: Pt) => { if (e.kind === 'map') { navigate(`m/spieltisch/${e.id}`); return; } void place(id, e, at ?? table?.centre() ?? [m.w / 2, m.h / 2]).then((t) => { if (t) { setTool('auswahl'); select([t]); } }); };
   const live = stage.mode === 'karte' && stage.mapId === id;
   const show = () => { if (live) { void setStage({ mode: 'titel', mapId: null }); toast('Die Karte ist vom Spielerbildschirm genommen.'); return; } void setStage({ mode: 'karte', mapId: id, camera: null, raum: drei }); toast('Diese Karte ist jetzt auf dem Spielerbildschirm.', { tone: 'gut', action: { label: 'Fenster öffnen', run: () => { openPlayerWindow(); } } }); };
-  const crop = () => { if (!table) return; const [x, y] = table.centre(); void setStage(raum ? { raum: true, camera: raum.view() } : { raum: false, camera: { x, y, zoom: table.W / table.cam.zoom } }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
+  const crop = () => { if (!table) return; void setStage(raum ? { raum: true, camera: raum.view() } : { raum: false, camera: table.section() }); toast('Die Gruppe sieht jetzt genau deinen Ausschnitt.', { action: { label: 'Ganze Karte', run: () => void setStage({ camera: null }) } }); };
   const pickTool = (t: Tool) => { setTool(t); if (t !== 'licht') { if (pick?.k === 'licht') setPick(null); if (table) table.picked = null; } };
 
   return <div className={`st${left && !preview ? ' links' : ''}${right && !preview ? ' rechts' : ''}`}>
@@ -195,10 +231,10 @@ function Table({ map }: { map: Entity<'map'> }) {
       {preview ? <MapView key="s" mapId={id} role="spieler" camera={null} drei={drei} /> : <MapView key="d" mapId={id} role="dm" events={events} onReady={setTable} drei={drei} onRaum={setRaum} />}
       {preview ? <div className="st-bedienung st-vorschau"><EyeIcon aria-hidden /><b>So sieht es die Gruppe</b><Button size="klein" onClick={() => setPreview(false)}>Zurück zur Leitung</Button></div> : <>
         <div className="st-bedienung st-oben-leiste">
-          {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!wide()) setRight(false); }} />}
+          {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!both()) setRight(false); }} />}
           <div className="st-werkzeuge" role="toolbar" aria-label="Werkzeuge">{TOOLS.map((t, i) => <span key={t.id} className={i === 2 || i === 6 ? 'st-luecke' : undefined}><IconButton icon={t.icon} label={`${t.name} (${t.key})`} pressed={tool === t.id} onClick={() => pickTool(t.id)} /></span>)}
             <span className="st-luecke"><IconButton icon={CloudIcon} label={hasWeather ? 'Tageslicht und Wetter' : 'Tageslicht'} pressed={weather} onClick={() => setWeather(!weather)} /></span></div>
-          {!right && <IconButton icon={RightIcon} label="Details zeigen" onClick={() => { setRight(true); if (!wide()) setLeft(false); }} />}
+          {!right && <IconButton icon={RightIcon} label="Details zeigen" onClick={() => { setRight(true); if (!both()) setLeft(false); }} />}
         </div>
         {(tool !== 'auswahl' && tool !== 'hand' && tool !== 'ping' && tool !== 'messen' || weather) && <div className="st-bedienung st-optionen">
           {weather && <><label className="st-regler"><span>Tageslicht {Math.round(m.ambient * 100)} %</span><Slider label="Tageslicht" value={Math.round(m.ambient * 100)} step={5} onChange={(v) => void change(id, 'Tageslicht', (d) => { d.ambient = v / 100; })} /></label>{hasWeather && <Select label="Wetter" value={m.weather ?? 'klar'} options={WEATHER} onChange={(v) => void change(id, 'Wetter', (d) => { d.weather = v; })} />}</>}
@@ -206,20 +242,21 @@ function Table({ map }: { map: Entity<'map'> }) {
         </div>}
         {raum && Leiste && <Suspense fallback={null}><Leiste raum={raum} map={m} live={live} picked={one?.id} /></Suspense>}
         <div className="st-bedienung st-kamera">{Leiste && <IconButton size="klein" icon={CubeIcon} label={drei ? 'Flache Karte (3)' : '3D-Ansicht (3)'} pressed={drei} onClick={flip} />}<IconButton size="klein" icon={PlusIcon} label="Näher (+)" onClick={() => table?.zoomBy(1.3)} /><IconButton size="klein" icon={MinusIcon} label="Weiter weg (−)" onClick={() => table?.zoomBy(0.77)} /><IconButton size="klein" icon={FitIcon} label="Ganze Karte (0)" onClick={() => table?.fit()} /><IconButton size="klein" icon={KeysIcon} label="Tastenkürzel (?)" onClick={() => setHelp(true)} /></div>
+        {!!m.levels?.length && <Decks map={map} live={stage.mode === 'karte' ? stage.mapId : null} raum={drei} />}
         <div className="st-bedienung st-unten">
-          {tokens.length > 0 && <ActionBar map={map} tokens={tokens} entity={entity} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} onArea={(a) => { patch({ shape: a.shape, size: a.size / (m.grid.unit || 1.5), width: (a.width ?? 1.5) / (m.grid.unit || 1.5) }); setTool('flaeche'); }} />}
-          {!!m.levels?.length && <Decks map={map} live={stage.mode === 'karte' ? stage.mapId : null} raum={drei} />}
+          {tokens.length > 0 && <ActionBar tokens={tokens} taten={one && Taten && <Suspense fallback={null}><Taten key={one.id} token={one} entity={entity} onTat={(z: Zeile) => tue(one, z)} /></Suspense>} onHide={hide} onDuplicate={duplicate} onGroup={group} onDelete={remove} onTurn={() => void edit('Gedreht', (t) => { t.rotation = ((t.rotation ?? 0) + 45) % 360; })} />}
           <div className="st-schnell">
             {m.back && <LinkButton icon={BackIcon} href={m.back.href}>{m.back.label}</LinkButton>}
-            <IconButton icon={UndoIcon} label={hist.undo ? `Rückgängig: ${hist.undo}` : 'Rückgängig'} disabled={!hist.undo} onClick={() => step(true)} /><IconButton icon={RedoIcon} label={hist.redo ? `Wiederholen: ${hist.redo}` : 'Wiederholen'} disabled={!hist.redo} onClick={() => step(false)} />
-            <Button icon={EyeIcon} onClick={() => { table?.cancel(); setTable(null); setPreview(true); }}>Spielersicht</Button>
-            <Button icon={ScreenIcon} pressed={live} onClick={show}>{live ? 'Auf Beamer' : 'Auf Beamer zeigen'}</Button>{live && <Button onClick={crop}>Ausschnitt zeigen</Button>}
-            <Button variant="haupt" icon={SwordsIcon} onClick={() => void startCombat(map, sel)}>Kampf</Button>
+            <IconButton icon={UndoIcon} label={hist.undo ? `Rückgängig: ${hist.undo}` : 'Rückgängig'} disabled={!hist.undo} onClick={() => step(true)} /><IconButton icon={RedoIcon} className="st-vor" label={hist.redo ? `Wiederholen: ${hist.redo}` : 'Wiederholen'} disabled={!hist.redo} onClick={() => step(false)} />
+            <Button icon={EyeIcon} onClick={() => { table?.cancel(); setTable(null); setPreview(true); }} aria-label="Spielersicht" title="Spielersicht"><span className="st-wort">Spielersicht</span></Button>
+            <Button icon={ScreenIcon} pressed={live} onClick={show} aria-label={live ? 'Auf Beamer' : 'Auf Beamer zeigen'} title={live ? 'Auf Beamer' : 'Auf Beamer zeigen'}><span className="st-wort">{live ? 'Auf Beamer' : 'Auf Beamer zeigen'}</span></Button>{live && <Button icon={CropIcon} onClick={crop} aria-label="Ausschnitt zeigen" title="Die Gruppe sieht genau deinen Ausschnitt"><span className="st-wort">Ausschnitt zeigen</span></Button>}
+            {Zug ? <Suspense fallback={null}><Zug mapId={id} start={() => void startCombat(map, sel)} onDran={show1} /></Suspense> : <Button variant="haupt" icon={SwordsIcon} onClick={() => void startCombat(map, sel)}>Kampf</Button>}
           </div>
         </div>
       </>}
     </div>
-    {right && !preview && <RightBar map={map} tokens={tokens} entity={entity} pick={pick} table={table} set={set} patch={patch} onPick={setPick} onSelect={(ids) => { select(ids); const t = m.tokens.find((k) => k.id === ids[0]); if (t) table?.look(t.x, t.y, Math.max(table.cam.zoom, 46)); }} onClose={() => setRight(false)} onDelete={() => { void deleteEntity(id); toast(`${map.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => { void restoreEntity(id); navigate(`m/spieltisch/${id}`); } } }); navigate('m/spieltisch'); }} />}
+    {right && !preview && <RightBar map={map} tokens={tokens} entity={entity} pick={pick} table={table} set={set} patch={patch} onPick={setPick} onSelect={(ids) => show1(ids[0])}
+      angriff={tat && Angriff && <Suspense fallback={null}><Angriff key={tat.n} mapId={id} tokens={m.tokens} von={tat.von} zeile={tat.z} ziel={ziel} tipp={tipp} vorwahl={tat.vorwahl} abstand={(a: Id, b: Id) => { const [x, y] = [a, b].map((k) => m.tokens.find((t) => t.id === k)); return x && y && table ? Math.round(table.reachTo(x, y) * (m.grid.unit || 1.5) * 10) / 10 : undefined; }} onZiel={setZiel} onDone={fertig} /></Suspense>} onClose={() => setRight(false)} onDelete={() => { void deleteEntity(id); toast(`${map.name} liegt im Papierkorb.`, { action: { label: 'Rückgängig', run: () => { void restoreEntity(id); navigate(`m/spieltisch/${id}`); } } }); navigate('m/spieltisch'); }} />}
     {help && <Modal title="Tastenkürzel am Tisch" onClose={() => setHelp(false)} width={560}><dl className="st-tasten">{KEYS.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl></Modal>}
   </div>;
 }
@@ -228,7 +265,7 @@ function Decks({ map, live, raum }: { map: Entity<'map'>; live?: Id | null; raum
   const maps = useEntities('map', { scope: 'kampagne' }), list = (map.data.levels ?? []).filter((l) => l.mapId === map.id || maps?.some((x) => x.id === l.mapId)), heroes = (id: Id) => maps?.find((x) => x.id === id)?.data.tokens.filter((t) => t.side === 'held' && !t.dead).length ?? 0;
   if (list.length < 2) return null;
   const go = (l: (typeof list)[number]) => { navigate(`m/spieltisch/${l.mapId}`); if (live && live !== l.mapId && list.some((k) => k.mapId === live)) toast(`Die Gruppe sieht weiter: ${list.find((k) => k.mapId === live)?.name}`, { action: { label: `${l.name} zeigen`, run: () => void setStage({ mode: 'karte', mapId: l.mapId, camera: null, raum }) } }); };
-  return <nav className="st-decks" aria-label="Decks">{list.map((l) => { const n = heroes(l.mapId); return <button key={l.id} type="button" aria-current={l.mapId === map.id ? 'page' : undefined} onClick={() => l.mapId !== map.id && go(l)}>{l.name}{!!n && <i title={n === 1 ? 'Ein Held ist hier' : `${n} aus der Gruppe sind hier`}>{n}</i>}{live === l.mapId && <EyeIcon aria-label="Auf dem Beamer" />}</button>; })}</nav>;
+  return <nav className="st-bedienung st-decks" aria-label="Decks">{list.map((l) => { const n = heroes(l.mapId); return <button key={l.id} type="button" aria-current={l.mapId === map.id ? 'page' : undefined} onClick={() => l.mapId !== map.id && go(l)}>{l.name}{!!n && <i title={n === 1 ? 'Ein Held ist hier' : `${n} aus der Gruppe sind hier`}>{n}</i>}{live === l.mapId && <EyeIcon aria-label="Auf dem Beamer" />}</button>; })}</nav>;
 }
 /** What a hero sees on the way, not only at its end. */
 function exploreWay(d: MapData, tokenId: Id, path: Pt[]): string | undefined {

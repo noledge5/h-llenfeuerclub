@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { useAssetUrl } from '@/core/assets';
 import { emit } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
@@ -7,9 +7,9 @@ import { isDice, roll } from '@/core/dice';
 import { useEntities, useLog } from '@/core/hooks';
 import { moduleById } from '@/core/registry';
 import { navigate, openEntity } from '@/core/router';
-import { CONDITIONS, damageName, signed } from '@/core/rules';
+import { CONDITIONS } from '@/core/rules';
 import { sound } from '@/core/sound';
-import type { Action, Area, Entity, Id, MapData, Token } from '@/core/types';
+import type { Entity, Id, MapData, Token } from '@/core/types';
 import { initiativeOrder } from '@/core/visibility';
 import { Button, ConfirmButton, Field, IconButton, LinkButton, NumberInput, Segmented, Select, Slider, Tabs, TextArea, TextInput, Toggle } from '@/ui';
 import CloseIcon from '~icons/lucide/panel-right-close';
@@ -33,27 +33,21 @@ export type Pick = { k: 'licht' | 'objekt' | 'flaeche'; id: Id } | null;
 const german = (dice: string) => dice.replace(/d/g, 'W').replace(/-/g, '−');
 
 /** Attacks and quick actions of the chosen figure. */
-export function ActionBar({ map, tokens, entity, onHide, onDuplicate, onGroup, onDelete, onTurn, onArea }: { map: Entity<'map'>; tokens: Token[]; entity?: Entity<any>; onHide: () => void; onDuplicate: () => void; onGroup: () => void; onDelete: () => void; onTurn: () => void; onArea: (a: Area) => void }) {
-  const one = tokens.length === 1 ? tokens[0] : null, stat = useLiveQuery(async () => (entity?.kind === 'npc' && entity.data.statblockId ? await db.entities.get(entity.data.statblockId) : entity), [entity?.id, entity?.updatedAt]);
-  const d = stat?.data, actions: Action[] = one && d && stat?.kind !== 'character' ? [...(d.actions ?? []), ...(d.bonusActions ?? [])].filter((a: Action) => a.attack || a.damage?.length || a.area) : [];
-  const attack = (a: Action) => { const r = roll(`1d20${a.attack!.bonus < 0 ? '' : '+'}${a.attack!.bonus}`, { label: `${one!.name}: ${a.name}`, by: one!.name }); sound.sfx('schwert'); return r; };
-  const damage = (a: Action) => a.damage!.forEach((x) => isDice(x.dice) && roll(x.dice, { label: `${a.name}, ${damageName(x.type)}`, by: one!.name }));
+export function ActionBar({ tokens, taten, onHide, onDuplicate, onGroup, onDelete, onTurn }: { tokens: Token[]; /** attacks, drawn by the fight module */ taten?: ReactNode; onHide: () => void; onDuplicate: () => void; onGroup: () => void; onDelete: () => void; onTurn: () => void }) {
   const same = tokens.length > 1 && tokens.every((t) => t.groupId && t.groupId === tokens[0].groupId), allHidden = tokens.every((t) => t.hidden);
   return <div className="st-aktionen">
-    <b className="st-wer">{one ? one.name : `${tokens.length} Figuren`}</b>
-    {actions.slice(0, 8).map((a, i) => <span key={i} className="st-angriff" title={a.text}>
-      {a.attack ? <button type="button" onClick={() => attack(a)}><b>{a.name}</b><small>{signed(a.attack.bonus)}</small></button> : <button type="button" onClick={() => (a.area ? onArea(a.area) : damage(a))}><b>{a.name}</b><small>{a.area ? `Fläche ${a.area.size.toLocaleString('de-DE')} m` : a.save ? `SG ${a.save.dc}` : 'Schaden'}</small></button>}
-      {!!a.damage?.length && <button type="button" aria-label={`Schaden von ${a.name} würfeln`} onClick={() => damage(a)}>{german(a.damage[0].dice)}</button>}
-    </span>)}
+    <b className="st-wer">{tokens.length === 1 ? tokens[0].name : `${tokens.length} Figuren`}</b>
+    {taten}
     <span className="st-knoepfe"><IconButton size="klein" icon={allHidden ? EyeIcon : EyeOffIcon} label={allHidden ? 'Den Spielenden zeigen (X)' : 'Verstecken (X)'} onClick={onHide} /><IconButton size="klein" icon={TurnIcon} label="Drehen (R)" onClick={onTurn} /><IconButton size="klein" icon={CopyIcon} label="Duplizieren (Strg D)" onClick={onDuplicate} />{tokens.length > 1 && <IconButton size="klein" icon={GroupIcon} pressed={same} label={same ? 'Gruppe lösen (Strg G)' : 'Gruppieren (Strg G)'} onClick={onGroup} />}<IconButton size="klein" icon={OutIcon} label="Vom Tisch nehmen (Entf)" onClick={onDelete} /></span>
   </div>;
 }
 
 type Tab = 'auswahl' | 'reihe' | 'karte' | 'log';
-export function RightBar(p: { map: Entity<'map'>; tokens: Token[]; entity?: Entity<any>; pick: Pick; table: Tisch | null; set: ToolSettings; patch: (s: Partial<ToolSettings>) => void; onPick: (p: Pick) => void; onSelect: (ids: Id[]) => void; onClose: () => void; onDelete: () => void }) {
+export function RightBar(p: { map: Entity<'map'>; tokens: Token[]; entity?: Entity<any>; pick: Pick; /** an attack is on its way and takes the panel */ angriff?: ReactNode; table: Tisch | null; set: ToolSettings; patch: (s: Partial<ToolSettings>) => void; onPick: (p: Pick) => void; onSelect: (ids: Id[]) => void; onClose: () => void; onDelete: () => void }) {
   const { map, tokens, pick } = p, chosen = pick ? `${pick.k}:${pick.id}` : tokens.map((t) => t.id).join();
   const [tab, setTab] = useState<Tab>('reihe');
   useEffect(() => { setTab((t) => (chosen ? 'auswahl' : t === 'auswahl' ? 'reihe' : t)); }, [chosen]);
+  if (p.angriff) return <aside className="st-seite st-rechts" aria-label="Details"><header><h2>Angriff</h2><IconButton icon={CloseIcon} label="Details einklappen" onClick={p.onClose} /></header><div className="st-inhalt">{p.angriff}</div></aside>;
   return <aside className="st-seite st-rechts" aria-label="Details">
     <header><h2>{tab === 'auswahl' ? (pick ? { licht: 'Lichtquelle', objekt: 'Objekt', flaeche: 'Zauberfläche' }[pick.k] : tokens.length > 1 ? `${tokens.length} Figuren` : 'Figur') : tab === 'reihe' ? 'Am Tisch' : tab === 'karte' ? 'Karte' : 'Protokoll'}</h2><IconButton icon={CloseIcon} label="Details einklappen" onClick={p.onClose} /></header>
     <Tabs value={tab} onChange={setTab} tabs={[...(chosen ? [{ value: 'auswahl' as Tab, label: 'Auswahl' }] : []), { value: 'reihe', label: 'Figuren' }, { value: 'karte', label: 'Karte' }, { value: 'log', label: 'Protokoll' }]} />

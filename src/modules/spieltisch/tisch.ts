@@ -5,7 +5,8 @@ import { cellsIn, hits, outline, type Shape, type Template } from './flaechen';
 import { covered, paintFog, readExplored, SAMPLES, tracePolygon } from './nebel';
 import { cellAt, cellCenter, hexCenter, metres, neighbours, pathLength, reachable, snap, type DiagonalRule, type Reach } from './raster';
 import { blocked, DAYLIGHT, visibility, visibleFor, type Shine, type Viewer } from './sicht';
-import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, lookOf, NO_LOOK, OBJECTS, pill as paintPill, rgb, rgba, SIDE, sprite, stains, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
+import { legeSchilder, type Wer } from './schilder';
+import { canvas, clearSprites, drawDoor, drawObject, drawWallLines, grain, gridPath, ground, hexPath, lookOf, NO_LOOK, OBJECTS, pill as paintPill, rgb, rgba, SIDE, sprite, stains, textWidth, TITLE_FONT, tokenInfo, WALL_COLOR } from './zeichnen';
 
 /** Screen px = (cell - camera) * zoom. */
 export interface Camera { x: number; y: number; zoom: number }
@@ -170,6 +171,11 @@ export class Tisch {
   /** Reach in cells. `each` names figures that go further or less far, like a companion. */
   setSpeed(cells: number, each: Record<Id, number> = {}) { const k = JSON.stringify([cells, each]); if (k !== this.speedKey) { this.speedKey = k; this.own = cells; this.each = each; this.reach = null; this.mark('figures'); } }
   private own = 0; private each: Record<Id, number> = {}; private speedKey = '';
+  /** Somebody attacks: a line to the targets, or to whoever is under the pointer. */
+  private aim: { from: Id; to: Id[] } | null = null;
+  setAim(a: { from: Id; to: Id[] } | null) { if (JSON.stringify(a) === JSON.stringify(this.aim)) return; this.aim = a; this.host.classList.toggle('st-zielt', !!a); this.mark('over'); }
+  /** Way between two figures in cells, edge to edge the way the rules count it: neighbours are one cell apart. */
+  reachTo(a: Token, b: Token) { const m = this.map!, half = (a.size + b.size) / 2 - 1, near = (d: number) => Math.max(0, Math.abs(d) - half); return Math.max(1, m.grid.type === 'quadrat' ? pathLength('quadrat', [[0, 0], [near(b.x - a.x), near(b.y - a.y)]], this.set.diagonal) : pathLength(m.grid.type, [[a.x, a.y], [b.x, b.y]], this.set.diagonal) - half); }
   private get speed() { const d = this.drag, id = d?.k === 'tokens' ? d.lead.id : this.selection.size === 1 ? [...this.selection][0] : undefined; return id ? this.each[id] ?? this.own : this.own; }
   setTool(t: Tool, s?: Partial<ToolSettings>) { if (t !== this.tool) { this.chain = []; this.drag = null; } this.tool = t; if (s) this.set = { ...this.set, ...s }; this.reach = null; this.host.dataset.werkzeug = t; this.mark('over', 'figures'); }
   select(ids: Id[]) { this.selection = new Set(ids); this.reach = null; this.mark('over', 'figures'); }
@@ -224,13 +230,21 @@ export class Tisch {
     this.ev.camera?.(this.cam);
   }
   setCamera(c: Camera) { this.autoFit = false; this.setCam(c); }
-  fitCamera(): Camera { const m = this.map!, pad = this.role === 'spieler' ? 0.2 : 1.2, zoom = Math.min(this.W / (m.w + pad), this.H / (m.h + pad)); return { zoom, x: m.w / 2 - this.W / 2 / zoom, y: m.h / 2 - this.H / 2 / zoom }; }
+  /** The padding of the host keeps room for bars that lie over the table. */
+  private rim(): [number, number, number, number] { const s = getComputedStyle(this.host), n = (v: string) => parseFloat(v) || 0, r: [number, number, number, number] = [n(s.paddingTop), n(s.paddingRight), n(s.paddingBottom), n(s.paddingLeft)]; return this.W - r[1] - r[3] > 160 && this.H - r[0] - r[2] > 160 ? r : [0, 0, 0, 0]; }
+  /** Middle of the part that no bar covers, in pixels. */
+  private mid(): Pt { const [t, r, b, l] = this.rim(); return [l + (this.W - l - r) / 2, t + (this.H - t - b) / 2]; }
+  /** What the game master really sees between the bars, as a camera for the stage: centre and cells across. */
+  section(): { x: number; y: number; zoom: number } { const [, r, , l] = this.rim(), [x, y] = this.centre(); return { x, y, zoom: (this.W - l - r) / this.cam.zoom }; }
+  fitCamera(): Camera { const m = this.map!, [t, r, b, l] = this.rim(), W = this.W - l - r, H = this.H - t - b, pad = this.role === 'spieler' ? 0.2 : t ? 0.3 : 1.2, zoom = Math.min(W / (m.w + pad), H / (m.h + pad)); return { zoom, x: m.w / 2 - (l + W / 2) / zoom, y: m.h / 2 - (t + H / 2) / zoom }; }
   fit(smooth = true) { if (!this.map) return; if (this.room) { this.autoFit = true; this.room.fit(smooth); return; } this.autoFit = true; if (smooth) this.fly(this.fitCamera()); else this.setCam(this.fitCamera()); }
   /** Smooth ride. x and y are the new centre. */
-  look(x: number, y: number, zoom = this.cam.zoom) { this.autoFit = false; if (this.room) { this.room.look(x, y, zoom === this.cam.zoom ? undefined : this.W / zoom); return; } this.fly({ zoom, x: x - this.W / 2 / zoom, y: y - this.H / 2 / zoom }); }
+  look(x: number, y: number, zoom = this.cam.zoom) { this.autoFit = false; if (this.room) { this.room.look(x, y, zoom === this.cam.zoom ? undefined : this.W / zoom); return; } const [mx, my] = this.mid(); this.fly({ zoom, x: x - mx / zoom, y: y - my / zoom }); }
   private fly(to: Camera) { if (reduced()) { this.setCam(to); return; } this.flight = { from: this.cam, to, t0: performance.now() }; this.request(); }
+  /** Is this place in the free part of the window? */
+  sees(x: number, y: number) { if (this.room) return false; const [t, r, b, l] = this.rim(), z = this.cam.zoom, sx = (x - this.cam.x) * z, sy = (y - this.cam.y) * z; return sx > l + z / 2 && sx < this.W - r - z / 2 && sy > t + z / 2 && sy < this.H - b - z / 2; }
   zoomBy(k: number, sx = this.W / 2, sy = this.H / 2) { if (this.room) { this.autoFit = false; this.room.zoomBy(k); return; } const [x, y] = this.world(sx, sy), zoom = Math.max(4, Math.min(260, this.cam.zoom * k)); this.autoFit = false; this.flight = undefined; this.setCam({ zoom, x: x - sx / zoom, y: y - sy / zoom }); }
-  centre(): Pt { if (this.room) return this.room.centre(); return this.world(this.W / 2, this.H / 2); }
+  centre(): Pt { if (this.room) return this.room.centre(); return this.world(...this.mid()); }
   fromClient(x: number, y: number): Pt { if (this.room) return this.room.locate({ clientX: x, clientY: y }); const r = this.host.getBoundingClientRect(); return this.world(x - r.left, y - r.top); }
 
   // ---------------------------------------------------------------- lookups
@@ -646,14 +660,19 @@ export class Tisch {
     // screen space from here
     const s = k.width / this.W, pill = (q: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, size?: number) => { if (this.room) this.notes.push({ x: x / z, y: y / z, text, color }); else paintPill(q, x, y, text, color, size); }; c.setTransform(s, 0, 0, s, 0, 0); this.notes = [];
     const tokens = this.room ? [] : this.visibleTokens();
+    const names: Wer[] = [], aim = this.aim, targets = new Set(aim?.to);
     for (const t of tokens) {
       const [x, y] = this.toScreen(this.at(t)), r = ((t.size * 0.94) / 2) * z, on = this.selection.has(t.id);
       if (x < -80 || y < -80 || x > this.W + 80 || y > this.H + 80) continue;
       if (t.id === this.active) { const p = still ? 0.5 : (Math.sin(now / 330) + 1) / 2; c.strokeStyle = rgba('#ffc27a', 0.95 - p * 0.35); c.lineWidth = 4; c.shadowColor = '#ff8a3c'; c.shadowBlur = 18 + p * 14; c.beginPath(); c.arc(x, y, r * (1.2 + p * 0.07), 0, 7); c.stroke(); c.stroke(); c.shadowBlur = 0; c.fillStyle = '#ffc27a'; c.beginPath(); c.moveTo(x, y - r * 1.34); c.lineTo(x - 8, y - r * 1.34 - 13); c.lineTo(x + 8, y - r * 1.34 - 13); c.closePath(); c.fill(); }
       if (on) { c.strokeStyle = 'rgba(10,6,16,.8)'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, r * 1.2, 0, 7); c.stroke(); c.strokeStyle = '#fff1d6'; c.lineWidth = 2.4; c.setLineDash([r * 0.42, r * 0.2]); c.stroke(); c.setLineDash([]); }
       const hot = on || t.id === this.hover || t.id === this.active;
-      tokenInfo(c, t, x, y, r, { name: hot || (S.names && z > 34), numbers: dm && hot, selected: on });
+      tokenInfo(c, t, x, y, r, { ring: hot });
+      if (targets.has(t.id)) { c.strokeStyle = 'rgba(10,6,16,.8)'; c.lineWidth = 7; c.beginPath(); c.arc(x, y, r * 1.24, 0, 7); c.stroke(); c.strokeStyle = '#f0585c'; c.lineWidth = 3.4; c.stroke(); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 1.12, y + Math.sin(a) * r * 1.12); c.lineTo(x + Math.cos(a) * r * 1.48, y + Math.sin(a) * r * 1.48); c.stroke(); } }
+      if (r > 11 && (hot || (S.names && z > 28))) names.push({ id: t.id, x, y, r, hot, text: dm && hot && t.maxHp ? `${t.name}  ${t.hp ?? t.maxHp}/${t.maxHp}` : t.name });
     }
+    // the group reads from further away
+    for (const q of legeSchilder(names, dm ? 14 : Math.max(14, Math.min(28, z * 0.3)), (text, size) => textWidth(c, text, size))) paintPill(c, q.x, q.y, q.text, this.selection.has(q.id) ? '#ffc27a' : '#f3eada', q.size, true, q.w);
     const label = (p: Pt, text: string, bad = false) => { const [x, y] = this.toScreen(p); pill(c, x, y, text, bad ? '#ff8f8f' : '#fff1d6', 17); };
     const way = (pts: Pt[], color: string, dash = true) => { const q = pts.map(this.toScreen); for (const [col, w] of [['rgba(10,6,16,.75)', 7], [color, 3.2]] as const) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; if (dash && w < 5) c.setLineDash([11, 8]); tracePolygon(c, q, false); c.stroke(); c.setLineDash([]); } c.fillStyle = color; for (const [x, y] of q.slice(0, -1)) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } };
     if (d?.k === 'tokens' && d.moved) {
@@ -661,6 +680,10 @@ export class Tisch {
       way(d.bad ? [...d.marks.slice(-1), d.wish] : d.path, d.bad ? '#f0585c' : far ? '#f0b24a' : '#74d39a');
       const [x, y] = this.toScreen(d.bad ? d.wish : d.path[d.path.length - 1]);
       pill(c, x, y - (d.lead.size / 2) * z - 26, d.bad ? 'Kein Weg' : `${metres(len, unit)}${this.speed ? ` von ${metres(this.speed, unit)}` : ''}`, d.bad ? '#ff8f8f' : far ? '#ffc27a' : '#fff1d6', 17);
+    }
+    if (aim && !this.room) {
+      const from = m.tokens.find((t) => t.id === aim.from), over = this.hover && this.hover !== aim.from ? this.hover : null;
+      if (from) for (const id of aim.to.length ? aim.to : over ? [over] : []) { const t = m.tokens.find((k) => k.id === id); if (!t) continue; const a = this.at(from), b = this.at(t), [x0, y0] = this.toScreen(a), [x1, y1] = this.toScreen(b); way([a, b], '#f0585c'); if (Math.hypot(x1 - x0, y1 - y0) > z * 1.9) pill(c, (x0 + x1) / 2, (y0 + y1) / 2, metres(this.reachTo(from, t), unit), '#fff1d6', 15); }
     }
     if (d?.k === 'messen') { way(d.points, '#ffc27a'); const e = d.points[d.points.length - 1], [x, y] = this.toScreen(e); pill(c, x, y - 28, metres(pathLength(g, d.points, S.diagonal), unit), '#fff1d6', 19); }
     if (d?.k === 'box') { const a = this.toScreen(d.a), b = this.toScreen(d.b); c.fillStyle = 'rgba(255,194,122,.12)'; c.strokeStyle = '#ffc27a'; c.lineWidth = 1.5; c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }

@@ -267,9 +267,9 @@ export function sprite(t: Token, px: number, img?: HTMLImageElement, look: Look 
 }
 export const hpColor = (f: number) => (f > 0.5 ? '#74d39a' : f > 0.25 ? '#f0b24a' : '#f0585c');
 /** HP arc, conditions, elevation, cross and name. Drawn above light and fog so that it stays readable. */
-export function tokenInfo(c: Ctx, t: Token, x: number, y: number, r: number, o: { name: boolean; numbers: boolean; selected?: boolean }) {
+export function tokenInfo(c: Ctx, t: Token, x: number, y: number, r: number, o: { /** the ring of hit points also when unhurt */ ring?: boolean }) {
   const f = t.maxHp ? Math.max(0, Math.min(1, (t.hp ?? t.maxHp) / t.maxHp)) : typeof t.hurt === 'number' ? t.hurt : undefined;
-  if (f !== undefined && !t.dead && r > 9) {
+  if (f !== undefined && !t.dead && r > 9 && (f < 1 || o.ring)) {
     const a0 = Math.PI * 0.72, span = Math.PI * 1.56, w = Math.max(2.5, r * 0.11);
     c.lineCap = 'round'; c.strokeStyle = 'rgba(10,6,16,.82)'; c.lineWidth = w + 2.5; c.beginPath(); c.arc(x, y, r * 1.08, a0, a0 + span); c.stroke();
     if (f > 0) { c.strokeStyle = hpColor(f); c.lineWidth = w; c.beginPath(); c.arc(x, y, r * 1.08, a0, a0 + span * f); c.stroke(); }
@@ -278,11 +278,11 @@ export function tokenInfo(c: Ctx, t: Token, x: number, y: number, r: number, o: 
   const cond = (t.conditions ?? []).slice(0, 6), d = Math.max(3.4, r * 0.17);
   cond.forEach((id, i) => { const a = -Math.PI / 2 + (i - (cond.length - 1) / 2) * 0.42, px = x + Math.cos(a) * r * 0.98, py = y + Math.sin(a) * r * 0.98; c.fillStyle = '#130f1e'; c.beginPath(); c.arc(px, py, d + 1.8, 0, 7); c.fill(); c.fillStyle = CONDITIONS.find((k) => k.id === id)?.color ?? '#cabfcd'; c.beginPath(); c.arc(px, py, d, 0, 7); c.fill(); });
   if (t.elevation) pill(c, x + r * 0.86, y - r * 0.62, `${t.elevation > 0 ? '+' : '−'}${Math.abs(t.elevation).toLocaleString('de-DE')} m`, '#8fd8ff', 12);
-  if (o.name && r > 11) pill(c, x, y + r * 1.24 + 9, o.numbers && t.maxHp ? `${t.name}  ${t.hp ?? t.maxHp}/${t.maxHp}` : t.name, o.selected ? '#ffc27a' : '#f3eada', 14);
 }
-export function pill(c: Ctx, x: number, y: number, text: string, color: string, size = 14, bold = true) {
+export const textWidth = (c: Ctx, text: string, size: number) => { c.font = `700 ${size}px ${TEXT_FONT}`; return c.measureText(text).width; };
+export function pill(c: Ctx, x: number, y: number, text: string, color: string, size = 14, bold = true, wide?: number) {
   c.font = `${bold ? 700 : 500} ${size}px ${TEXT_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = c.measureText(text).width + size, h = size * 1.5, b = 4;
+  const w = wide ?? c.measureText(text).width + size, h = size * 1.5, b = 4;
   c.fillStyle = 'rgba(14,9,22,.86)'; c.beginPath(); c.moveTo(x - w / 2 + b, y - h / 2); c.lineTo(x + w / 2 - b, y - h / 2); c.lineTo(x + w / 2, y - h / 2 + b); c.lineTo(x + w / 2, y + h / 2 - b); c.lineTo(x + w / 2 - b, y + h / 2); c.lineTo(x - w / 2 + b, y + h / 2); c.lineTo(x - w / 2, y + h / 2 - b); c.lineTo(x - w / 2, y - h / 2 + b); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(229,189,104,.35)'; c.lineWidth = 1; c.stroke();
   c.fillStyle = color; c.fillText(text, x, y + 1);

@@ -25,6 +25,8 @@
 .rd-rede h1 { font-size: min(12cqh, 7cqw); } .rd-rede b { display: block; font-size: min(4.6cqh, 3cqw); color: #ffc27a; margin-top: 1cqh; } .rd-rede p { margin-top: 4cqh; padding: 3.4cqh 3cqw; background: var(--pergament); color: var(--tinte); font-family: var(--schrift-lesen); font-size: min(5.4cqh, 3.1cqw); line-height: 1.35; border-radius: 3cqh; corner-shape: scoop; white-space: pre-line; max-height: 52cqh; overflow: auto; }
 .rd-dialog.stumm { grid-template-columns: auto auto; justify-content: center; }
 .rd-karte .st-tisch { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the order of the fight lies over the map: the whole map fits below it */
+.rd-buehne:has(> .rd-reihe) .rd-karte .st-tisch { padding-top: 16cqh; } @container (max-aspect-ratio: 1/1) { .rd-buehne:has(> .rd-reihe) .rd-karte .st-tisch { padding-top: 22cqh; } }
 @container (max-aspect-ratio: 1/1) { .rd-dialog, .rd-dialog.stumm { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; text-align: center; gap: 3cqh; } .rd-gesicht { height: 44cqh; } .rd-rede h1 { font-size: 11cqw; } .rd-rede b { font-size: 5cqw; } .rd-rede p { font-size: 5cqw; } .rd-mitte h1 { font-size: 15cqw; } .rd-mitte p { font-size: 5.4cqw; } }
 /* ---- Reihenfolge, Wurf ---- */
 .rd-reihe { position: absolute; top: 2cqh; left: 50%; transform: translateX(-50%); display: flex; gap: .7cqw; align-items: stretch; margin: 0; padding: 0; list-style: none; width: max-content; max-width: 97cqw; animation: rd-kommt .6s; }

@@ -1,9 +1,11 @@
 .st { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .st.links { grid-template-columns: 272px minmax(0, 1fr); } .st.rechts { grid-template-columns: minmax(0, 1fr) 316px; } .st.links.rechts { grid-template-columns: 272px minmax(0, 1fr) 316px; }
-.st-mitte { position: relative; overflow: hidden; background: radial-gradient(90% 80% at 50% 45%, #211830, #0b0813 80%); }
+/* the padding of the table is the room for the bars: the whole map fits between them (Tisch.rim) */
+.st-mitte { container-type: inline-size; position: relative; overflow: hidden; background: radial-gradient(90% 80% at 50% 45%, #211830, #0b0813 80%); }
 /* ---- Tisch: gestapelte Ebenen ---- */
 .st-tisch { position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .st-tisch.spieler { background: #0b0813; }
+.st-mitte > .st-tisch { padding: 70px 14px calc(78px + var(--musik, 0px)); } .st-mitte:has(.st-decks) > .st-tisch { padding-left: 122px; } .st-mitte > .st-tisch.spieler { padding: 70px 0 0; }
 .st-ebene { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; transform-origin: 0 0; }
 .st-boden { z-index: 1; } .st-figuren { z-index: 2; } .st-licht { z-index: 3; mix-blend-mode: multiply; } .st-glut { z-index: 4; mix-blend-mode: screen; } .st-wirkung { position: absolute; inset: 0; z-index: 5; pointer-events: none; } .st-nebel { z-index: 6; } .st-oben { z-index: 7; }
 .st-tisch[data-werkzeug='hand'], .st-tisch.st-greift { cursor: grab; } .st-tisch.st-zeigt { cursor: pointer; } .st-tisch[data-werkzeug='messen'], .st-tisch[data-werkzeug='nebel'], .st-tisch[data-werkzeug='wand'], .st-tisch[data-werkzeug='zeichnen'], .st-tisch[data-werkzeug='flaeche'], .st-tisch[data-werkzeug='zone'], .st-tisch[data-werkzeug='licht'], .st-tisch[data-werkzeug='objekt'], .st-tisch[data-werkzeug='ping'] { cursor: crosshair; }
@@ -22,12 +24,13 @@
 .st-regler { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 600; color: var(--text-2); } .st-regler input { width: 110px; } .st-optionen select { width: auto; }
 .st-farben { display: flex; gap: 6px; } .st-farben button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--nacht-1); outline: 1px solid var(--linie-stark); } .st-farben button[aria-pressed='true'] { outline: 3px solid var(--text); }
 .st-kamera { right: 12px; bottom: 12px; flex-direction: column; gap: 0; padding: 3px; }
-.st-unten { left: 12px; right: 62px; bottom: 12px; flex-direction: column; align-items: center; pointer-events: none; } .st-unten > * { pointer-events: auto; max-width: 100%; }
-.st-decks { display: flex; gap: 2px; padding: 3px; overflow-x: auto; scrollbar-width: none; background: color-mix(in srgb, var(--nacht-1) 93%, transparent); border: 1px solid var(--linie-stark); border-radius: 11px; corner-shape: bevel; box-shadow: var(--schatten); }
+.st-unten { left: 12px; right: 62px; bottom: calc(12px + var(--musik, 0px)); flex-direction: column; align-items: center; pointer-events: none; } .st-unten > * { pointer-events: auto; max-width: 100%; }
+.st-decks { top: 50%; left: 12px; transform: translateY(-50%); max-height: calc(100% - 180px); flex-direction: column; align-items: stretch; gap: 2px; padding: 3px; overflow: auto; scrollbar-width: none; background: color-mix(in srgb, var(--nacht-1) 93%, transparent); border: 1px solid var(--linie-stark); border-radius: 11px; corner-shape: bevel; box-shadow: var(--schatten); }
 .st-decks button { display: flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; corner-shape: bevel; background: none; color: var(--text-2); font: inherit; cursor: pointer; } .st-decks button:hover { color: var(--text); background: var(--nacht-3); } .st-decks [aria-current] { background: color-mix(in srgb, var(--gold) 28%, transparent); color: var(--text); font-weight: 700; }
 .st-decks i { min-width: 18px; padding: 0 5px; border-radius: 9px; background: color-mix(in srgb, currentColor 22%, transparent); font-style: normal; font-size: .78em; line-height: 18px; text-align: center; } .st-decks svg { width: 15px; height: 15px; }
 .st-schnell { display: flex; gap: 6px; padding: 6px; overflow-x: auto; scrollbar-width: none; } .st-schnell .knopf { flex: none; }
-.st-aktionen { display: flex; align-items: center; gap: 7px; padding: 6px 8px 6px 14px; overflow-x: auto; scrollbar-width: none; animation: hoch .16s; } .st-wer { font-family: var(--schrift-titel); font-size: 21px; font-weight: 540; white-space: nowrap; margin-right: 6px; } .st-knoepfe { display: flex; flex: none; }
+.st-aktionen { display: flex; align-items: center; gap: 7px 10px; padding: 6px 8px 6px 14px; animation: hoch .16s; } .st-taten { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-height: 146px; overflow-y: auto; scrollbar-width: thin; }
+.st-aktionen:has(.st-angriff:nth-child(3)) { flex-wrap: wrap; } .st-aktionen:has(.st-angriff:nth-child(3)) > .st-wer { flex: 1; max-width: none; } .st-aktionen:has(.st-angriff:nth-child(3)) > .st-taten { order: 3; flex: 1 0 100%; } .st-wer { font-family: var(--schrift-titel); font-size: 21px; font-weight: 540; white-space: nowrap; flex: none; max-width: 170px; overflow: hidden; text-overflow: ellipsis; } .st-knoepfe { display: flex; flex: none; }
 .st-angriff { display: flex; flex: none; border: 1px solid color-mix(in srgb, var(--blut) 55%, transparent); border-radius: 8px; corner-shape: bevel; overflow: hidden; background: color-mix(in srgb, var(--blut) 13%, var(--nacht-2)); } .st-angriff button { border: 0; background: none; padding: 7px 11px; white-space: nowrap; min-height: 38px; } .st-angriff small { margin-left: 7px; color: var(--glut-hell); font-weight: 700; font-size: 16px; } .st-angriff button + button { border-left: 1px solid color-mix(in srgb, var(--blut) 45%, transparent); color: var(--text-2); } .st-angriff button:hover { background: color-mix(in srgb, var(--blut) 30%, transparent); color: var(--text); }
 .st-vorschau { top: 12px; left: 50%; transform: translateX(-50%); padding: 8px 10px 8px 16px; white-space: nowrap; } .st-vorschau > svg { width: 22px; color: var(--glut); }
 /* ---- Seitenleisten ---- */
@@ -52,6 +55,16 @@
 .st-opfer { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .st-opfer.aus > button { visibility: hidden; } .st-opfer > button { border: 1px solid var(--linie-stark); background: var(--nacht-3); border-radius: 6px; padding: 5px 9px; font-size: 15px; } .st-opfer > button[aria-pressed='true'] { border-color: var(--gut); color: var(--gut); }
 .st-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } .st-log li { display: flex; gap: 10px; } .st-log time { color: var(--text-3); } .st-log [data-art='damaged'], .st-log [data-art='defeated'] { color: color-mix(in srgb, var(--blut) 65%, var(--text)); } .st-log [data-art='healed'] { color: var(--gut); }
 .st-tasten { margin: 0; display: grid; gap: 1px; } .st-tasten div { display: grid; grid-template-columns: 185px 1fr; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--linie); } .st-tasten dt { font-weight: 700; color: var(--glut-hell); } .st-tasten dd { margin: 0; }
+/* ---- Kampf am Tisch ---- */
+.st-dran { display: grid; align-content: center; min-width: 0; max-width: 190px; padding: 0 12px; border: 1px solid var(--glut); border-radius: 8px; corner-shape: bevel; background: color-mix(in srgb, var(--glut) 18%, var(--nacht-2)); text-align: left; line-height: 1.12; } .st-dran small { color: var(--text-2); font-size: 14px; } .st-dran b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tisch.st-zielt { cursor: crosshair; }
+.st-rechts .kampf-wurf { padding: 12px; margin-right: 2px; } .st-rechts .kampf-wurf > header { flex-wrap: wrap; gap: 2px 10px; } .st-rechts .kampf-wurf > header h3 { flex: 1; } .st-rechts .kampf-wurf > header span { order: 3; flex: 1 0 100%; } .st-rechts .kampf-ziele { flex-direction: column; flex-wrap: nowrap; } .st-rechts .kampf-w20 { width: 66px; height: 66px; } .st-rechts .kampf-w20 b { font-size: 30px; } .st-rechts .kampf-ergebnis > div:nth-child(2) { flex-basis: 130px; } .st-rechts .kampf-ergebnis strong { font-size: 25px; } .st-rechts .kampf-modus { width: 100%; } .st-rechts .kampf-modus .segment { flex: 1; }
+.kampf-ziele small.fern { color: var(--gold); }
+body:has(.st) .meldungen { bottom: 148px; }
+/* the music player floats over the bottom left: with the library closed the bar moves up */
+:root:has(.kl-mini) .st:not(.links) { --musik: 54px; }
+@container (max-width: 600px) { .st-wort { display: none; } }
+@container (max-width: 860px) { .st-schnell:has(.st-dran) .st-wort { display: none; } .st-optionen .segment button { padding-inline: 9px; font-size: 15.5px; } .st-optionen { gap: 6px 10px; } .st-optionen .segment { flex-wrap: wrap; } }
 /* ---- Leerer Tisch ---- */
 .st-leer { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; background: radial-gradient(46% 52% at 50% 40%, rgba(255, 138, 60, .2), transparent 75%); overflow: auto; } .st-leer p { max-width: 52ch; color: var(--text-2); font-size: 19px; } .st-leer .reihe { justify-content: center; margin-top: 8px; }
 .st-tor svg { width: 150px; height: 150px; color: var(--glut); filter: drop-shadow(0 0 34px rgba(255, 138, 60, .55)); transform: perspective(420px) rotateX(38deg); }
@@ -59,5 +72,11 @@
   .st.links, .st.rechts, .st.links.rechts { grid-template-columns: minmax(0, 1fr); } .st-seite { position: absolute; inset: 0 auto 0 0; width: min(330px, 92vw); z-index: 20; box-shadow: var(--schatten); } .st-seite.st-rechts { inset: 0 0 0 auto; } .st-plus { opacity: 1; }
 }
 @media (max-width: 760px) {
-  .st-oben-leiste { top: 8px; left: 8px; right: 8px; } .st-optionen { top: 64px; } .st-unten { left: 8px; right: 84px; bottom: 8px; align-items: flex-start; } .st-kamera { bottom: 84px; right: 8px; }
+  .st-oben-leiste { top: 8px; left: 8px; right: 8px; } .st-optionen { top: 64px; } .st-unten { left: 8px; right: 84px; bottom: calc(8px + var(--musik, 0px)); align-items: flex-start; } .st-kamera { bottom: 84px; right: 8px; }
+  :root:has(.kl-mini) .st { --musik: 54px; }
+  .st-mitte > .st-tisch, .st-mitte:has(.st-decks) > .st-tisch { padding: 68px 4px calc(72px + var(--musik, 0px)); } .st-mitte:has(.st-decks) > .st-tisch, .st-mitte:has(.st-dran) > .st-tisch { padding-bottom: calc(124px + var(--musik, 0px)); }
+  .st-wort { display: none; } .st-schnell { flex-wrap: wrap; } .st-dran { order: -2; flex: 1 1 110px; min-height: 44px; } .st-schnell:has(.st-dran) .knopf.haupt { order: -1; }
+  .st-decks { top: auto; bottom: calc(74px + var(--musik, 0px)); left: 8px; width: max-content; max-width: calc(100% - 68px); transform: none; flex-direction: row; } .st-mitte:has(.st-dran) .st-decks { bottom: calc(124px + var(--musik, 0px)); } .st-mitte:has(.st-decks) .st-aktionen { margin-bottom: 52px; }
+  .st-aktionen { flex-wrap: wrap; } .st-taten { order: 3; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .st-vor { display: none; } body:has(.st) .meldungen { bottom: auto; top: 136px; }
 }

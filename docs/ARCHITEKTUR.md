@@ -47,6 +47,13 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 - Neues Werkzeug für den Tisch: auf eine der Ebenen zeichnen, dann stimmt es in beiden Ansichten.
 - Neuer Stempel im Karteneditor: ein Modell unter demselben Namen in `tisch3d/dinge.ts` ergänzen. Ohne Modell bleibt er auf den Boden gemalt.
 
+## Kampf am Spieltisch
+
+- `kampf/AmTisch.tsx` bringt Angriffe (`Taten`), den Wurf (`Angriff`) und den Zugwechsel (`Zug`) an den Tisch. Der Tisch lädt die Datei nur, wenn es sie gibt.
+- `Angriff` nutzt `Wurf` aus dem Kampfmodul. Ohne laufenden Kampf stehen die Figuren der Karte für die Kämpfenden, der Schaden geht dann durch `hit`.
+- Aus einer Figur wird mit `combatantFor` (`spieltisch/aktionen.ts`) jemand, der kämpft, mit denselben Bauteilen wie im Kampfmodul (`kampf/logik.ts`). Keine zweite Liste von Feldern anlegen.
+- Namensschilder legt `spieltisch/schilder.ts`, eine reine Funktion. Platz für Leisten hält der Innenabstand (`padding`) von `.st-tisch` frei, `fit` richtet sich danach.
+
 ## Karten mit mehreren Ebenen
 
 - Ein Generator darf in `GenResult.decks` mehrere Karten und in `stairs` die Treppen dazwischen liefern. `karteneditor/decks.ts` legt sie zusammen an (`createDecks`), verbindet sie über `levels` und `targetMapId` und zeichnet sie später neu, ohne Figuren anzufassen (`redrawDecks`).

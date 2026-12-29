@@ -7,6 +7,7 @@ import { sound } from '@/core/sound';
 import { toast } from '@/core/store';
 import type { Combatant, ConditionId, Entity, Gestalt, Id, MapData, Pt, Token } from '@/core/types';
 import { figurMit, kaempferMit, treffe } from '@/core/gestalt';
+import { ausBegleiter, ausCharakter, ausStatblock } from '@/modules/kampf/logik';
 import { cutTo, gridOf, wholeCells } from '@/core/gitter';
 import { heroToken } from './beispiel';
 import { FOREIGN, readForeign } from './fremdkarte';
@@ -101,13 +102,13 @@ export async function fightOn(mapId: Id): Promise<Entity<'combat'> | undefined> 
   const rows = (await db.entities.where('kind').equals('combat').toArray()) as Entity<'combat'>[];
   return rows.filter((c) => !c.deletedAt && c.data.mapId === mapId && c.data.status !== 'fertig').sort((a, b) => b.updatedAt - a.updatedAt)[0];
 }
-async function combatantFor(t: Token): Promise<Combatant> {
-  const e = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, stat = e?.kind === 'npc' && e.data.statblockId ? ((await db.entities.get(e.data.statblockId)) as Entity<any> | undefined) : e, d = stat?.data ?? {};
-  const hp = t.hp ?? d.hp ?? 10, maxHp = t.maxHp ?? d.maxHp ?? d.hp ?? 10;
-  return kaempferMit<Combatant>({
-    id: newId(), name: t.name, entityId: t.entityId ?? null, kind: e?.kind === 'character' || e?.kind === 'monster' || e?.kind === 'npc' ? e.kind : 'frei', side: t.side, initiative: null, hp, maxHp, tempHp: d.tempHp ?? 0, ac: d.derived?.ac ?? d.ac ?? 10,
-    conditions: e?.kind === 'character' ? e.data.conditions ?? [] : (t.conditions ?? []).map((id) => ({ id })), concentration: null, used: {}, hidden: t.hidden, dead: t.dead, tokenId: t.id, morale: d.morale, behaviour: d.behaviour, ...(t.begleiterVon ? { begleiterVon: t.begleiterVon, nach: e?.data.begleiter?.nach ?? true } : {}),
-  }, e?.kind === 'character' ? e.data.gestalt : null);
+/** A figure as somebody who fights, with everything the fight needs: resistances, speed, experience, legendary actions. */
+export async function combatantFor(t: Token): Promise<Combatant> {
+  const e = t.entityId ? ((await db.entities.get(t.entityId)) as Entity<any> | undefined) : undefined, stat = e?.kind === 'npc' && e.data.statblockId ? ((await db.entities.get(e.data.statblockId)) as Entity<any> | undefined) : e;
+  const own = { name: t.name, side: t.side, hidden: t.hidden, dead: t.dead, tokenId: t.id };
+  if (e?.kind === 'character') return { ...ausCharakter(e as Entity<'character'>), ...own };
+  const c = e?.kind === 'npc' && e.data.begleiter ? ausBegleiter(e as Entity<'npc'>, stat?.data ?? {}) : ausStatblock({ id: e?.id, name: t.name, kind: e?.kind, data: stat?.data ?? {} });
+  return { ...c, ...own, hp: t.hp ?? c.hp, maxHp: t.maxHp ?? c.maxHp, conditions: (t.conditions ?? []).map((id) => ({ id })) };
 }
 /** Opens the fight of this map, or makes one from the figures on the table. */
 export async function startCombat(map: Entity<'map'>, ids: Id[]) {
