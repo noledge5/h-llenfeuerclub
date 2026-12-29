@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
+import { istKern } from '@/core/hilfe';
 import { AREAS, MODULES } from '@/core/registry';
 import { moduleHref } from '@/core/router';
 import type { AreaId, Id } from '@/core/types';
@@ -28,14 +29,14 @@ function Gate({ id }: { id: AreaId }) {
   </svg>;
 }
 
-/** The six areas as gates. The gate leads to the area; with a mouse or the keyboard its modules appear inside. */
+/** The six areas as gates. The gate leads to the area; with a mouse or the keyboard its main pages appear inside. */
 export function Portals() {
   return <nav className="tore" aria-label="Bereiche">{AREAS.map((a, i) => {
-    const I = AREA_ICONS[a.id], mods = MODULES.filter((m) => m.area === a.id);
+    const I = AREA_ICONS[a.id], mods = MODULES.filter((m) => m.area === a.id && istKern(m.id));
     return <div key={a.id} className="tor" data-bereich={a.id} style={{ '--i': i } as any}>
       <Gate id={a.id} />
       <a className="tor-haupt" href={`#/bereich/${a.id}`}><I aria-hidden /><b>{a.title}</b><span>{a.motto}</span></a>
-      <ul>{mods.slice(0, 8).map((m) => <li key={m.id}><a href={moduleHref(m.id)}>{m.title}</a></li>)}</ul>
+      <ul>{mods.map((m) => <li key={m.id}><a href={moduleHref(m.id)}>{m.title}</a></li>)}</ul>
     </div>;
   })}</nav>;
 }

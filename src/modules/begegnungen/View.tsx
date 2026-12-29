@@ -20,7 +20,7 @@ import './begegnungen.css';
 
 const VERHALTEN: { value: NonNullable<MonsterData['behaviour']>; label: string }[] = [{ value: 'aggressiv', label: 'Aggressiv' }, { value: 'defensiv', label: 'Defensiv' }, { value: 'taktisch', label: 'Taktisch' }, { value: 'aengstlich', label: 'Ängstlich' }, { value: 'beschuetzend', label: 'Beschützend' }, { value: 'hinterhaeltig', label: 'Hinterhältig' }];
 
-export default function BegegnungenView({ id }: ModuleViewProps) {
+export default function BegegnungenView({ id, query }: ModuleViewProps) {
   const campaign = useCampaignId();
   const liste = useEntities('encounter', { scope: 'kampagne', sort: (a, b) => Number(!!a.data.playedAt) - Number(!!b.data.playedAt) || b.updatedAt - a.updatedAt }), vorlagen = useEntities('encounter', { scope: 'bibliothek' }) ?? [];
   const e = useEntity<'encounter'>(id);
@@ -29,7 +29,7 @@ export default function BegegnungenView({ id }: ModuleViewProps) {
   return <Page><ListDetail open={!!id} width={270} list={<div className="stapel"><Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>
     <div>{liste?.map((x) => <ListenZeile key={x.id} e={x} an={x.id === id} />)}</div>
     {!!vorlagen.length && <><h4>Vorlagen</h4><div>{vorlagen.map((v) => <div key={v.id} className="beg-vorlage"><b>{v.name}</b><Button size="klein" onClick={() => void ausVorlage(v)}>Nutzen</Button><ConfirmButton size="klein" variant="geist" icon={Trash} ask="Sicher?" aria-label={`Vorlage ${v.name} löschen`} onConfirm={() => void deleteEntity(v.id)} /></div>)}</div></>}</div>}>
-    {e && !e.deletedAt ? <Bau key={e.id} e={e} /> : <><PageHead icon={Icon} title="Begegnungen" lead="Stelle Gegner zusammen und sieh sofort, wie heiß es wird." />{liste?.length ? <div className="beg-auslage">{liste.map((x) => <Karte key={x.id} e={x} />)}</div> : <EmptyState icon={Swords} title="Noch keine Begegnung geplant" action={<Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>}>Gegner, Wellen, Beute und Aufstellung bereitest du hier vor. Am Spielabend reicht ein Tipp auf „Kampf starten“.</EmptyState>}</>}
+    {e && !e.deletedAt ? <Bau key={e.id} e={e} sofort={query.get('start') === '1'} /> : <><PageHead icon={Icon} title="Begegnungen" lead="Stelle Gegner zusammen und sieh sofort, wie heiß es wird." />{liste?.length ? <div className="beg-auslage">{liste.map((x) => <Karte key={x.id} e={x} />)}</div> : <EmptyState icon={Swords} title="Noch keine Begegnung geplant" action={<Button variant="haupt" icon={Plus} onClick={() => void neu()}>Neue Begegnung</Button>}>Gegner, Wellen, Beute und Aufstellung bereitest du hier vor. Am Spielabend reicht ein Tipp auf „Kampf starten“.</EmptyState>}</>}
   </ListDetail></Page>;
 }
 /** One planned fight on the overview: who waits, how hot it gets and where. */
@@ -46,9 +46,9 @@ function ListenZeile({ e, an }: { e: Entity<'encounter'>; an: boolean }) {
   return <a className="eintrag" href={moduleHref('begegnungen', e.id)} aria-current={an}><i className={`glut-punkt glut-${u.grad}`} aria-hidden /><div><b>{e.name}</b><small>{e.data.playedAt ? 'Gespielt' : n ? `${u.stufe}, ${n} Gegner` : 'Noch ohne Gegner'}</small></div></a>;
 }
 
-function Bau({ e }: { e: Entity<'encounter'> }) {
+function Bau({ e, sofort }: { e: Entity<'encounter'>; /** came from the scene: ask at once who fights */ sofort?: boolean }) {
   const d = e.data, monster = useMonster(d), g = useGruppe(), campaign = useCampaignId();
-  const [regeln, setRegeln] = useState<'2024' | '2014' | null>(null), [tab, setTab] = useState<'gegner' | 'plan' | 'karte' | 'beute'>('gegner'), [start, setStart] = useState(false), [lauf, setLauf] = useState<Ergebnis | null>(null);
+  const [regeln, setRegeln] = useState<'2024' | '2014' | null>(null), [tab, setTab] = useState<'gegner' | 'plan' | 'karte' | 'beute'>('gegner'), [start, setStart] = useState(!!sofort && !!e.data.foes.length), [lauf, setLauf] = useState<Ergebnis | null>(null);
   const u = beurteile(g.stufen, zeilen(d, monster), regeln ?? g.regeln);
   const set = (data: Partial<EncounterData>) => void updateEntity<'encounter'>(e.id, { data });
   const zeile = (id: Id, p: Partial<EncounterData['foes'][number]>) => void updateEntity<'encounter'>(e.id, (x) => { x.data.foes = x.data.foes.map((f) => (f.id === id ? { ...f, ...p } : f)); });
@@ -76,7 +76,7 @@ function Bau({ e }: { e: Entity<'encounter'> }) {
     </aside></div>
     <div className="reihe beg-ende"><Button icon={Save} disabled={leer} onClick={async () => { const x = await db.entities.get(e.id); if (!x) return; await createEntity('encounter', { name: e.name, campaignId: null, tags: [...new Set([...e.tags, 'Vorlage'])], secret: x.secret, source: 'eigen', data: { ...x.data, mapId: null, placements: [], playedAt: undefined } }); toast('Als Vorlage gesichert, in jeder Kampagne nutzbar.', { tone: 'gut' }); }}>Als Vorlage sichern</Button>{d.playedAt && <Button onClick={() => set({ playedAt: undefined })}>Nochmal bereitlegen</Button>}<ConfirmButton icon={Trash} variant="geist" onConfirm={() => { void deleteEntity(e.id); navigate('m/begegnungen'); toast(`${e.name} gelöscht.`, { action: { label: 'Rückgängig', run: () => void restoreEntity(e.id) } }); }}>Löschen</ConfirmButton></div>
     {lauf && <Orakel r={lauf} beispiel={!g.helden.length} onClose={() => setLauf(null)} />}
-    {start && <Startfrage e={e} helden={g.helden} campaign={campaign} onClose={() => setStart(false)} />}
+    {start && <Startfrage e={e} helden={g.helden} campaign={campaign} onClose={() => { setStart(false); if (sofort) navigate(`m/begegnungen/${e.id}`, true); }} />}
   </div>;
 }
 function Ding({ id, weg }: { id: Id; weg: () => void }) { const e = useEntity(id); return e ? <Chip onRemove={weg}>{e.name}</Chip> : null; }

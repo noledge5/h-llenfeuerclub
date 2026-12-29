@@ -6,7 +6,7 @@ export default async ({ open, ok }) => {
   try {
     const dm = await open('#/'), d = dm.page, shot = (p, n) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }) : null);
     await d.evaluate(async () => { const { createExample } = await import('/src/beispiel/index.ts'); const { useApp } = await import('/src/core/store.ts'); useApp.getState().setCampaign(await createExample()); location.hash = '#/m/spieler'; }); await d.addStyleTag({ content: '.au-post { display: none !important }' });
-    await d.getByLabel(/Adresse des Servers/).fill(server); await d.getByRole('button', { name: 'Runde öffnen' }).click(); await d.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await d.textContent('.rd-code strong');
+    await d.getByText('Zum ersten Mal?').click(); await d.getByLabel(/Adresse des Servers/).fill(server); await d.getByRole('button', { name: 'Runde öffnen' }).click(); await d.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await d.textContent('.rd-code strong');
     const t = await open(`#/spieler/${code}?server=${server}`, { width: 390, height: 780, campaign: false, touch: true }), lea = t.page; let bytes = ''; lea.on('websocket', (ws) => ws.on('framereceived', (f) => { bytes += f.payload; }));
     await lea.getByLabel('Dein Name').fill('Lea'); await lea.getByRole('button', { name: 'Beitreten' }).click(); await lea.locator('.rd-tasten').waitFor();
     const db = (f, a) => d.evaluate(`(async()=>{const { db, updateEntity } = await import('/src/core/db.ts'); const get = (i) => db.entities.get(i); return (${f})(${JSON.stringify(a ?? null)}, { db, get, updateEntity }); })()`);

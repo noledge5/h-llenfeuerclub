@@ -17,7 +17,7 @@ export default async ({ open, ok }) => {
     });
     const kampf = () => p.evaluate(async () => { const { db } = await import('/src/core/db.ts'); return (await db.entities.where('kind').equals('combat').toArray())[0]; }), held = () => p.evaluate(async (id) => (await (await import('/src/core/db.ts')).db.entities.get(id)).data, ids.hero);
     const bis = async (fn, text) => { for (let i = 0; i < 60; i++) { if (await fn()) return ok(true, text); await p.waitForTimeout(100); } ok(false, text); };
-    await p.getByLabel(/Adresse des Servers/).fill(server); await p.getByRole('button', { name: 'Runde öffnen' }).click(); await p.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await p.textContent('.rd-code strong');
+    await p.getByText('Zum ersten Mal?').click(); await p.getByLabel(/Adresse des Servers/).fill(server); await p.getByRole('button', { name: 'Runde öffnen' }).click(); await p.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await p.textContent('.rd-code strong');
     const f = await open(`#/spieler/${code}?server=${server}`, { width: 390, height: 800, campaign: false, touch: true }), q = f.page; q.setDefaultTimeout(9000); let bytes = ''; q.on('websocket', (ws) => ws.on('framereceived', (x) => { bytes += x.payload; }));
     await q.getByLabel('Dein Name').fill('Lea'); await q.getByRole('button', { name: 'Beitreten' }).click(); await q.getByRole('button', { name: /Mira/ }).click(); await q.locator('.rd-leben').waitFor();
 
@@ -32,7 +32,7 @@ export default async ({ open, ok }) => {
     await p.evaluate(async (map) => { const { db } = await import('/src/core/db.ts'), { setStage } = await import('/src/core/stage.ts'), { startCombat } = await import('/src/modules/spieltisch/aktionen.ts'); await setStage({ mode: 'karte', mapId: map, entityId: null, assetId: null }); await startCombat(await db.entities.get(map), []); }, ids.map);
     await p.getByRole('button', { name: 'Handys würfeln lassen' }).click(); await q.getByText('Es geht los!').waitFor(); await f.shot('handy-initiative'); await q.locator('.rd-zug .knopf').click();
     await bis(async () => (await kampf()).data.combatants.find((c) => c.entityId === ids.hero).initiative >= 3, 'Initiative vom Handy steht im Kampf');
-    await p.getByRole('button', { name: 'Offene würfeln' }).click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Der Kampf beginnt' }).click(); await bis(async () => (await kampf()).data.status === 'laeuft', 'Der Kampf läuft');
+    await p.getByRole('button', { name: 'App würfeln lassen' }).click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Der Kampf beginnt' }).click(); await bis(async () => (await kampf()).data.status === 'laeuft', 'Der Kampf läuft');
     await p.evaluate(async ([id, hero]) => { const { updateEntity } = await import('/src/core/db.ts'); await updateEntity(id, (e) => { e.data.turn = e.data.combatants.findIndex((c) => c.entityId === hero); e.data.paused = false; }); }, [(await kampf()).id, ids.hero]);
     await q.getByText('Du bist dran').waitFor(); ok(true, 'Das Handy sagt: Du bist dran');
 
@@ -44,7 +44,7 @@ export default async ({ open, ok }) => {
     const karte = p.locator('.rd-antraege article'); await karte.waitFor(); ok((await tp('Goblin')) === 40, 'Vor dem Ja passiert nichts'); await q.locator('.rd-ergebnis', { hasText: 'Die Spielleitung schaut drauf' }).waitFor(); await t.shot('handy-antrag');
     await karte.getByRole('button', { name: 'Trifft', exact: true }).click(); await karte.getByLabel('Schaden', { exact: true }).fill('20'); // more than the dice can give, so it is always a change
      await karte.getByRole('button', { name: '20 Schaden anwenden' }).click();
-    await bis(async () => (await tp('Goblin')) === 20, 'Nach dem Ja kommt der Schaden an'); await q.locator('.rd-ergebnis', { hasText: 'Treffer!' }).waitFor(); await f.shot('handy-treffer'); ok(await q.getByRole('button', { name: 'Aktion: verbraucht' }).count() === 1, 'Die Aktion ist verbraucht');
+    await bis(async () => (await tp('Goblin')) === 20, 'Nach dem Ja kommt der Schaden an'); await q.locator('.rd-ergebnis', { hasText: /Treffer!|Natürliche/ }).waitFor(); await f.shot('handy-treffer'); ok(await q.getByRole('button', { name: 'Aktion: verbraucht' }).count() === 1, 'Die Aktion ist verbraucht');
 
     // ---- a spell costs its slot and gets it back when the game master takes it away
     await q.getByRole('button', { name: 'Ergebnis schließen' }).click(); await q.locator('.rd-knopfreihe', { hasText: 'Brennende Hände' }).click(); await q.getByRole('button', { name: 'Grad 2' }).click(); await q.locator('.rd-ziele button', { hasText: 'Goblin' }).click(); await q.getByRole('button', { name: 'Wirken' }).click();

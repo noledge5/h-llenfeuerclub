@@ -4,7 +4,7 @@ import { useAssetUrl } from '@/core/assets';
 import { emit } from '@/core/bus';
 import { db, updateEntity } from '@/core/db';
 import { isDice, roll } from '@/core/dice';
-import { useEntities, useLog } from '@/core/hooks';
+import { useCampaign, useEntities, useLog } from '@/core/hooks';
 import { moduleById } from '@/core/registry';
 import { navigate, openEntity } from '@/core/router';
 import { CONDITIONS } from '@/core/rules';
@@ -110,13 +110,19 @@ function Row({ t, active, ini, onClick }: { t: Token; active?: boolean; ini?: nu
   const f = t.maxHp ? Math.max(0, (t.hp ?? t.maxHp) / t.maxHp) : null;
   return <button type="button" className={`st-figur${t.dead ? ' tot' : ''}`} aria-current={active || undefined} style={{ '--s': t.color || SIDE[t.side] } as any} onClick={onClick} disabled={!onClick}><Muenze t={t} /><span><b>{t.name}</b>{f !== null && <em style={{ '--f': f, '--l': hpColor(f) } as any} />}</span>{t.hidden && <EyeOffIcon aria-label="versteckt" />}<small>{ini !== undefined ? ini ?? '?' : t.maxHp ? `${t.hp ?? t.maxHp}/${t.maxHp}` : ''}</small></button>;
 }
+/** Nobody there yet: one click for the whole group, the rest by hand. */
+function Aufstellen({ map }: { map: Entity<'map'> }) {
+  const campaign = useCampaign(), all = useEntities('character', { scope: 'kampagne' }) ?? [], party = campaign?.data.party ?? [], group = party.length ? all.filter((h) => party.includes(h.id)) : all, [busy, setBusy] = useState(false);
+  const go = async () => { setBusy(true); for (const h of group) await place(map.id, h, [map.data.w / 2, map.data.h / 2]); setBusy(false); };
+  return <div className="st-nichts"><p>Noch steht niemand auf der Karte.</p>{!!group.length && <Button variant="haupt" icon={GroupIcon} disabled={busy} onClick={() => void go()}>Die Gruppe aufstellen</Button>}<p>Monster und Personen ziehst du links aus der Bibliothek auf die Karte, oder du tippst sie dort an.</p></div>;
+}
 function Order({ map, onSelect }: { map: Entity<'map'>; onSelect: (ids: Id[]) => void }) {
   const fight = useLiveQuery(() => fightOn(map.id), [map.id]), order = fight ? initiativeOrder(fight.data) : [], running = fight?.data.status === 'laeuft', tokens = map.data.tokens;
   if (fight) return <>
     <div className="st-runde"><b>{running ? `Runde ${fight.data.round}` : 'Kampf in Vorbereitung'}</b><LinkButton size="klein" variant="haupt" href={`#/m/kampf/${fight.id}`}>Zum Kampf</LinkButton></div>
     <div className="st-figuren">{order.map((c, i) => { const t = tokens.find((k) => k.id === c.tokenId); return <Row key={c.id} t={t ? { ...t, hp: c.hp, maxHp: c.maxHp, dead: c.dead } : ({ id: c.id, name: c.name, side: c.side, hp: c.hp, maxHp: c.maxHp, dead: c.dead, x: 0, y: 0, size: 1 } as Token)} ini={c.initiative} active={running && i === fight.data.turn} onClick={t ? () => onSelect([t.id]) : undefined} />; })}</div>
   </>;
-  if (!tokens.length) return <div className="st-nichts"><p>Noch steht niemand auf der Karte. Zieh Helden und Monster aus der Bibliothek links auf den Tisch.</p></div>;
+  if (!tokens.length) return <Aufstellen map={map} />;
   return <>{(['held', 'verbuendet', 'neutral', 'gegner'] as const).map((s) => { const l = tokens.filter((t) => t.side === s); return l.length ? <section key={s}><h4>{{ held: 'Helden', verbuendet: 'Verbündete', neutral: 'Neutrale', gegner: 'Gegner' }[s]}</h4><div className="st-figuren">{l.slice(0, 80).map((t) => <Row key={t.id} t={t} onClick={() => onSelect([t.id])} />)}</div></section> : null; })}</>;
 }
 

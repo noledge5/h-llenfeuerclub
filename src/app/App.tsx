@@ -5,12 +5,12 @@ import { useRoute } from '@/core/router';
 import { Button, EmptyState, LinkButton, Page, Toasts } from '@/ui';
 import Seal from '~icons/game-icons/wax-seal';
 import Skull from '~icons/game-icons/skull-crossed-bones';
-import { PLANNED } from '@/core/roadmap';
 import { AreaPage } from './AreaPage';
 import { Home } from './home/Home';
 import { QuickLook } from './QuickLook';
 import { SearchPalette } from './SearchPalette';
 import { Shell } from './Shell';
+import { Worterklaerung } from './Worterklaerung';
 import './app.css';
 
 const views = new Map<string, ComponentType<ModuleViewProps>>(MODULES.map((m) => [m.id, lazy(m.view)]));
@@ -37,19 +37,21 @@ export function App() {
 
   let body: ReactNode, area = 'zentrale', fullscreen = false, title = 'Start';
   if (path[0] === 'm' && path[1]) {
-    const m = moduleById(path[1]), View = views.get(path[1]), planned = PLANNED.find((p) => p.id === path[1]);
-    area = m?.area ?? planned?.area ?? 'zentrale';
-    title = m?.title ?? planned?.title ?? 'Unbekannt';
+    const m = moduleById(path[1]), View = views.get(path[1]);
+    // a scene at the table is playing, not planning: the way back from fight and map stays in sight
+    area = path[1] === 'abenteuer' && path[3] === 'spielen' ? 'spielen' : m?.area ?? 'zentrale';
+    title = m?.title ?? 'Unbekannt';
     fullscreen = !!m?.fullscreen;
     body = m && View ? <Guard key={m.id} name={m.title}><Suspense fallback={<Loading />}><View id={path[2]} sub={path.slice(3)} query={query} /></Suspense></Guard>
-      : <Page><EmptyState icon={Seal} title={`${title} ist noch versiegelt`} action={<LinkButton href="#/">Zur Startseite</LinkButton>}>{planned ? `Dieses Modul kommt in Phase ${planned.phase} des Fahrplans.` : 'Dieses Modul gibt es nicht.'}</EmptyState></Page>;
+      : <Page><EmptyState icon={Seal} title="Diese Seite gibt es nicht" action={<LinkButton href="#/">Zur Startseite</LinkButton>}>Vielleicht ist der Link alt. Von der Startseite aus findest du alles wieder.</EmptyState></Page>;
   } else if (path[0] === 'bereich' && AREAS.some((a) => a.id === path[1])) { area = path[1]; title = AREAS.find((a) => a.id === area)!.title; body = <AreaPage area={area as any} />; }
   else body = null;
 
   return <>
-    {body === null ? <Guard name="Startseite"><Home /></Guard> : <Shell area={area} title={title} moduleId={path[0] === 'm' ? path[1] : undefined} fullscreen={fullscreen}>{body}</Shell>}
+    {body === null ? <Guard name="Startseite"><Home /></Guard> : <Shell area={area} title={title} moduleId={path[0] === 'm' ? path[1] : undefined} scene={area === 'spielen' && path[1] === 'abenteuer'} fullscreen={fullscreen}>{body}</Shell>}
     <QuickLook />
     <SearchPalette />
+    <Worterklaerung />
     {MODULES.map((m) => m.global && <Guard key={m.id} name={m.title}><Suspense fallback={null}><m.global /></Suspense></Guard>)}
     <Toasts />
   </>;

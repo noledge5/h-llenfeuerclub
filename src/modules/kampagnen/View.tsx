@@ -98,7 +98,7 @@ function NewCampaign({ onClose }: { onClose: () => void }) {
     <form className="stapel" style={{ '--s': '18px' } as any} onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <label className="feld"><span>Wie heißt deine Geschichte?</span><input className="eingabe kampagnen-name" autoFocus maxLength={80} placeholder="Zum Beispiel: Das Lied der sieben Brücken" value={name} onChange={(e) => setName(e.target.value)} /></label>
       <fieldset className="kampagnen-wahl"><legend>Landschaft</legend>{SCENERIES.map((s) => <label key={s.id}><input type="radio" name="landschaft" checked={scenery === s.id} onChange={() => setScenery(s.id)} /><img src={landscape(s.id, seed)} alt="" /><b>{s.name}</b><small>{s.hint}</small></label>)}</fieldset>
-      <div className="kampagnen-zeile"><div className="feld"><span>Regeln</span><Segmented label="Regeln" value={rules} onChange={setRules} options={[{ value: '2024', label: 'D&D 2024' }, { value: '2014', label: 'D&D 2014' }, { value: 'frei', label: 'Frei' }]} /></div>
+      <div className="kampagnen-zeile"><div className="feld"><span>Regeln (im Zweifel D&D 2024)</span><Segmented label="Regeln" value={rules} onChange={setRules} options={[{ value: '2024', label: 'D&D 2024' }, { value: '2014', label: 'D&D 2014' }, { value: 'frei', label: 'Frei' }]} /></div>
         <div className="feld"><span>Spielende</span><NumberInput label="Anzahl der Spielenden" min={1} max={12} value={size} onChange={setSize} /></div></div>
     </form></Modal>;
 }

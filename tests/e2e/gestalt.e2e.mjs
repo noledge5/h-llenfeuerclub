@@ -59,7 +59,7 @@ export default async ({ open, ok }) => {
     await bis(async () => { const x = (await get(ids.map)).data.tokens.find((k) => k.id === 'runa'); return !x.gestalt && x.size === 1; }, 'und auf der Karte steht wieder Runa');
 
     // ---- the spell on an enemy, held by concentration
-    await p.locator('.kampf-reihe button', { hasText: 'Goblin' }).click(); await p.getByText('Mehr', { exact: true }).click(); await p.getByRole('button', { name: 'Verwandeln', exact: true }).click();
+    await p.locator('.kampf-reihe button', { hasText: 'Goblin' }).click(); await p.getByRole('button', { name: 'Mehr', exact: true }).click(); await p.getByRole('button', { name: 'Verwandeln', exact: true }).click();
     await d.locator('.gw-karte', { hasText: 'Ratte' }).first().locator('button').first().click(); await d.getByLabel('Wer hält den Zauber?').selectOption({ label: 'Runa konzentriert sich' }); await p.waitForTimeout(300); await t.shot('gestalt-zauber');
     await d.getByRole('button', { name: /^Zu .*ratte werden/i }).click(); await bis(async () => { const c = (await kampf()).combatants; return c.find((x) => x.name === 'Goblin').gestalt && c.find((x) => x.name === 'Runa').concentration === 'Verwandlung'; }, 'Goblin ist eine Ratte, Runa hält den Zauber');
     await p.evaluate(async () => { const { db } = await import('/src/core/db.ts'), { tu } = await import('/src/modules/kampf/aktionen.ts'), L = await import('/src/modules/kampf/logik.ts'); const e = (await db.entities.where('kind').equals('combat').toArray()).find((x) => x.data.status === 'laeuft'); await tu(e.id, (s) => L.setzeKonzentration(s, s.combatants.find((c) => c.name === 'Runa').id, null)); });
@@ -75,7 +75,7 @@ export default async ({ open, ok }) => {
 
     // ---- phone
     await p.evaluate(async (x) => { const { updateEntity } = await import('/src/core/db.ts'), { setStage } = await import('/src/core/stage.ts'); await updateEntity(x.hero, (e) => { e.data.resources[0].used = 0; }); await setStage({ mode: 'karte', mapId: x.map, entityId: null, assetId: null }); }, ids);
-    await p.goto(p.url().replace(/#.*/, '#/m/spieler')); await p.getByLabel(/Adresse des Servers/).fill(server); await p.getByRole('button', { name: 'Runde öffnen' }).click();
+    await p.goto(p.url().replace(/#.*/, '#/m/spieler')); await p.getByText('Zum ersten Mal?').click(); await p.getByLabel(/Adresse des Servers/).fill(server); await p.getByRole('button', { name: 'Runde öffnen' }).click();
     await p.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await p.textContent('.rd-code strong');
     const f = await open(`#/spieler/${code}?server=${server}`, { width: 400, height: 860, campaign: false, touch: true }), q = f.page; let bytes = ''; q.on('websocket', (ws) => ws.on('framereceived', (x) => { bytes += x.payload; }));
     await q.getByLabel('Dein Name').fill('Lea'); await q.getByRole('button', { name: 'Beitreten' }).click(); await q.getByRole('button', { name: /Runa/ }).click(); await q.locator('.rd-leben').waitFor();

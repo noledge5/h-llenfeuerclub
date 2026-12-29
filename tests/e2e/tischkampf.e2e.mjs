@@ -34,7 +34,7 @@ export default async ({ open, ok }) => {
   await btn('Verwerfen').click(); ok(await until(`async (db) => !(await db.entities.get('${KARTE}')).data.templates?.length`), 'Verwerfen räumt die Fläche weg');
 
   // the fight itself
-  await p.keyboard.press('Escape'); await btn('Kampf', { exact: true }).last().click(); await btn('Offene würfeln').click(); await p.waitForTimeout(300); await btn('Der Kampf beginnt').click(); await p.locator('.kampf-fuss').waitFor();
+  await p.keyboard.press('Escape'); await btn('Kampf', { exact: true }).last().click(); await btn('App würfeln lassen').click(); await p.waitForTimeout(300); await btn('Der Kampf beginnt').click(); await p.locator('.kampf-fuss').waitFor();
   ok(await read(`async (db) => { const c = (await db.entities.where('kind').equals('combat').toArray()).at(-1).data.combatants, d = c.find((k) => k.name.startsWith('Junger')); return d.immune?.includes('feuer') && d.speed > 9 && d.xp > 0 && c.every((k) => k.speed); }`), 'Vom Tisch gestartet kennt der Kampf Immunitäten, Tempo und Erfahrungspunkte');
   await p.evaluate((id) => { location.hash = `#/m/spieltisch/${id}`; }, KARTE); await p.locator('.st-dran').waitFor(); await p.waitForTimeout(500);
   const turn = () => read(`async (db) => { const d = (await db.entities.where('kind').equals('combat').toArray()).at(-1).data; return d.combatants[d.turn].name; }`), first = await turn();

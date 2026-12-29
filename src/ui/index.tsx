@@ -6,7 +6,7 @@ import ImageIcon from '~icons/lucide/image-plus';
 import { saveAsset, useAssetUrl } from '@/core/assets';
 import { createEntity, newId } from '@/core/db';
 import { faceOf, focusOf } from '@/core/portrait';
-import { useCampaignId, useEntities, useEntity } from '@/core/hooks';
+import { useCampaignId, useEntities, useEntity, useSetting } from '@/core/hooks';
 import { peekEntity, useApp } from '@/core/store';
 import type { Entity, Id, Kind } from '@/core/types';
 import { kindInfo } from './kinds';
@@ -185,6 +185,11 @@ export function Modal({ title, onClose, children, footer, width }: { title: Reac
 export function Drawer({ title, onClose, children, width }: { title: ReactNode; onClose: () => void; children: ReactNode; width?: number }) {
   useEscape(onClose);
   return createPortal(<aside className="schublade" role="dialog" aria-label={typeof title === 'string' ? title : 'Details'} style={width ? ({ '--breite': `${width}px` } as CSSProperties) : undefined}><header><h2>{title}</h2><IconButton icon={CloseIcon} label="Schließen" onClick={onClose} /></header><div className="inhalt">{children}</div></aside>, document.body);
+}
+/** The few steps of a page, shown until somebody has understood them. The help of the page says the same at any time. */
+export function Einstieg({ id, schritte }: { id: string; schritte: string[] }) {
+  const [on, setOn] = useSetting(`einstieg:${id}`, true);
+  return on ? <section className="einstieg" aria-label="So geht es"><ol>{schritte.map((s) => <li key={s}>{s}</li>)}</ol><Button size="klein" onClick={() => setOn(false)}>Verstanden</Button></section> : null;
 }
 export function Toasts() {
   const { toasts, dismiss } = useApp();

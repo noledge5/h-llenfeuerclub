@@ -5,7 +5,7 @@ export default async ({ open, ok }) => {
   const relay = await startServer({ port: 0, host: '127.0.0.1' }), server = `127.0.0.1:${relay.port}`;
   try {
     const dm = await open('#/m/spieler'), shot = (p, n) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }) : null);
-    await dm.page.getByLabel(/Adresse des Servers/).fill(server); await dm.page.getByRole('button', { name: 'Runde öffnen' }).click();
+    await dm.page.getByText('Zum ersten Mal?').click(); await dm.page.getByLabel(/Adresse des Servers/).fill(server); await dm.page.getByRole('button', { name: 'Runde öffnen' }).click();
     await dm.page.waitForFunction(() => /^[A-Z]{6}$/.test(document.querySelector('.rd-code strong')?.textContent ?? '')); const code = await dm.page.textContent('.rd-code strong');
     const phone = async (name, size) => { const t = await open(`#/spieler/${code}?server=${server}`, { ...size, campaign: false, touch: true }); const x = { ...t, bytes: '' }; t.page.on('websocket', (ws) => ws.on('framereceived', (f) => { x.bytes += f.payload; })); await t.page.getByLabel('Dein Name').fill(name); await t.page.getByRole('button', { name: 'Beitreten' }).click(); await t.page.locator('.rd-tasten').waitFor(); return x; };
     const lea = await phone('Lea', { width: 390, height: 780 }), tim = await phone('Tim', { width: 360, height: 640 });

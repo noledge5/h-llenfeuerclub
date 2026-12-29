@@ -40,3 +40,5 @@
 @media (max-width: 760px) { .kl-tasten { grid-template-columns: repeat(4, 1fr); } .kl-tastenhinweis { display: none; } .kl-platten { grid-template-columns: 1fr 1fr; } .kl-platte { height: 104px; } .kl-platte > b { font-size: 18px; padding-inline: 10px; } .kl-zuweisen { grid-template-columns: 1fr; } .kl-mini { left: 8px; bottom: 70px; width: 220px; } }
 /* bars at the bottom left make room for the small player */
 @media (min-width: 761px) { :root:has(.kl-mini) { --mini-b: 274px; } :root:has(.kl-mini) .kampf-fuss { padding-left: var(--mini-b); } :root:has(.kl-mini) :is(.st-seite, .ab-baum) { padding-bottom: 72px; } }
+/* in the story the way on stands at the left, so the player moves to the right */
+@media (min-width: 761px) { :root:has(.ab-spiel) .kl-mini { left: auto; right: 14px; } }

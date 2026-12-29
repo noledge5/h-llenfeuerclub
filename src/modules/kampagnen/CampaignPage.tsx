@@ -19,6 +19,7 @@ import Archive from '~icons/lucide/archive';
 import Unarchive from '~icons/lucide/archive-restore';
 import Back from '~icons/lucide/arrow-left';
 import Camera from '~icons/lucide/camera';
+import Check from '~icons/lucide/check';
 import Compare from '~icons/lucide/git-compare';
 import Copy from '~icons/lucide/copy';
 import Dice from '~icons/lucide/sparkles';
@@ -63,12 +64,22 @@ export function CampaignPage({ id, tab: raw }: { id: Id; tab?: string }) {
   </Page>;
 }
 
+/** An empty campaign says what comes first. Gone as soon as there are a story, heroes and an evening. */
+function Anfang({ counts }: { counts: Map<string, number> }) {
+  const steps = [
+    { href: '#/m/abenteuer?neu=1', done: !!counts.get('scene'), name: 'Eine Geschichte wählen', text: 'Such dir ein Gerüst aus. Die Szenen sind schon da, du gibst Orten und Personen Namen.' },
+    { href: '#/m/charaktere', done: !!counts.get('character'), name: 'Figuren erschaffen', text: 'Ein Klick auf eine Klasse, und der Bogen ist fertig ausgerechnet.' },
+    { href: '#/m/sitzungen', done: !!counts.get('session'), name: 'Den Abend planen', text: 'Wann trefft ihr euch, und was muss vorher fertig sein?' },
+  ], next = steps.findIndex((s) => !s.done);
+  if (next < 0) return null;
+  return <section className="kampagnen-anfang" aria-label="So geht es los"><ol>{steps.map((s, i) => <li key={s.name}><a href={s.href} data-fertig={s.done || undefined} aria-current={i === next ? 'step' : undefined}><i aria-hidden>{s.done ? <Check /> : i + 1}</i><span><b>{s.name}{s.done && <span className="sr"> (erledigt)</span>}</b><small>{s.text}</small></span></a></li>)}</ol></section>;
+}
 function Overview({ c, set }: { c: Entity<'campaign'>; set: (d: Partial<Entity<'campaign'>['data']>) => void }) {
   const next = useNextSession(c.id), cal = useLiveQuery(() => campaignCalendar(c), [c.data.calendarId]);
   const party = useLiveQuery(async () => (await db.entities.bulkGet(c.data.party ?? [])).filter((e) => e && !e.deletedAt) as Entity<'character'>[], [String(c.data.party)]);
   const counts = useLiveQuery(async () => { const m = new Map<string, number>(); await db.entities.where('campaignId').equals(c.id).each((e) => { if (!e.deletedAt && e.kind !== 'campaign') m.set(e.kind, (m.get(e.kind) ?? 0) + 1); }); return m; }, [c.id]);
   const shown = (['scene', 'quest', 'npc', 'place', 'faction', 'lore', 'monster', 'encounter', 'map', 'handout', 'session'] as const).filter((k) => counts?.get(k));
-  return <div className="kampagnen-spalten"><div className="stapel" style={{ '--s': '16px' } as any}>
+  return <>{counts && <Anfang counts={counts} />}<div className="kampagnen-spalten"><div className="stapel" style={{ '--s': '16px' } as any}>
     <Panel title="Worum geht es?"><MarkdownEditor label="Beschreibung" value={c.body} onChange={(body) => void updateEntity(c.id, { body })} placeholder="Zwei, drei Sätze, die du am ersten Abend vorlesen würdest." /></Panel>
     <Panel title="Gruppe" icon={Hero}><div className="stapel">{party?.map((h) => { const d = h.data as CharacterData; return <EntityRow key={h.id} entity={h} onClick={() => useApp.getState().peek(h.id)} sub={[d.species, d.classes?.map((k) => `${k.name} ${k.level}`).join(' / '), d.player && `gespielt von ${d.player}`].filter(Boolean).join(', ')} right={<span className="kampagnen-tp"><Meter value={d.hp} max={d.maxHp} color="var(--blut)" label="Trefferpunkte" /><small>{d.hp} von {d.maxHp} TP</small></span>} />; })}
       {!!party?.length && <details className="kampagnen-entfernen"><summary>Jemanden aus der Gruppe nehmen</summary><div className="reihe">{party.map((h) => <Button key={h.id} size="klein" icon={Remove} onClick={() => set({ party: c.data.party.filter((x) => x !== h.id) })}>{h.name}</Button>)}</div></details>}
@@ -82,7 +93,7 @@ function Overview({ c, set }: { c: Entity<'campaign'>; set: (d: Partial<Entity<'
       <dt>Aufenthaltsort</dt><dd><EntityPicker kind="place" value={c.data.locationId} onChange={(locationId) => set({ locationId })} /></dd>
       <dt>Fortschritt</dt><dd><div className="kampagnen-fortschritt"><Slider label="Fortschritt" value={c.data.progress ?? 0} onChange={(progress) => set({ progress })} /><span>{c.data.progress ?? 0} %</span></div></dd></dl></Panel>
     {!!shown.length && <Panel title="Was drinsteckt"><div className="kampagnen-inhalt">{shown.map((k) => { const i = kindInfo(k), n = counts!.get(k)!; return <span key={k}><i.icon aria-hidden /><b>{n}</b>{n === 1 ? i.one : i.many}</span>; })}</div></Panel>}
-  </div></div>;
+  </div></div></>;
 }
 
 const KIND: Record<Snapshot['kind'], string> = { hand: 'Von Hand', sitzung: 'Sitzungsbeginn', tag: 'Täglich', sicherheit: 'Automatisch davor' };

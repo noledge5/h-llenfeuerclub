@@ -39,6 +39,8 @@ import ScreenIcon from '~icons/lucide/monitor';
 import ShapeIcon from '~icons/lucide/cone';
 import UndoIcon from '~icons/lucide/undo-2';
 import PictureIcon from '~icons/lucide/image-plus';
+import PencilRulerIcon from '~icons/lucide/pencil-ruler';
+import { findNext } from '@/core/faden';
 import { mapFromPicture, place, startCombat, toggleDoor } from './aktionen';
 import { FOREIGN } from './fremdkarte';
 import { createExampleMap } from './beispiel';
@@ -55,11 +57,13 @@ import { change, redo, undo, useVerlauf } from './verlauf';
 import { OBJECTS } from './zeichnen';
 import './spieltisch.css';
 
-const TOOLS: { id: Tool; name: string; key: string; icon: ComponentType<any> }[] = [
-  { id: 'auswahl', name: 'Auswählen', key: 'V', icon: CursorIcon }, { id: 'hand', name: 'Karte schieben', key: 'H', icon: HandIcon },
-  { id: 'messen', name: 'Messen', key: 'M', icon: RulerIcon }, { id: 'flaeche', name: 'Zauberfläche', key: 'F', icon: ShapeIcon }, { id: 'zeichnen', name: 'Zeichnen', key: 'Z', icon: PencilIcon }, { id: 'ping', name: 'Hierher zeigen', key: 'P', icon: PingIcon },
-  { id: 'nebel', name: 'Nebel', key: 'N', icon: FogIcon }, { id: 'licht', name: 'Licht', key: 'L', icon: TorchIcon }, { id: 'wand', name: 'Wände und Türen', key: 'W', icon: WallIcon }, { id: 'zone', name: 'Gelände', key: 'G', icon: FieldIcon }, { id: 'objekt', name: 'Objekte', key: 'O', icon: ChestIcon },
+const TOOLS: { id: Tool; name: string; /** the word under the icon */ kurz: string; key: string; icon: ComponentType<any> }[] = [
+  { id: 'auswahl', name: 'Auswählen', kurz: 'Figuren', key: 'V', icon: CursorIcon }, { id: 'hand', name: 'Karte schieben', kurz: 'Schieben', key: 'H', icon: HandIcon },
+  { id: 'messen', name: 'Messen', kurz: 'Messen', key: 'M', icon: RulerIcon }, { id: 'flaeche', name: 'Zauberfläche', kurz: 'Zauber', key: 'F', icon: ShapeIcon }, { id: 'zeichnen', name: 'Zeichnen', kurz: 'Zeichnen', key: 'Z', icon: PencilIcon }, { id: 'ping', name: 'Hierher zeigen', kurz: 'Zeigen', key: 'P', icon: PingIcon },
+  { id: 'nebel', name: 'Nebel', kurz: 'Nebel', key: 'N', icon: FogIcon }, { id: 'licht', name: 'Licht', kurz: 'Licht', key: 'L', icon: TorchIcon }, { id: 'wand', name: 'Wände und Türen', kurz: 'Wände', key: 'W', icon: WallIcon }, { id: 'zone', name: 'Gelände', kurz: 'Gelände', key: 'G', icon: FieldIcon }, { id: 'objekt', name: 'Objekte', kurz: 'Objekte', key: 'O', icon: ChestIcon },
 ];
+/** Playing needs six tools. The ones that change the map itself lie behind "Gestalten". */
+const PLAY = TOOLS.slice(0, 6), BUILD = TOOLS.slice(6);
 export const WEATHER: { value: WeatherKind; label: string }[] = [{ value: 'klar', label: 'Klar' }, { value: 'wolkig', label: 'Wolkig' }, { value: 'regen', label: 'Regen' }, { value: 'gewitter', label: 'Gewitter' }, { value: 'schnee', label: 'Schnee' }, { value: 'nebel', label: 'Nebelschwaden' }, { value: 'sturm', label: 'Sturm' }, { value: 'asche', label: 'Ascheregen' }];
 const COLORS = ['#ff8a3c', '#f0585c', '#ffd36b', '#74d39a', '#8fd8ff', '#8fb6ff', '#b9a1ff', '#f3eada'];
 const KEYS: [string, string][] = [['V, H, M, F, Z, P', 'Auswählen, Schieben, Messen, Fläche, Zeichnen, Zeigen'], ['N, L, W, G, O', 'Nebel, Licht, Wände, Gelände, Objekte'], ['Leertaste halten', 'Karte schieben, beim Ziehen: Wegpunkt'], ['Mausrad, +, −, 0', 'Zoom, ganze Karte'], ['Pfeiltasten', 'Figur ein Feld bewegen'], ['Umschalt + Klick', 'Mehrere Figuren wählen'], ['Alt + Klick', 'Ping, beim Ziehen: durch Wände'], ['Strg beim Ziehen', 'Frei ablegen, ohne Raster'], ['R, Umschalt + R', 'Figur drehen'], ['X', 'Verstecken oder zeigen'], ['3', 'Flache Karte oder 3D-Ansicht'], ['Q, E, Bild auf, Bild ab', 'In 3D: drehen und neigen'], ['Strg + D', 'Duplizieren'], ['Strg + G', 'Gruppieren oder lösen'], ['Entf', 'Vom Tisch nehmen'], ['Strg + Z, Strg + Y', 'Rückgängig, Wiederholen'], ['T', 'Im Kampf: weiter zum nächsten Zug'], ['Esc', 'Abbrechen']];
@@ -78,13 +82,14 @@ const along = (turn: number, dx: number, dy: number): Pt => { let [x, y] = [dx, 
 export default function Spieltisch({ id }: ModuleViewProps) {
   const campaign = useCampaignId();
   const maps = useEntities('map', { scope: 'kampagne' });
-  /** A running fight wins, then the scene if it is new, then the map that was open last. */
+  /** A running fight wins, then the scene if it is new, then the map that was open last, then the map of the scene to come. */
   const last = useLiveQuery(async () => {
     const of = (kind: string, f: (e: any) => boolean) => db.entities.where('[campaignId+kind]').equals([campaign ?? '', kind]).filter((e) => !e.deletedAt && f(e)).first() as Promise<Entity<any> | undefined>;
     const fight = campaign ? await of('combat', (c) => (c.data.status === 'laeuft' || c.data.status === 'pause') && !!c.data.mapId) : undefined; if (fight) return { v: fight.data.mapId as Id };
     const c = campaign ? ((await db.entities.get(campaign)) as Entity<'campaign'> | undefined) : undefined, scene = c?.data.currentSceneId ? ((await db.entities.get(c.data.currentSceneId)) as Entity<'scene'> | undefined) : undefined;
     const seen = (await db.kv.get(`spieltisch:szene:${campaign}`))?.value as Id | undefined;
-    return { v: scene?.data.mapId && scene.id !== seen ? scene.data.mapId : (await db.kv.get(`spieltisch:letzte:${campaign}`))?.value as Id | undefined };
+    const latest = (await db.kv.get(`spieltisch:letzte:${campaign}`))?.value as Id | undefined;
+    return { v: scene?.data.mapId && scene.id !== seen ? scene.data.mapId : latest ?? (campaign ? (await findNext(campaign)).scene?.data.mapId ?? undefined : undefined) };
   }, [campaign]);
   const map = useEntity<'map'>(id);
   useEffect(() => { if (id && map && !map.deletedAt) void setSetting(`spieltisch:letzte:${campaign}`, id).then(async () => { const c = campaign ? await db.entities.get(campaign) : undefined; if ((c as Entity<'campaign'> | undefined)?.data.currentSceneId) await setSetting(`spieltisch:szene:${campaign}`, (c as Entity<'campaign'>).data.currentSceneId); }); }, [id, !!map, campaign]);
@@ -110,11 +115,14 @@ export function PictureButton({ campaign, small }: { campaign: Id | null; small?
   return <><Button size={small ? 'klein' : 'gross'} icon={PictureIcon} onClick={() => input.current?.click()}>Bild als Karte</Button><input ref={input} type="file" accept="image/*,.dd2vtt,.uvtt,.df2vtt" aria-label="Kartenbild oder Datei aus Dungeondraft" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openPicture(f, campaign); }} /></>;
 }
 
+const Werkzeug = ({ icon: I, label, pressed, onClick, children }: { icon: ComponentType<any>; label: string; pressed?: boolean; onClick: () => void; children: string }) => <button type="button" className="knopf geist" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}><I aria-hidden /><small>{children}</small></button>;
 function Table({ map }: { map: Entity<'map'> }) {
   const id = map.id, m = map.data, campaign = useCampaignId(), stage = useStage(), hist = useVerlauf(id);
   const [table, setTable] = useState<Tisch | null>(null), [raum, setRaum] = useState<Raum | null>(null), [deep, setDeep] = useSetting<boolean>('tisch3d:an', false), drei = deep && canDrei();
   const flip = () => { if (!canDrei()) { toast('Dieser Browser kann hier kein 3D zeichnen. Die flache Karte kann alles, was du zum Spielen brauchst.'); return; } table?.cancel(); setDeep(!deep); };
   const [tool, setTool] = useState<Tool>('auswahl');
+  const [bauen, setBauen] = useState(false);
+  useEffect(() => { if (tool !== 'auswahl' && tool !== 'hand') setBauen(BUILD.some((t) => t.id === tool)); }, [tool]);
   const [saved, setSaved] = useSetting<Partial<ToolSettings>>('spieltisch:werkzeug', {});
   const set = useMemo(() => ({ ...SETTINGS, ...saved }), [saved]);
   const [sel, setSel] = useState<Id[]>([]), [pick, setPick] = useState<Pick>(null);
@@ -232,8 +240,9 @@ function Table({ map }: { map: Entity<'map'> }) {
       {preview ? <div className="st-bedienung st-vorschau"><EyeIcon aria-hidden /><b>So sieht es die Gruppe</b><Button size="klein" onClick={() => setPreview(false)}>Zurück zur Leitung</Button></div> : <>
         <div className="st-bedienung st-oben-leiste">
           {!left && <IconButton icon={LeftIcon} label="Bibliothek zeigen" onClick={() => { setLeft(true); if (!both()) setRight(false); }} />}
-          <div className="st-werkzeuge" role="toolbar" aria-label="Werkzeuge">{TOOLS.map((t, i) => <span key={t.id} className={i === 2 || i === 6 ? 'st-luecke' : undefined}><IconButton icon={t.icon} label={`${t.name} (${t.key})`} pressed={tool === t.id} onClick={() => pickTool(t.id)} /></span>)}
-            <span className="st-luecke"><IconButton icon={CloudIcon} label={hasWeather ? 'Tageslicht und Wetter' : 'Tageslicht'} pressed={weather} onClick={() => setWeather(!weather)} /></span></div>
+          <div className="st-werkzeuge" role="toolbar" aria-label="Werkzeuge">{(bauen ? BUILD : PLAY).map((t, i) => <span key={t.id} className={!bauen && i === 2 ? 'st-luecke' : undefined}><Werkzeug icon={t.icon} label={`${t.name} (${t.key})`} pressed={tool === t.id} onClick={() => pickTool(t.id)}>{t.kurz}</Werkzeug></span>)}
+            {bauen ? <><span><Werkzeug icon={CloudIcon} label={hasWeather ? 'Tageslicht und Wetter' : 'Tageslicht'} pressed={weather} onClick={() => setWeather(!weather)}>{hasWeather ? 'Wetter' : 'Tageslicht'}</Werkzeug></span><span className="st-luecke"><Werkzeug icon={BackIcon} label="Zurück zu den Werkzeugen zum Spielen" onClick={() => { setBauen(false); setWeather(false); pickTool('auswahl'); }}>Fertig</Werkzeug></span></>
+              : <span className="st-luecke"><Werkzeug icon={PencilRulerIcon} label="Karte gestalten: Nebel, Licht, Wände, Gelände, Objekte, Wetter" onClick={() => { setBauen(true); pickTool('auswahl'); }}>Gestalten</Werkzeug></span>}</div>
           {!right && <IconButton icon={RightIcon} label="Details zeigen" onClick={() => { setRight(true); if (!both()) setLeft(false); }} />}
         </div>
         {(tool !== 'auswahl' && tool !== 'hand' && tool !== 'ping' && tool !== 'messen' || weather) && <div className="st-bedienung st-optionen">

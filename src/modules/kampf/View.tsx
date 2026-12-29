@@ -1,6 +1,7 @@
 import { type ComponentType, lazy, Suspense, useState } from 'react';
 import { deleteEntity, getSetting, restoreEntity } from '@/core/db';
 import { roll } from '@/core/dice';
+import { spielHref, useFaden } from '@/core/faden';
 import { useCampaign, useCampaignId, useEntities, useEntity } from '@/core/hooks';
 import type { ModuleViewProps } from '@/core/registry';
 import { moduleHref, navigate } from '@/core/router';
@@ -8,7 +9,7 @@ import { setStage, STAGE_DEFAULT } from '@/core/stage';
 import { toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
 import { Button, ConfirmButton, EmptyState, IconButton, LinkButton, NumberInput, Page, PageHead, Panel, Toggle } from '@/ui';
-import Swords from '~icons/game-icons/crossed-swords'; import Dice from '~icons/game-icons/dice-twenty-faces-twenty'; import Flame from '~icons/game-icons/fluffy-flame'; import Film from '~icons/game-icons/film-spool'; import Tomb from '~icons/game-icons/tombstone'; import Close from '~icons/lucide/x'; import Plus from '~icons/lucide/plus';
+import Swords from '~icons/game-icons/crossed-swords'; import Dice from '~icons/game-icons/dice-twenty-faces-twenty'; import Flame from '~icons/game-icons/fluffy-flame'; import Film from '~icons/game-icons/film-spool'; import Tomb from '~icons/game-icons/tombstone'; import Curtain from '~icons/game-icons/theater-curtains'; import Close from '~icons/lucide/x'; import Plus from '~icons/lucide/plus';
 import { bereiteKampf, tu, useAktiverKampf } from './aktionen';
 import { Bilanz } from './Ende';
 import { useHatFilm } from './filmTaten';
@@ -30,9 +31,11 @@ export default function KampfView({ id, query }: ModuleViewProps) {
   if (!k) return <Start laufend={aktiv} />;
   if (query.get('film') === '1' && k.data.status !== 'vorbereitung') return <Suspense fallback={null}><Replay key={k.id} kampf={k} runde={Number(query.get('runde')) || undefined} /></Suspense>;
   if (k.data.status === 'vorbereitung') return <Vorbereitung key={k.id} kampf={k} />;
-  if (k.data.status === 'fertig') return <Rollen><PageHead icon={Tomb} title={k.name} lead={k.data.victory ? 'Die Gruppe hat gesiegt.' : 'Der Kampf ist vorbei.'} actions={<>{film && <LinkButton href={`#/m/kampf/${k.id}?film=1`} variant="haupt" icon={Film}>Noch einmal ansehen</LinkButton>}<LinkButton href="#/m/kampf?neu=1" icon={Swords}>Neuer Kampf</LinkButton></>} /><Panel><Bilanz kampf={k} /></Panel></Rollen>;
+  if (k.data.status === 'fertig') return <Rollen><PageHead icon={Tomb} title={k.name} lead={`${k.data.victory ? 'Die Gruppe hat gesiegt.' : 'Der Kampf ist vorbei.'} ${k.data.handedOut ? '' : 'Verteile unten noch die Belohnung.'}`} actions={<><ZurGeschichte />{film && <LinkButton href={`#/m/kampf/${k.id}?film=1`} icon={Film}>Noch einmal ansehen</LinkButton>}<LinkButton href="#/m/kampf?neu=1" icon={Swords}>Neuer Kampf</LinkButton></>} /><Panel><Bilanz kampf={k} /></Panel></Rollen>;
   return <Platz key={k.id} kampf={k} />;
 }
+/** After the fight the story goes on. */
+function ZurGeschichte() { const f = useFaden(useCampaignId()); return f?.scene ? <LinkButton href={spielHref(f.scene.id)} variant="haupt" icon={Curtain}>Zurück zur Geschichte</LinkButton> : null; }
 const Rollen = ({ children }: { children: React.ReactNode }) => <div className="kampf-rollen"><Page>{children}</Page></div>;
 
 /** Order before the first blow: foes have rolled, the heroes say their number. */
@@ -40,9 +43,9 @@ function Vorbereitung({ kampf }: { kampf: Entity<'combat'> }) {
   const s = kampf.data, [dazu, setDazu] = useState(false);
   const wurf = (dex = 0) => roll(`1d20${dex < 0 ? dex : `+${dex}`}`, { silent: true }).total;
   const offen = s.combatants.filter((c) => c.initiative == null).length;
-  return <Rollen><PageHead icon={Dice} title="Initiative!" lead={`${kampf.name}. ${offen ? `Noch ${offen} ohne Wert.` : 'Alle haben gewürfelt.'}`} actions={<><Button icon={Plus} onClick={() => setDazu(true)}>Hinzufügen</Button>{HandyInitiative && <Suspense fallback={null}><HandyInitiative kampf={kampf} /></Suspense>}{!!offen && <Button icon={Dice} onClick={() => void tu(kampf.id, (x) => ({ ...x, combatants: L.sortiert(x.combatants.map((c) => (c.initiative == null ? { ...c, initiative: wurf(c.dex) } : c))) }), { undo: false })}>Offene würfeln</Button>}</>} />
+  return <Rollen><PageHead icon={Dice} title="Initiative!" lead={offen ? `Wer handelt zuerst? Jede Person würfelt einen W20 und zählt den Bonus dazu. Trag die Summe ein, ${offen === 1 ? 'eine fehlt' : `${offen} fehlen`} noch.` : 'Alle haben gewürfelt. Die höchste Zahl fängt an.'} actions={<><Button icon={Plus} onClick={() => setDazu(true)}>Hinzufügen</Button>{HandyInitiative && <Suspense fallback={null}><HandyInitiative kampf={kampf} /></Suspense>}{!!offen && <Button icon={Dice} onClick={() => void tu(kampf.id, (x) => ({ ...x, combatants: L.sortiert(x.combatants.map((c) => (c.initiative == null ? { ...c, initiative: wurf(c.dex) } : c))) }), { undo: false })}>App würfeln lassen</Button>}</>} />
     {!s.combatants.length && <EmptyState icon={Swords} title="Noch niemand auf dem Feld" action={<Button variant="haupt" onClick={() => setDazu(true)}>Kämpfende hinzufügen</Button>} />}
-    <ol className="kampf-vor">{[...s.combatants].sort((a, b) => Number(L.istHeld(b)) - Number(L.istHeld(a)) || a.name.localeCompare(b.name, 'de', { numeric: true })).map((c) => <li key={c.id} className={`ks-${c.side}`}><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={64} /><div><b>{c.name}</b><small>{c.hp} TP, RK {c.ac}</small></div><NumberInput label={`Initiative ${c.name}`} value={c.initiative} onChange={(v) => void tu(kampf.id, (x) => L.setzeInitiative(x, c.id, v), { undo: false })} plain /><IconButton size="klein" icon={Close} label={`${c.name} entfernen`} onClick={() => void tu(kampf.id, (x) => L.entferne(x, c.id), { undo: false })} /></li>)}</ol>
+    <ol className="kampf-vor">{[...s.combatants].sort((a, b) => Number(L.istHeld(b)) - Number(L.istHeld(a)) || a.name.localeCompare(b.name, 'de', { numeric: true })).map((c) => <li key={c.id} className={`ks-${c.side}`}><Medaillon entityId={c.entityId} name={c.name} kind={c.kind} side={c.side} hp={c.hp} maxHp={c.maxHp} hidden={c.hidden} boss={c.boss} nr={nummer(c.name)} size={64} /><div><b>{c.name}</b><small>{c.initiative == null ? `W20 ${(c.dex ?? 0) < 0 ? '−' : '+'} ${Math.abs(c.dex ?? 0)}` : `${c.hp} TP, RK ${c.ac}`}</small></div><NumberInput label={`Initiative ${c.name}`} value={c.initiative} onChange={(v) => void tu(kampf.id, (x) => L.setzeInitiative(x, c.id, v), { undo: false })} plain /><IconButton size="klein" icon={Close} label={`${c.name} entfernen`} onClick={() => void tu(kampf.id, (x) => L.entferne(x, c.id), { undo: false })} /></li>)}</ol>
     {!!s.reserve?.length && <p className="leise">Später: {s.reserve.map((w) => `Welle ${w.wave}${w.round ? ` ab Runde ${w.round}` : ''} (${L.zusammengefasst(w.combatants)})`).join(', ')}</p>}
     <div className="kampf-start"><Button variant="haupt" size="gross" icon={Flame} disabled={!s.combatants.length} onClick={() => void tu(kampf.id, (x) => L.starte(x), { undo: false }).then(async () => { navigate(`m/kampf/${kampf.id}`); const stage = await getSetting('stage', STAGE_DEFAULT); if (s.mapId && !(stage.mode === 'karte' && stage.mapId === s.mapId)) toast('Der Kampf läuft. Die Spielenden sehen die Karte noch nicht.', { action: { label: 'Karte zeigen', run: () => void setStage({ mode: 'karte', mapId: s.mapId!, title: undefined, text: undefined, entityId: null, assetId: null, camera: null }) } }); })}>Der Kampf beginnt</Button>
       <ConfirmButton variant="geist" onConfirm={() => { void deleteEntity(kampf.id); navigate('m/kampf?neu=1'); toast('Kampf verworfen.', { action: { label: 'Rückgängig', run: () => void restoreEntity(kampf.id) } }); }}>Verwerfen</ConfirmButton></div>

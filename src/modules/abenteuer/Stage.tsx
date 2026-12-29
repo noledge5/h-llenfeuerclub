@@ -7,7 +7,8 @@ import { sound } from '@/core/sound';
 import { setStage } from '@/core/stage';
 import { peekEntity, toast } from '@/core/store';
 import type { Entity, Id } from '@/core/types';
-import { Button, EntityChip, EntityImage, IconButton, LinkButton, Markdown } from '@/ui';
+import { CampaignCover } from '../kampagnen/Cover';
+import { Button, Einstieg, EntityChip, EntityImage, IconButton, LinkButton, Markdown } from '@/ui';
 import Play from '~icons/lucide/play';
 import Check from '~icons/lucide/check';
 import Back from '~icons/lucide/arrow-left';
@@ -71,12 +72,13 @@ export function Stage({ scene, fromId }: { scene: Scene; fromId?: Id | null }) {
   const choose = (w: (typeof ways)[number]) => once(async () => { halt?.(); await finishScene(scene, w.n); navigate(`${playHref(w.to.id)}?von=${scene.id}`); });
   const give = async () => { await createEntity('note', { name: scene.name, body: d.playerNotes, visibility: 'players', campaignId: scene.campaignId, links: [{ to: scene.id, rel: 'aus Szene' }] }); await updateEntity<'scene'>(scene.id, { data: { notesGiven: true } }, { version: false }); toast('Die Gruppe hat jetzt eine Notiz dazu.', { tone: 'gut' }); };
   const came = from?.data.next.find((n) => n.id === from.data.chosen);
-  return <div className="ab-buehne" data-stand={state} style={{ '--art': TYPES[d.type]?.color } as React.CSSProperties}><div ref={top} className="ab-spiel">
+  return <div className="ab-buehne" data-stand={state} style={{ '--art': TYPES[d.type]?.color } as React.CSSProperties}>{campaign && <div className="ab-kulisse" aria-hidden><CampaignCover campaign={scene.image ? { ...campaign, image: scene.image } : campaign} /></div>}<div ref={top} className="ab-spiel" key={scene.id}>
     <header className="ab-spielkopf">
       <Emblem type={d.type} state={state} image={scene.image} size={104} />
       <div><p className="ab-pfad">{adventure ? <a href={`#/m/abenteuer/${adventure.id}`}>{adventure.name}</a> : 'Ohne Abenteuer'}<span>{TYPES[d.type]?.name}, {STATE_NAMES[state]}</span>{!!d.minutes && <span><Hourglass aria-hidden />etwa {d.minutes} Min.</span>}{d.placeId && <EntityChip id={d.placeId} />}</p><h1>{scene.name}</h1></div>
       <div className="ab-haupttun">{state === 'laeuft' ? <Button size="gross" icon={Check} disabled={busy} onClick={() => once(async () => { halt?.(); await finishScene(scene); })}>Szene abschließen</Button> : <Button size="gross" variant="haupt" icon={Play} disabled={busy} onClick={() => once(() => startSceneNow(scene))}>{state === 'erledigt' ? 'Nochmal starten' : 'Szene starten'}</Button>}</div>
     </header>
+    {state !== 'erledigt' && <Einstieg id="szene" schritte={[...(state === 'laeuft' ? [] : ['Szene starten']), 'Den hellen Text vorlesen', 'Fragen: „Was tut ihr?“', 'Unten wählen, wie es weitergeht']} />}
     {from?.data.outcome && from.id !== scene.id && <aside className="ab-vorher"><div><b>{came?.label || from.name}</b>{from.data.consequence ? <p>Folge: {from.data.consequence}</p> : <p>Aus „{from.name}“, im Protokoll vermerkt.</p>}</div><Button size="klein" icon={Back} onClick={() => void reopenScene(from).then(() => navigate(playHref(from.id)))}>Doch anders</Button></aside>}
     {state === 'erledigt' && d.consequence && <aside className="ab-vorher"><div><b>Folge dieser Szene</b><p>{d.consequence}</p></div></aside>}
     {d.condition && state === 'offen' && <p className="ab-nurwenn">Voraussetzung: {d.condition}</p>}
@@ -85,13 +87,13 @@ export function Stage({ scene, fromId }: { scene: Scene; fromId?: Id | null }) {
         : <p className="ab-ohne">Kein Vorlesetext. <a href={`#/m/abenteuer/${scene.id}`}>Jetzt schreiben</a></p>}
       {(d.mapId || d.encounterId || d.music || scene.image) && <div className="ab-werkzeug">
         {d.mapId && <Button size="gross" icon={MapIcon} onClick={() => void showMap(d.mapId!).then(() => toast('Die Karte ist auf dem Spielerbildschirm.'))}>Karte zeigen</Button>}
-        {d.encounterId && <LinkButton size="gross" icon={Swords} href={`#/m/begegnungen/${d.encounterId}`}>Kampf starten</LinkButton>}
+        {d.encounterId && <LinkButton size="gross" icon={Swords} href={`#/m/begegnungen/${d.encounterId}?start=1`}>Kampf starten</LinkButton>}
         {d.music && <Button size="gross" icon={Music} onClick={() => sound.music(d.music!)}>Musik</Button>}
         {scene.image && <Button size="gross" icon={Cast} onClick={() => void setStage({ mode: 'bild', assetId: scene.image, entityId: null, title: undefined, text: undefined }).then(() => toast('Das Bild ist auf dem Spielerbildschirm.'))}>Bild zeigen</Button>}
       </div>}
+      {scene.body && <section className="ab-notizen"><h2>Notizen</h2>{passages(scene.body).map((p, i) => (p.aloud ? <ReadAloud key={`${scene.id}-${i}`} scene={scene} text={p.text} /> : <Markdown key={`${scene.id}-${i}`} text={p.text} />))}</section>}
       {!!ways.length && <section className="ab-wege"><h2>{ways.length > 1 ? 'Was tut die Gruppe?' : 'Wie geht es weiter?'}</h2>{ways.map((w) => <button key={w.n.id} type="button" disabled={busy} data-gewaehlt={(d.done && d.chosen === w.n.id) || undefined} style={{ '--art': TYPES[w.to.data.type]?.color } as React.CSSProperties} onClick={() => choose(w)}><Emblem type={w.to.data.type} state={sceneState(w.to)} image={w.to.image} size={58} /><span><b>{w.n.label || 'Weiter'}</b><small>{w.to.name}</small>{w.n.condition && <em>Nur wenn: {w.n.condition}</em>}</span></button>)}</section>}
       {!ways.length && d.type === 'ende' && <section className="ab-schluss"><h2>{state === 'erledigt' ? 'Das Abenteuer ist vorbei' : 'Hier endet die Geschichte'}</h2><p>{state === 'erledigt' ? 'Dieses Ende ist als Ausgang des Abenteuers vermerkt.' : 'Schließe die Szene ab, dann gilt dieses Ende als Ausgang des Abenteuers.'}</p></section>}
-      {scene.body && <section className="ab-notizen"><h2>Notizen</h2>{passages(scene.body).map((p, i) => (p.aloud ? <ReadAloud key={`${scene.id}-${i}`} scene={scene} text={p.text} /> : <Markdown key={`${scene.id}-${i}`} text={p.text} />))}</section>}
     </div>
     <aside className="ab-neben">
       {(scene.secret || (d.handoutIds ?? []).length > 0) && <section className="ab-dm" data-zu={hidden || undefined}><header><Mask aria-hidden /><h3>Nur für dich</h3><IconButton size="klein" icon={hidden ? Eye : EyeOff} label={hidden ? 'Geheimnis zeigen' : 'Geheimnis verdecken'} onClick={() => setHidden(!hidden)} /></header>{!hidden && <Markdown text={scene.secret} />}</section>}

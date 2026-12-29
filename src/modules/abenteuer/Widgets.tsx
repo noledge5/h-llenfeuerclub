@@ -10,25 +10,11 @@ import Star from '~icons/game-icons/star-swirl';
 import Mask from '~icons/game-icons/evil-eyes';
 import { finishScene, playHref } from './data';
 import { Emblem } from './Emblem';
-import { type Adventure, type Scene, sceneState, startScene, teaser } from './logic';
+import { findNext } from '@/core/faden';
+import { sceneState, teaser } from './logic';
 import { Checklist } from './Stage';
 import './abenteuer.css';
 
-/** The running scene, else the one the group chose, else the next open scene of the adventure being played. */
-export async function findNext(campaignId: Id): Promise<{ scene?: Scene; running?: Id; any: boolean }> {
-  const c = (await db.entities.get(campaignId)) as Entity<'campaign'> | undefined, running = c?.data.currentSceneId as Id | undefined;
-  for (const id of [running, c?.data.nextSceneId as Id | undefined]) { const s = id ? ((await db.entities.get(id)) as Scene | undefined) : undefined; if (s && !s.deletedAt) return { scene: s, running, any: true }; }
-  const rows = (await db.entities.where('[campaignId+kind]').anyOf([[campaignId, 'adventure'], [campaignId, 'scene']]).toArray()).filter((e) => !e.deletedAt);
-  const rank: Record<string, number> = { laeuft: 0, bereit: 1, entwurf: 2 };
-  const adventures = rows.filter((e) => e.kind === 'adventure' && e.data.status !== 'fertig').sort((a, b) => (rank[a.data.status] ?? 2) - (rank[b.data.status] ?? 2) || (a.data.order ?? 0) - (b.data.order ?? 0)) as Adventure[];
-  for (const a of adventures) {
-    const list = rows.filter((e) => e.kind === 'scene' && e.data.adventureId === a.id) as Scene[], start = startScene(list, a.data.startId);
-    if (start && !start.data.done) return { scene: start, any: true };
-    const reached = list.filter((s) => s.data.done).flatMap((s) => s.data.next.filter((n) => !s.data.chosen || n.id === s.data.chosen).map((n) => n.to)), open = list.find((s) => reached.includes(s.id) && !s.data.done);
-    if (open) return { scene: open, any: true };
-  }
-  return { any: rows.length > 0 };
-}
 const None = ({ any }: { any: boolean }) => <EmptyState icon={Star} title={any ? 'Alles erzählt' : 'Noch keine Geschichte'} action={<LinkButton href={any ? '#/m/abenteuer' : '#/m/abenteuer?neu=1'} variant="haupt" icon={Plus}>{any ? 'Zu den Abenteuern' : 'Abenteuer beginnen'}</LinkButton>}>{any ? 'Keine offene Szene wartet.' : 'Starte mit einer Vorlage oder einer leeren Sternenkarte.'}</EmptyState>;
 
 export function NextScene({ campaignId }: WidgetProps) {

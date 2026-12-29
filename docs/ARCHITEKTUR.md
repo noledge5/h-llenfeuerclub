@@ -10,7 +10,7 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 |---|---|
 | `src/core/` | Vertrag: Typen, Datenbank, Bus, Router, Register, Würfel, Uhr, Bühne, Sichtbarkeit, Regelfakten |
 | `src/ui/` | Design-Tokens und Bausteine. **Vor dem Bauen lesen:** `src/ui/index.tsx`, `kit.css`, `tokens.css` |
-| `src/app/` | Hülle, Startseite, Suche, Schnellansicht |
+| `src/app/` | Hülle, Startseite, Suche, Hilfe, Schnellansicht |
 | `src/modules/<id>/` | ein Modul, gehört genau einem Zuständigen |
 | `server/` | Relay für Spielergeräte |
 | `eulenbach/` | eingefrorenes Mini-Abenteuer, wird noch gespielt. **Nicht anfassen.** |
@@ -39,6 +39,14 @@ Web-App, offlinefähig, ohne Server nutzbar. React 19, TypeScript, Vite, Dexie (
 9. **Maße:** Meter, 1 Feld = 1,5 m. Würfel intern `2d6+3`, angezeigt `2W6+3`. Kartenkoordinaten in Feldern.
 10. **Regelinhalte** nur aus SRD 5.1 und SRD 5.2 (CC BY 4.0) oder selbst geschrieben. Keine geschützten Namen und Texte (kein Betrachter, kein Strahd, keine Vergessenen Reiche). `source` setzen.
 11. Läuft ohne Netz, auch als einzelne HTML-Datei (`file://`), am Tablet (Touch, Stift) und lesbar bei 400 px Breite. `prefers-reduced-motion` beachten, Kontrast AA, alles per Tastatur erreichbar.
+
+## Für Neulinge
+
+- `src/core/faden.ts` weiß, welche Szene läuft oder als Nächstes kommt (`findNext`, `useFaden`, `spielHref`). Alles, was „Spielen“ oder „Zur Geschichte“ heißt, fragt dort.
+- `src/core/hilfe.ts` hat je Modul einen Eintrag: `wozu`, erste Schritte `so`, `woerter` und `kern`. `kern` heißt: gehört zu den zwei bis fünf Seiten, die im Bereich vorn stehen. Ein neues Modul braucht einen Eintrag, sonst schlägt `hilfe.test.ts` fehl.
+- `WOERTER` in derselben Datei ist das Wörterbuch. Kürzel in kurzen Beschriftungen erklärt `src/app/Worterklaerung.tsx` von selbst, an der Seite ist nichts zu tun. Ein eigenes `title` hat Vorrang.
+- `<Einstieg id schritte>` aus `@/ui` ist die Schrittleiste, die nach „Verstanden“ verschwindet. Höchstens vier Schritte, nur auf Seiten, die man am Abend braucht.
+- Texte ohne Fachwort, oder das Fachwort steht im Wörterbuch. Knöpfe mit Wort, nicht nur mit Zeichen.
 
 ## Der Spieltisch in 3D
 

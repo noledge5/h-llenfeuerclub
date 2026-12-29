@@ -7,7 +7,7 @@ import { moduleHref } from '@/core/router';
 import { toast } from '@/core/store';
 import { ABILITIES, conditionName, CONDITIONS, crLabel, DAMAGE_TYPES, damageName, mod, signed } from '@/core/rules';
 import type { Combatant, CombatState, DamageType, Entity, Id } from '@/core/types';
-import { Button, Chip, ConfirmButton, Drawer, Field, IconButton, Markdown, Modal, NumberInput, Segmented, Select, TextInput, Toggle } from '@/ui';
+import { Einstieg, Button, Chip, ConfirmButton, Drawer, Field, IconButton, Markdown, Modal, NumberInput, Segmented, Select, TextInput, Toggle } from '@/ui';
 import Film from '~icons/game-icons/film-spool';
 import Undo from '~icons/lucide/undo-2'; import Back from '~icons/lucide/skip-back'; import Next from '~icons/game-icons/fluffy-flame'; import Pause from '~icons/lucide/pause'; import Play from '~icons/lucide/play'; import Gear from '~icons/lucide/settings-2'; import Plus from '~icons/lucide/plus'; import Flag from '~icons/lucide/flag'; import MapI from '~icons/lucide/map';
 import Shield from '~icons/game-icons/checked-shield'; import Left from '~icons/lucide/chevron-left'; import Right from '~icons/lucide/chevron-right'; import Eye from '~icons/lucide/eye'; import EyeOff from '~icons/lucide/eye-off'; import Close from '~icons/lucide/x'; import Bksp from '~icons/lucide/delete'; import Brain from '~icons/game-icons/brain'; import Target from '~icons/lucide/crosshair';
@@ -71,6 +71,7 @@ export function Platz({ kampf }: { kampf: Entity<'combat'> }) {
     </header>
     <div className="kampf-feld">
       <Kreatur key={da.id} id={id} s={s} c={da} opt={opt} fremd={da.id !== akt.id} zeile={zeile?.z} onBack={() => setBlick(null)} mache={mache} onZeile={(z) => setZeile({ z, n: Date.now() })} onZiel={setZiel}>
+        <Einstieg id="kampf" schritte={['Eine Aktion anklicken, meist einen Angriff', 'Auswählen, wen es treffen soll, und würfeln', 'Unten auf „Weiter“, dann ist die nächste Figur dran']} />
         {stand && <div className="kampf-hinweis gross"><b>{stand === 'sieg' ? 'Kein Gegner steht mehr.' : 'Alle Heldinnen und Helden sind am Boden.'}</b><Button variant="haupt" icon={Flag} onClick={() => setDialog('ende')}>Kampf beenden</Button></div>}
         {L.ohneHalt(s).map((c) => <div key={`halt${c.id}`} className="kampf-hinweis"><b>Niemand konzentriert sich mehr auf die Verwandlung von {c.name}.</b><Button size="klein" onClick={() => void mache((x) => L.verwandleZurueck(x, c.id))}>Zurückverwandeln</Button><Button size="klein" onClick={() => void mache((x) => L.loeseHalt(x, c.id))}>Bleibt so</Button></div>)}
         {hints.map((h) => <Hinweis key={h.art + h.id} h={h} s={s} mache={mache} onClose={() => setHints((x) => x.filter((o) => o !== h))} />)}

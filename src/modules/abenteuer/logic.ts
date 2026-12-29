@@ -1,4 +1,7 @@
+import { startScene } from '@/core/faden';
 import type { Entity, Id, SceneData, SceneType } from '@/core/types';
+
+export { startScene };
 
 /** Pure logic of the story editor: graph layout, reachability, history, tree moves, triggers, export. No database, no React. */
 
@@ -140,15 +143,6 @@ export function placeLabels(scenes: Scene[]): Map<Id, number> {
 
 // ------------------------------------------------------------------ check
 
-/** The scene the adventure begins with: chosen by hand, else the leftmost scene nothing leads to. */
-export function startScene(scenes: Scene[], chosen?: Id | null): Scene | undefined {
-  const picked = chosen ? scenes.find((s) => s.id === chosen) : undefined;
-  if (picked) return picked;
-  const targets = new Set(edgesOf(scenes).filter((e) => e.from !== e.to).map((e) => e.to));
-  const byPlace = [...scenes].sort((a, b) => a.data.x - b.data.x || a.data.y - b.data.y);
-  const roots = byPlace.filter((s) => !targets.has(s.id));
-  return roots.find((s) => s.data.next?.length && !s.data.trigger) ?? roots.find((s) => !s.data.trigger) ?? byPlace[0];
-}
 export interface Check { start?: Scene; unreachable: Scene[]; deadEnds: Scene[]; endings: Scene[]; noEnding: boolean }
 /** Which scenes can nobody reach, and where does the story stop without an ending? */
 export function checkStory(scenes: Scene[], chosen?: Id | null): Check {

@@ -80,7 +80,7 @@ export default async ({ open, ok }) => {
   const now = await db(page, `async (db) => ({ stage: (await db.kv.get('stage'))?.value, c: (await db.entities.get(localStorage.getItem('hfc-campaign'))).data, moved: (await db.log.toArray()).some((l) => l.type === 'party.moved') })`);
   ok(now.stage?.mode === 'karte' && now.stage.mapId === made2.map, 'Szene starten: Karte steht auf der Bühne');
   ok(now.c.locationId === made2.place && now.c.currentSceneId === made2.scene && now.moved, 'Szene starten: Gruppe ist am Ort');
-  ok((await page.getByRole('link', { name: 'Kampf starten' }).getAttribute('href')) === `#/m/begegnungen/${made2.enc}`, 'Kampf starten führt zur Begegnung');
+  ok((await page.getByRole('link', { name: 'Kampf starten' }).getAttribute('href')) === `#/m/begegnungen/${made2.enc}?start=1`, 'Kampf starten führt zur Begegnung');
   await page.waitForTimeout(400); await t.shot('spielen-voll');
 
   // copy, paste, arrange

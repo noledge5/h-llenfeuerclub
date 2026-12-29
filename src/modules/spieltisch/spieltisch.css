@@ -19,6 +19,7 @@
 .st-werkzeuge, .st-optionen, .st-kamera, .st-schnell, .st-aktionen, .st-vorschau, .st-oben-leiste > .knopf { background: color-mix(in srgb, var(--nacht-1) 93%, transparent); border: 1px solid var(--linie-stark); border-radius: 11px; corner-shape: bevel; box-shadow: var(--schatten); }
 .st-oben-leiste { top: 12px; left: 12px; right: 12px; justify-content: center; pointer-events: none; } .st-oben-leiste > * { pointer-events: auto; } .st-oben-leiste > .knopf { flex: none; }
 .st-werkzeuge { display: flex; padding: 4px; gap: 1px; overflow-x: auto; scrollbar-width: none; } .st-werkzeuge > span { flex: none; } .st-luecke { border-left: 1px solid var(--linie-stark); margin-left: 5px; padding-left: 6px; } .st-werkzeuge .knopf svg { width: 22px; height: 22px; }
+.st-werkzeuge .knopf { flex-direction: column; gap: 2px; min-width: 62px; min-height: 52px; padding: 5px 7px 4px; } .st-werkzeuge .knopf small { font-size: 13.5px; line-height: 1; font-weight: 600; }
 .st-werkzeuge .knopf[aria-pressed='true'] { background: linear-gradient(180deg, color-mix(in srgb, var(--glut) 80%, #fff), var(--glut)); color: #1a0f07; border-color: transparent; }
 .st-optionen { top: 72px; left: 50%; transform: translateX(-50%); padding: 7px 12px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); width: max-content; gap: 8px 14px; }
 .st-regler { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 600; color: var(--text-2); } .st-regler input { width: 110px; } .st-optionen select { width: auto; }
@@ -64,6 +65,8 @@ body:has(.st) .meldungen { bottom: 148px; }
 /* the music player floats over the bottom left: with the library closed the bar moves up */
 :root:has(.kl-mini) .st:not(.links) { --musik: 54px; }
 @container (max-width: 600px) { .st-wort { display: none; } }
+@container (max-width: 440px) { .st-werkzeuge { mask-image: linear-gradient(90deg, #000 86%, rgba(0, 0, 0, .25)); } }
+@container (max-width: 560px) { .st-werkzeuge .knopf { min-width: 44px; min-height: 44px; } .st-werkzeuge .knopf small { display: none; } }
 @container (max-width: 860px) { .st-schnell:has(.st-dran) .st-wort { display: none; } .st-optionen .segment button { padding-inline: 9px; font-size: 15.5px; } .st-optionen { gap: 6px 10px; } .st-optionen .segment { flex-wrap: wrap; } }
 /* ---- Leerer Tisch ---- */
 .st-leer { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; background: radial-gradient(46% 52% at 50% 40%, rgba(255, 138, 60, .2), transparent 75%); overflow: auto; } .st-leer p { max-width: 52ch; color: var(--text-2); font-size: 19px; } .st-leer .reihe { justify-content: center; margin-top: 8px; }

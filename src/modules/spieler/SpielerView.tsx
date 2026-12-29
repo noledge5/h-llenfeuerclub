@@ -48,7 +48,7 @@ const zeige = (p: Partial<StageState>) => setStage({ entityId: null, assetId: nu
 export default function SpielerView() {
   const [r] = useSetting<Runde | null>(RUNDE, null);
   return <Page>
-    <PageHead title="Spieler" icon={Table} lead="Was die Gruppe sieht und wer am Tisch sitzt" actions={<Button variant="haupt" icon={Projector} onClick={openBeamer}>Beamer öffnen</Button>} />
+    <PageHead title="Spieler" icon={Table} lead="Oben im Bild siehst du genau das, was die Gruppe sieht" actions={<Button variant="haupt" icon={Projector} onClick={openBeamer}>Beamer öffnen</Button>} />
     <div className="rd-pult"><div className="stapel" style={{ '--s': '16px' } as any}><Regie /><Auftritte />{r?.aktiv && <Gespraech runde={r} />}</div><div className="stapel" style={{ '--s': '16px' } as any}>{r?.aktiv ? <Offen runde={r} /> : <Zu alt={r} />}</div></div>
   </Page>;
 }
@@ -80,7 +80,7 @@ function Regie() {
       <Toggle checked={stage.showInitiative} onChange={(v) => void setStage({ showInitiative: v })}>Reihenfolge im Kampf</Toggle><Toggle checked={stage.showDice} onChange={(v) => void setStage({ showDice: v })}>Offene Würfe</Toggle>
     </div>
     {m === 'karte' && mapId && <TischRegie mapId={mapId} />}
-    <p className="leise">Beamer: Stell den zweiten Bildschirm auf „Erweitern“ statt „Spiegeln“ (Windows-Taste + P), zieh das Fenster hinüber und drück F. Geheime Würfe und Verborgenes erscheinen dort nie.</p>
+    <p className="leise">So kommt das Bild auf Fernseher oder Beamer: Kabel anschließen, Windows-Taste und P drücken, „Erweitern“ wählen. Dann hier auf „Beamer öffnen“ klicken, das neue Fenster hinüberziehen und F drücken. Geheimes erscheint dort nie.</p>
     {wahl && <Zeigen art={wahl} onClose={() => setWahl(null)} />}
   </>;
 }
@@ -103,16 +103,18 @@ function Zeigen({ art, onClose }: { art: Art; onClose: () => void }) {
 
 // ------------------------------------------------------------------ the round
 function Zu({ alt }: { alt: Runde | null }) {
-  const [server, setServer] = useState(alt?.server ?? ''), [busy, setBusy] = useState(false), [fehler, setFehler] = useState('');
-  const go = async () => { setBusy(true); setFehler(''); try { await starteRunde(server.trim()); } catch (e) { setFehler((e as Error).message); } setBusy(false); };
+  const [server, setServer] = useState(alt?.server ?? ''), [busy, setBusy] = useState(false), [fehler, setFehler] = useState(''), [auf, setAuf] = useState(!!alt?.server);
+  const go = async () => { setBusy(true); setFehler(''); try { await starteRunde(server.trim()); } catch (e) { setFehler((e as Error).message); setAuf(true); } setBusy(false); };
   return <Panel title="Runde mit Handys" icon={Table}><div className="stapel" style={{ '--s': '14px' } as any}>
-    <p>Alle sehen auf dem eigenen Handy ihren Bogen und die Karte, würfeln, bewegen ihre Figur, lösen Rätsel, kaufen ein und schreiben mit.</p>
+    <p>Freiwillig: Alle sehen auf dem eigenen Handy ihren Bogen und die Karte und würfeln dort. Mit Papier und echten Würfeln spielt es sich genauso gut.</p>
     <Button variant="haupt" size="gross" disabled={busy} onClick={() => void go()}>{busy ? 'Ich suche den Server …' : 'Runde öffnen'}</Button>
     {fehler && <div className="geheim" role="alert"><b>{fehler}</b> Ohne Server bleibt der Beamer. Er braucht nur diesen Rechner.</div>}
+    <details className="rd-einrichten" open={auf} onToggle={(e) => setAuf(e.currentTarget.open)}><summary>Zum ersten Mal? So richtest du es ein</summary><div className="stapel" style={{ '--s': '14px' } as any}>
+    <p>Damit die Handys mitspielen können, läuft auf diesem Computer ein kleines Zusatzprogramm, der Server. Am besten richtet es jemand ein, der sich ein bisschen auskennt.</p>
     <Field label="Adresse des Servers" hint="Leer lassen, wenn du diese Seite vom Server geöffnet hast."><TextInput value={server} onChange={setServer} wait={0} placeholder="zum Beispiel 192.168.178.20:8787" /></Field>
-    <h4>So startest du den Server</h4>
+    <h4>Den Server starten</h4>
     <ol className="rd-schritte"><li>Im Projektordner <code>npm run build</code> und danach <code>npm run server</code></li><li>Hier im Browser <code>http://localhost:8787</code> öffnen. Deine Kampagnen liegen je Adresse getrennt: nimm sie über Einstellungen, Sichern mit.</li><li>Alle Handys ins selbe WLAN, dann den QR-Code zeigen</li></ol>
-    <p className="leise">Deine Daten bleiben in diesem Browser. Der Server reicht nur weiter, was die Spielenden sehen dürfen, und speichert nichts auf der Festplatte.</p>
+    <p className="leise">Deine Daten bleiben in diesem Browser. Der Server reicht nur weiter, was die Spielenden sehen dürfen, und speichert nichts auf der Festplatte.</p></div></details>
   </div></Panel>;
 }
 function Offen({ runde: r }: { runde: Runde }) {
